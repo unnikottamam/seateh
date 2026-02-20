@@ -1,0 +1,164 @@
+"use client"
+
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogFooter,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Loader2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Select } from "@/components/ui/select";
+import DateTimePicker from "@/components/ui/date-time-picker";
+import { StatusDialog } from "@/components/ui/StatusDialog";
+
+const eventSchema = z.object({
+    name: z.string().min(2, "Name must be at least 2 characters"),
+    date: z.string().min(1, "Date is required"),
+    locationId: z.string().min(1, "Location is required"),
+});
+
+export default function EventDialog({ open, onOpenChange, event, locations, onSuccess }) {
+    const isEdit = !!event;
+
+    // Status Dialog State
+    const [statusConfig, setStatusConfig] = useState({ open: false, type: "error", title: "", description: "" });
+
+    const { register, handleSubmit, reset, setValue, watch, formState: { errors, isSubmitting } } = useForm({
+        resolver: zodResolver(eventSchema),
+    });
+
+    const dateValue = watch("date");
+    const locationIdValue = watch("locationId");
+
+    useEffect(() => {
+        if (open) {
+            if (event) {
+                reset({
+                    name: event.name,
+                    date: event.date,
+                    locationId: event.locationId
+                });
+            } else {
+                reset({ name: "", date: "", locationId: locations[0]?.id || "" });
+            }
+        }
+    }, [open, event, reset, locations]);
+
+    const onSubmit = async (data) => {
+        try {
+            const url = isEdit ? `/api/events/${event.id}` : '/api/events';
+            const method = isEdit ? 'PUT' : 'POST';
+
+            const res = await fetch(url, {
+                method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data),
+            });
+
+            if (res.ok) {
+                onSuccess();
+                onOpenChange(false);
+            } else {
+                setStatusConfig({
+                    open: true,
+                    type: "error",
+                    title: "Save Failed",
+                    description: 'Failed to save event information.'
+                });
+            }
+        } catch (error) {
+            console.error(error);
+            setStatusConfig({
+                open: true,
+                type: "error",
+                title: "Error",
+                description: 'An unexpected error occurred while saving.'
+            });
+        }
+    };
+
+    return (
+        <>
+            <Dialog open={open} onOpenChange={onOpenChange}>
+                <DialogContent onOpenChange={onOpenChange} className="sm:max-w-[480px] p-0 overflow-hidden border-neutral-800 bg-neutral-950">
+                    <DialogHeader className="p-6 pb-0">
+                        <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
+                            {isEdit ? 'Edit Event Details' : 'Create New Event'}
+                        </DialogTitle>
+                        <p className="text-sm text-gray-400 mt-1">
+                            {isEdit ? 'Update details for this event.' : 'Fill in the information below to create a new ticketing event.'}
+                        </p>
+                    </DialogHeader>
+
+                    <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-6">
+                        <div className="space-y-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="name" className="text-sm font-medium text-gray-300 ml-1">Event Name</Label>
+                                <Input
+                                    id="name"
+                                    placeholder="Summer Music Festival"
+                                    className="h-11 bg-neutral-900 border-neutral-800 rounded-xl focus:ring-2 focus:ring-blue-500/20"
+                                    {...register("name")}
+                                />
+                                {errors.name && <p className="text-red-500 text-xs mt-1 ml-1">{errors.name.message}</p>}
+                            </div>
+
+                            <DateTimePicker
+                                label="Date & Time"
+                                value={dateValue}
+                                onChange={(val) => setValue("date", val)}
+                                error={errors.date?.message}
+                            />
+
+                            <div className="space-y-2">
+                                <Label htmlFor="locationId" className="text-sm font-medium text-gray-300 ml-1">Location / Venue</Label>
+                                <Select
+                                    value={locationIdValue}
+                                    onValueChange={(val) => setValue("locationId", val)}
+                                    placeholder="Select a venue"
+                                    disabled={isEdit}
+                                    options={locations.map(loc => ({ label: loc.name, value: loc.id }))}
+                                    className="h-11"
+                                />
+                                {errors.locationId && <p className="text-red-500 text-xs mt-1 ml-1">{errors.locationId.message}</p>}
+                            </div>
+                        </div>
+
+                        <DialogFooter className="pt-4 border-t border-neutral-800">
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                onClick={() => onOpenChange(false)}
+                                className="h-11 px-6 rounded-xl hover:bg-neutral-900"
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                type="submit"
+                                disabled={isSubmitting}
+                                className="h-11 px-8 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-medium transition-all shadow-lg shadow-blue-600/20"
+                            >
+                                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                {isEdit ? 'Save Changes' : 'Create Event'}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
+
+            <StatusDialog
+                open={statusConfig.open}
+                onOpenChange={(open) => setStatusConfig(prev => ({ ...prev, open }))}
+                {...statusConfig}
+            />
+        </>
+    );
+}

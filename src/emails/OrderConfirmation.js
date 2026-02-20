@@ -1,0 +1,116 @@
+import * as React from 'react';
+
+const OrderConfirmationEmail = ({ orderId, name, total, seats }) => (
+    <div style={{
+        fontFamily: 'system-ui, -apple-system, sans-serif',
+        backgroundColor: '#0a0a0a',
+        padding: '40px 20px',
+        color: '#ffffff'
+    }}>
+        <div style={{
+            maxWidth: '600px',
+            margin: '0 auto',
+            backgroundColor: '#171717',
+            borderRadius: '32px',
+            overflow: 'hidden',
+            border: '1px solid #262626',
+            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)'
+        }}>
+            {/* Header Section */}
+            <div style={{ backgroundColor: '#10b981', padding: '40px', textAlign: 'center' }}>
+                <div style={{ fontSize: '12px', fontWeight: '900', letterSpacing: '0.3em', textTransform: 'uppercase', color: 'rgba(0,0,0,0.4)', marginBottom: '12px' }}>
+                    Purchase Confirmed
+                </div>
+                <h1 style={{ fontSize: '32px', fontWeight: '900', margin: 0, color: '#000000', letterSpacing: '-0.04em' }}>
+                    Enjoy the Show!
+                </h1>
+            </div>
+
+            {/* Content Section */}
+            <div style={{ padding: '40px' }}>
+                <p style={{ color: '#9ca3af', fontSize: '16px', lineHeight: '1.6', margin: '0 0 32px 0' }}>
+                    Hello {name}, your order <strong>#{orderId}</strong> has been processed successfully. Your digital tickets are ready below.
+                </p>
+
+                {/* Ticket Aesthetic Breakdown */}
+                <div style={{ border: '1px dashed #404040', borderRadius: '16px', padding: '24px', backgroundColor: '#0a0a0a' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '24px', borderBottom: '1px solid #262626', paddingBottom: '16px' }}>
+                        <div>
+                            <div style={{ fontSize: '10px', fontWeight: '900', color: '#525252', letterSpacing: '0.1em', textTransform: 'uppercase' }}>Items</div>
+                            <div style={{ fontSize: '18px', fontWeight: '900' }}>{seats.length} Tickets</div>
+                        </div>
+                        <div style={{ textAlign: 'right' }}>
+                            <div style={{ fontSize: '10px', fontWeight: '900', color: '#525252', letterSpacing: '0.1em', textTransform: 'uppercase' }}>Total Paid</div>
+                            <div style={{ fontSize: '24px', fontWeight: '900', color: '#10b981' }}>${total}</div>
+                        </div>
+                    </div>
+
+                    <div style={{ spaceY: '12px' }}>
+                        {seats.map((seat, i) => (
+                            <div key={i} style={{
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                padding: '12px',
+                                backgroundColor: '#171717',
+                                borderRadius: '12px',
+                                marginBottom: '8px'
+                            }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                    <div style={{
+                                        width: '40px',
+                                        height: '40px',
+                                        backgroundColor: '#262626',
+                                        borderRadius: '8px',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        fontSize: '18px'
+                                    }}>
+                                        🎟️
+                                    </div>
+                                    <div>
+                                        <div style={{ fontSize: '14px', fontWeight: '700' }}>Seat {seat.row}-{seat.col}</div>
+                                        <div style={{ fontSize: '10px', color: '#525252', fontWeight: '900', textTransform: 'uppercase' }}>{seat.type} SECTION</div>
+                                    </div>
+                                </div>
+                                <div style={{ fontWeight: '900', fontSize: '14px' }}>${seat.price}</div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+
+                {/* Footer Action */}
+                <div style={{ textAlign: 'center', marginTop: '40px' }}>
+                    <p style={{ color: '#525252', fontSize: '12px', marginBottom: '24px' }}>
+                        Please have this email ready on your device when you arrive at the venue.
+                    </p>
+                    <a
+                        href={`${process.env.NEXTAUTH_URL}/profile`}
+                        style={{
+                            display: 'inline-block',
+                            backgroundColor: '#ffffff',
+                            color: '#000000',
+                            textAlign: 'center',
+                            padding: '16px 32px',
+                            borderRadius: '16px',
+                            fontSize: '14px',
+                            fontWeight: '900',
+                            textDecoration: 'none',
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.1em'
+                        }}
+                    >
+                        View My Orders
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div style={{ textAlign: 'center', marginTop: '32px', color: '#525252', fontSize: '12px' }}>
+            © 2026 Ticket Seating System. All rights reserved.
+        </div>
+    </div>
+);
+
+export default OrderConfirmationEmail;

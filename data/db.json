@@ -1,0 +1,2982 @@
+{
+  "locations": [
+    {
+      "id": "loc_main",
+      "name": "Main Stage",
+      "rows": 5,
+      "cols": 8,
+      "sections": [
+        {
+          "name": "VIP",
+          "rows": 2,
+          "price": 100
+        },
+        {
+          "name": "Regular",
+          "rows": 3,
+          "price": 50
+        }
+      ],
+      "seatingMap": [
+        {
+          "row": 1,
+          "col": 1,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 1,
+          "col": 2,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 1,
+          "col": 3,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 1,
+          "col": 4,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 1,
+          "col": 5,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 1,
+          "col": 6,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 1,
+          "col": 7,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 1,
+          "col": 8,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 2,
+          "col": 1,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 2,
+          "col": 2,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 2,
+          "col": 3,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 2,
+          "col": 4,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 2,
+          "col": 5,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 2,
+          "col": 6,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 2,
+          "col": 7,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 2,
+          "col": 8,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 3,
+          "col": 1,
+          "level": "Main Floor",
+          "type": "REGULAR",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 3,
+          "col": 2,
+          "level": "Main Floor",
+          "type": "REGULAR",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 3,
+          "col": 3,
+          "level": "Main Floor",
+          "type": "REGULAR",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 3,
+          "col": 4,
+          "level": "Main Floor",
+          "type": "REGULAR",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 3,
+          "col": 5,
+          "level": "Main Floor",
+          "type": "REGULAR",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 3,
+          "col": 6,
+          "level": "Main Floor",
+          "type": "REGULAR",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 3,
+          "col": 7,
+          "level": "Main Floor",
+          "type": "REGULAR",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 3,
+          "col": 8,
+          "level": "Main Floor",
+          "type": "REGULAR",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 4,
+          "col": 1,
+          "level": "Main Floor",
+          "type": "REGULAR",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 4,
+          "col": 2,
+          "level": "Main Floor",
+          "type": "REGULAR",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 4,
+          "col": 3,
+          "level": "Main Floor",
+          "type": "REGULAR",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 4,
+          "col": 4,
+          "level": "Main Floor",
+          "type": "REGULAR",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 4,
+          "col": 5,
+          "level": "Main Floor",
+          "type": "REGULAR",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 4,
+          "col": 6,
+          "level": "Main Floor",
+          "type": "REGULAR",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 4,
+          "col": 7,
+          "level": "Main Floor",
+          "type": "REGULAR",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 4,
+          "col": 8,
+          "level": "Main Floor",
+          "type": "REGULAR",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 5,
+          "col": 1,
+          "level": "Main Floor",
+          "type": "REGULAR",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 5,
+          "col": 2,
+          "level": "Main Floor",
+          "type": "REGULAR",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 5,
+          "col": 3,
+          "level": "Main Floor",
+          "type": "REGULAR",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 5,
+          "col": 4,
+          "level": "Main Floor",
+          "type": "REGULAR",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 5,
+          "col": 5,
+          "level": "Main Floor",
+          "type": "REGULAR",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 5,
+          "col": 6,
+          "level": "Main Floor",
+          "type": "REGULAR",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 5,
+          "col": 7,
+          "level": "Main Floor",
+          "type": "REGULAR",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 5,
+          "col": 8,
+          "level": "Main Floor",
+          "type": "REGULAR",
+          "status": "ACTIVE"
+        }
+      ],
+      "levels": [
+        "Main Floor"
+      ]
+    },
+    {
+      "id": "loc_rp1u1",
+      "name": "Venue One",
+      "rows": 10,
+      "cols": 15,
+      "seatingMap": [
+        {
+          "row": 3,
+          "col": 4,
+          "level": "Balcony",
+          "type": "REGULAR",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 3,
+          "col": 5,
+          "level": "Balcony",
+          "type": "REGULAR",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 3,
+          "col": 6,
+          "level": "Balcony",
+          "type": "REGULAR",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 3,
+          "col": 7,
+          "level": "Balcony",
+          "type": "REGULAR",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 3,
+          "col": 8,
+          "level": "Balcony",
+          "type": "REGULAR",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 1,
+          "col": 1,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 1,
+          "col": 2,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 1,
+          "col": 3,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 1,
+          "col": 4,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 1,
+          "col": 5,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 1,
+          "col": 6,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 1,
+          "col": 7,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 1,
+          "col": 8,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 1,
+          "col": 9,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 1,
+          "col": 10,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 1,
+          "col": 11,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 1,
+          "col": 12,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 1,
+          "col": 13,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 1,
+          "col": 14,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 1,
+          "col": 15,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 2,
+          "col": 1,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 2,
+          "col": 2,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 2,
+          "col": 3,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 2,
+          "col": 4,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 2,
+          "col": 5,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 2,
+          "col": 6,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 2,
+          "col": 7,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 2,
+          "col": 8,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 2,
+          "col": 9,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 2,
+          "col": 10,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 2,
+          "col": 11,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 2,
+          "col": 12,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 2,
+          "col": 13,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 2,
+          "col": 14,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 2,
+          "col": 15,
+          "level": "Main Floor",
+          "type": "VIP",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 4,
+          "col": 4,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 4,
+          "col": 5,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 4,
+          "col": 6,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 4,
+          "col": 7,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 4,
+          "col": 8,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 4,
+          "col": 9,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 4,
+          "col": 10,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 4,
+          "col": 11,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 4,
+          "col": 12,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 5,
+          "col": 1,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 5,
+          "col": 2,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 5,
+          "col": 3,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 5,
+          "col": 4,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 5,
+          "col": 5,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 5,
+          "col": 6,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 5,
+          "col": 7,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 5,
+          "col": 8,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 5,
+          "col": 9,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 5,
+          "col": 10,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 5,
+          "col": 11,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 5,
+          "col": 12,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 5,
+          "col": 13,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 5,
+          "col": 14,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 5,
+          "col": 15,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 6,
+          "col": 1,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 6,
+          "col": 2,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 6,
+          "col": 3,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 6,
+          "col": 4,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 6,
+          "col": 5,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 6,
+          "col": 6,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 6,
+          "col": 7,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 6,
+          "col": 8,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 6,
+          "col": 9,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 6,
+          "col": 10,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 6,
+          "col": 11,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 6,
+          "col": 12,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 6,
+          "col": 13,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 6,
+          "col": 14,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 6,
+          "col": 15,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 7,
+          "col": 1,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 7,
+          "col": 2,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 7,
+          "col": 3,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 7,
+          "col": 4,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 7,
+          "col": 5,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 7,
+          "col": 6,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 7,
+          "col": 7,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 7,
+          "col": 8,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 7,
+          "col": 9,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 7,
+          "col": 10,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 7,
+          "col": 11,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 7,
+          "col": 12,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 7,
+          "col": 13,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 7,
+          "col": 14,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 7,
+          "col": 15,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 8,
+          "col": 1,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 8,
+          "col": 2,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 8,
+          "col": 3,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 8,
+          "col": 4,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 8,
+          "col": 5,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 8,
+          "col": 6,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 8,
+          "col": 7,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 8,
+          "col": 8,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 8,
+          "col": 9,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 8,
+          "col": 10,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 8,
+          "col": 11,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 8,
+          "col": 12,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 8,
+          "col": 13,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 8,
+          "col": 14,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 8,
+          "col": 15,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 9,
+          "col": 1,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 9,
+          "col": 2,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 9,
+          "col": 3,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 9,
+          "col": 4,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 9,
+          "col": 5,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 9,
+          "col": 6,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 9,
+          "col": 7,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 9,
+          "col": 8,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 9,
+          "col": 9,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 9,
+          "col": 10,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 9,
+          "col": 11,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 9,
+          "col": 12,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 9,
+          "col": 13,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 9,
+          "col": 14,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 9,
+          "col": 15,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 10,
+          "col": 1,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 10,
+          "col": 2,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 10,
+          "col": 3,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 10,
+          "col": 4,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 10,
+          "col": 5,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 10,
+          "col": 6,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 10,
+          "col": 7,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 10,
+          "col": 8,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 10,
+          "col": 9,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 10,
+          "col": 10,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 10,
+          "col": 11,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 10,
+          "col": 12,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 10,
+          "col": 13,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 10,
+          "col": 14,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        },
+        {
+          "row": 10,
+          "col": 15,
+          "level": "Main Floor",
+          "type": "Regular",
+          "status": "ACTIVE"
+        }
+      ],
+      "levels": [
+        "Balcony",
+        "Main Floor"
+      ],
+      "sections": [
+        {
+          "name": "VIP",
+          "price": 100,
+          "color": "#ef4444"
+        },
+        {
+          "name": "Regular",
+          "price": 50,
+          "color": "#10b981"
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "id": "8hv7gvldf",
+      "createdAt": "2026-02-16T20:04:32.383Z",
+      "name": "Bhajan",
+      "date": "2026-04-11T12:04",
+      "locationId": "loc_main"
+    },
+    {
+      "id": "a9fvyiow9",
+      "createdAt": "2026-02-16T23:25:30.829Z",
+      "name": "Music Event",
+      "date": "2026-02-21T23:25",
+      "locationId": "loc_rp1u1"
+    },
+    {
+      "id": "0sp07qafe",
+      "createdAt": "2026-02-17T01:03:21.297Z",
+      "name": "Bhajan 2",
+      "date": "2026-02-17T01:03",
+      "locationId": "loc_rp1u1"
+    }
+  ],
+  "seats": [
+    {
+      "id": "1-1",
+      "row": 1,
+      "col": 1,
+      "status": "SOLD",
+      "price": 100,
+      "type": "VIP",
+      "orderId": "2cim0b48n"
+    },
+    {
+      "id": "1-2",
+      "row": 1,
+      "col": 2,
+      "status": "SOLD",
+      "price": 100,
+      "type": "VIP",
+      "orderId": "gzr6ng6xl"
+    },
+    {
+      "id": "1-3",
+      "row": 1,
+      "col": 3,
+      "status": "SOLD",
+      "price": 100,
+      "type": "VIP",
+      "orderId": "2cim0b48n"
+    },
+    {
+      "id": "1-4",
+      "row": 1,
+      "col": 4,
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "1-5",
+      "row": 1,
+      "col": 5,
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "1-6",
+      "row": 1,
+      "col": 6,
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "1-7",
+      "row": 1,
+      "col": 7,
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "1-8",
+      "row": 1,
+      "col": 8,
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "2-1",
+      "row": 2,
+      "col": 1,
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "2-2",
+      "row": 2,
+      "col": 2,
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "2-3",
+      "row": 2,
+      "col": 3,
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "2-4",
+      "row": 2,
+      "col": 4,
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "2-5",
+      "row": 2,
+      "col": 5,
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "2-6",
+      "row": 2,
+      "col": 6,
+      "status": "SOLD",
+      "price": 100,
+      "type": "VIP",
+      "orderId": "ho3aux1kx"
+    },
+    {
+      "id": "2-7",
+      "row": 2,
+      "col": 7,
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "2-8",
+      "row": 2,
+      "col": 8,
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "3-1",
+      "row": 3,
+      "col": 1,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "3-2",
+      "row": 3,
+      "col": 2,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "3-3",
+      "row": 3,
+      "col": 3,
+      "status": "SOLD",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": "gzr6ng6xl"
+    },
+    {
+      "id": "3-4",
+      "row": 3,
+      "col": 4,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "3-5",
+      "row": 3,
+      "col": 5,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "3-6",
+      "row": 3,
+      "col": 6,
+      "status": "SOLD",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": "ho3aux1kx"
+    },
+    {
+      "id": "3-7",
+      "row": 3,
+      "col": 7,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "3-8",
+      "row": 3,
+      "col": 8,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "4-1",
+      "row": 4,
+      "col": 1,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "4-2",
+      "row": 4,
+      "col": 2,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "4-3",
+      "row": 4,
+      "col": 3,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "4-4",
+      "row": 4,
+      "col": 4,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "4-5",
+      "row": 4,
+      "col": 5,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "4-6",
+      "row": 4,
+      "col": 6,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "4-7",
+      "row": 4,
+      "col": 7,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "4-8",
+      "row": 4,
+      "col": 8,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "5-1",
+      "row": 5,
+      "col": 1,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "5-2",
+      "row": 5,
+      "col": 2,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "5-3",
+      "row": 5,
+      "col": 3,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "5-4",
+      "row": 5,
+      "col": 4,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "5-5",
+      "row": 5,
+      "col": 5,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "5-6",
+      "row": 5,
+      "col": 6,
+      "status": "SOLD",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": "2cim0b48n"
+    },
+    {
+      "id": "5-7",
+      "row": 5,
+      "col": 7,
+      "status": "SOLD",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": "gzr6ng6xl"
+    },
+    {
+      "id": "5-8",
+      "row": 5,
+      "col": 8,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "8hv7gvldf-1-1",
+      "eventId": "8hv7gvldf",
+      "row": 1,
+      "col": 1,
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "8hv7gvldf-1-2",
+      "eventId": "8hv7gvldf",
+      "row": 1,
+      "col": 2,
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "8hv7gvldf-1-3",
+      "eventId": "8hv7gvldf",
+      "row": 1,
+      "col": 3,
+      "status": "LOCKED",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null,
+      "lockedAt": "2026-02-20T01:43:23.962Z",
+      "lockToken": "zddfsegd8t"
+    },
+    {
+      "id": "8hv7gvldf-1-4",
+      "eventId": "8hv7gvldf",
+      "row": 1,
+      "col": 4,
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "8hv7gvldf-1-5",
+      "eventId": "8hv7gvldf",
+      "row": 1,
+      "col": 5,
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "8hv7gvldf-1-6",
+      "eventId": "8hv7gvldf",
+      "row": 1,
+      "col": 6,
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "8hv7gvldf-1-7",
+      "eventId": "8hv7gvldf",
+      "row": 1,
+      "col": 7,
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "8hv7gvldf-1-8",
+      "eventId": "8hv7gvldf",
+      "row": 1,
+      "col": 8,
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "8hv7gvldf-2-1",
+      "eventId": "8hv7gvldf",
+      "row": 2,
+      "col": 1,
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "8hv7gvldf-2-2",
+      "eventId": "8hv7gvldf",
+      "row": 2,
+      "col": 2,
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "8hv7gvldf-2-3",
+      "eventId": "8hv7gvldf",
+      "row": 2,
+      "col": 3,
+      "status": "LOCKED",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null,
+      "lockedAt": "2026-02-20T01:43:23.962Z",
+      "lockToken": "zddfsegd8t"
+    },
+    {
+      "id": "8hv7gvldf-2-4",
+      "eventId": "8hv7gvldf",
+      "row": 2,
+      "col": 4,
+      "status": "SOLD",
+      "price": 100,
+      "type": "VIP",
+      "orderId": "3f0wi02rk"
+    },
+    {
+      "id": "8hv7gvldf-2-5",
+      "eventId": "8hv7gvldf",
+      "row": 2,
+      "col": 5,
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "8hv7gvldf-2-6",
+      "eventId": "8hv7gvldf",
+      "row": 2,
+      "col": 6,
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "8hv7gvldf-2-7",
+      "eventId": "8hv7gvldf",
+      "row": 2,
+      "col": 7,
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "8hv7gvldf-2-8",
+      "eventId": "8hv7gvldf",
+      "row": 2,
+      "col": 8,
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "8hv7gvldf-3-1",
+      "eventId": "8hv7gvldf",
+      "row": 3,
+      "col": 1,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "8hv7gvldf-3-2",
+      "eventId": "8hv7gvldf",
+      "row": 3,
+      "col": 2,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "8hv7gvldf-3-3",
+      "eventId": "8hv7gvldf",
+      "row": 3,
+      "col": 3,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "8hv7gvldf-3-4",
+      "eventId": "8hv7gvldf",
+      "row": 3,
+      "col": 4,
+      "status": "SOLD",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": "3f0wi02rk"
+    },
+    {
+      "id": "8hv7gvldf-3-5",
+      "eventId": "8hv7gvldf",
+      "row": 3,
+      "col": 5,
+      "status": "SOLD",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": "cg0ig5g1m"
+    },
+    {
+      "id": "8hv7gvldf-3-6",
+      "eventId": "8hv7gvldf",
+      "row": 3,
+      "col": 6,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "8hv7gvldf-3-7",
+      "eventId": "8hv7gvldf",
+      "row": 3,
+      "col": 7,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "8hv7gvldf-3-8",
+      "eventId": "8hv7gvldf",
+      "row": 3,
+      "col": 8,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "8hv7gvldf-4-1",
+      "eventId": "8hv7gvldf",
+      "row": 4,
+      "col": 1,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "8hv7gvldf-4-2",
+      "eventId": "8hv7gvldf",
+      "row": 4,
+      "col": 2,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "8hv7gvldf-4-3",
+      "eventId": "8hv7gvldf",
+      "row": 4,
+      "col": 3,
+      "status": "LOCKED",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null,
+      "lockedAt": "2026-02-20T01:43:23.962Z",
+      "lockToken": "zddfsegd8t"
+    },
+    {
+      "id": "8hv7gvldf-4-4",
+      "eventId": "8hv7gvldf",
+      "row": 4,
+      "col": 4,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "8hv7gvldf-4-5",
+      "eventId": "8hv7gvldf",
+      "row": 4,
+      "col": 5,
+      "status": "SOLD",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": "cg0ig5g1m"
+    },
+    {
+      "id": "8hv7gvldf-4-6",
+      "eventId": "8hv7gvldf",
+      "row": 4,
+      "col": 6,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "8hv7gvldf-4-7",
+      "eventId": "8hv7gvldf",
+      "row": 4,
+      "col": 7,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "8hv7gvldf-4-8",
+      "eventId": "8hv7gvldf",
+      "row": 4,
+      "col": 8,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "8hv7gvldf-5-1",
+      "eventId": "8hv7gvldf",
+      "row": 5,
+      "col": 1,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "8hv7gvldf-5-2",
+      "eventId": "8hv7gvldf",
+      "row": 5,
+      "col": 2,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "8hv7gvldf-5-3",
+      "eventId": "8hv7gvldf",
+      "row": 5,
+      "col": 3,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "8hv7gvldf-5-4",
+      "eventId": "8hv7gvldf",
+      "row": 5,
+      "col": 4,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "8hv7gvldf-5-5",
+      "eventId": "8hv7gvldf",
+      "row": 5,
+      "col": 5,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "8hv7gvldf-5-6",
+      "eventId": "8hv7gvldf",
+      "row": 5,
+      "col": 6,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "8hv7gvldf-5-7",
+      "eventId": "8hv7gvldf",
+      "row": 5,
+      "col": 7,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "8hv7gvldf-5-8",
+      "eventId": "8hv7gvldf",
+      "row": 5,
+      "col": 8,
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "a9fvyiow9-Balcony-3-4",
+      "eventId": "a9fvyiow9",
+      "row": 3,
+      "col": 4,
+      "level": "Balcony",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "a9fvyiow9-Balcony-3-5",
+      "eventId": "a9fvyiow9",
+      "row": 3,
+      "col": 5,
+      "level": "Balcony",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "a9fvyiow9-Balcony-3-6",
+      "eventId": "a9fvyiow9",
+      "row": 3,
+      "col": 6,
+      "level": "Balcony",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "a9fvyiow9-Balcony-3-7",
+      "eventId": "a9fvyiow9",
+      "row": 3,
+      "col": 7,
+      "level": "Balcony",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "a9fvyiow9-Balcony-3-8",
+      "eventId": "a9fvyiow9",
+      "row": 3,
+      "col": 8,
+      "level": "Balcony",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "a9fvyiow9-Main Floor-1-3",
+      "eventId": "a9fvyiow9",
+      "row": 1,
+      "col": 3,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "a9fvyiow9-Main Floor-1-4",
+      "eventId": "a9fvyiow9",
+      "row": 1,
+      "col": 4,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "a9fvyiow9-Main Floor-1-5",
+      "eventId": "a9fvyiow9",
+      "row": 1,
+      "col": 5,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "a9fvyiow9-Main Floor-1-6",
+      "eventId": "a9fvyiow9",
+      "row": 1,
+      "col": 6,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "a9fvyiow9-Main Floor-1-7",
+      "eventId": "a9fvyiow9",
+      "row": 1,
+      "col": 7,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "a9fvyiow9-Main Floor-1-8",
+      "eventId": "a9fvyiow9",
+      "row": 1,
+      "col": 8,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "a9fvyiow9-Main Floor-1-9",
+      "eventId": "a9fvyiow9",
+      "row": 1,
+      "col": 9,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "a9fvyiow9-Main Floor-1-10",
+      "eventId": "a9fvyiow9",
+      "row": 1,
+      "col": 10,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "a9fvyiow9-Main Floor-1-11",
+      "eventId": "a9fvyiow9",
+      "row": 1,
+      "col": 11,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "a9fvyiow9-Main Floor-1-12",
+      "eventId": "a9fvyiow9",
+      "row": 1,
+      "col": 12,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "a9fvyiow9-Main Floor-1-13",
+      "eventId": "a9fvyiow9",
+      "row": 1,
+      "col": 13,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "a9fvyiow9-Main Floor-1-14",
+      "eventId": "a9fvyiow9",
+      "row": 1,
+      "col": 14,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Balcony-3-4",
+      "eventId": "0sp07qafe",
+      "row": 3,
+      "col": 4,
+      "level": "Balcony",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null,
+      "lockedAt": null,
+      "lockToken": null
+    },
+    {
+      "id": "0sp07qafe-Balcony-3-5",
+      "eventId": "0sp07qafe",
+      "row": 3,
+      "col": 5,
+      "level": "Balcony",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null,
+      "lockedAt": null,
+      "lockToken": null
+    },
+    {
+      "id": "0sp07qafe-Balcony-3-6",
+      "eventId": "0sp07qafe",
+      "row": 3,
+      "col": 6,
+      "level": "Balcony",
+      "status": "LOCKED",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null,
+      "lockedAt": "2026-02-17T01:56:24.849Z",
+      "lockToken": "4phbnmhwsu7"
+    },
+    {
+      "id": "0sp07qafe-Balcony-3-7",
+      "eventId": "0sp07qafe",
+      "row": 3,
+      "col": 7,
+      "level": "Balcony",
+      "status": "LOCKED",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null,
+      "lockedAt": "2026-02-17T01:56:24.849Z",
+      "lockToken": "4phbnmhwsu7"
+    },
+    {
+      "id": "0sp07qafe-Balcony-3-8",
+      "eventId": "0sp07qafe",
+      "row": 3,
+      "col": 8,
+      "level": "Balcony",
+      "status": "LOCKED",
+      "price": 50,
+      "type": "REGULAR",
+      "orderId": null,
+      "lockedAt": "2026-02-17T01:56:24.849Z",
+      "lockToken": "4phbnmhwsu7"
+    },
+    {
+      "id": "0sp07qafe-Main Floor-1-3",
+      "eventId": "0sp07qafe",
+      "row": 1,
+      "col": 3,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "Regular",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-1-4",
+      "eventId": "0sp07qafe",
+      "row": 1,
+      "col": 4,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null,
+      "lockedAt": null,
+      "lockToken": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-1-5",
+      "eventId": "0sp07qafe",
+      "row": 1,
+      "col": 5,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "Regular",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-1-6",
+      "eventId": "0sp07qafe",
+      "row": 1,
+      "col": 6,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "Regular",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-1-7",
+      "eventId": "0sp07qafe",
+      "row": 1,
+      "col": 7,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "Regular",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-1-8",
+      "eventId": "0sp07qafe",
+      "row": 1,
+      "col": 8,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "Regular",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-1-9",
+      "eventId": "0sp07qafe",
+      "row": 1,
+      "col": 9,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "Regular",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-1-10",
+      "eventId": "0sp07qafe",
+      "row": 1,
+      "col": 10,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "Regular",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-1-11",
+      "eventId": "0sp07qafe",
+      "row": 1,
+      "col": 11,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "Regular",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-1-12",
+      "eventId": "0sp07qafe",
+      "row": 1,
+      "col": 12,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "Regular",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-1-13",
+      "eventId": "0sp07qafe",
+      "row": 1,
+      "col": 13,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "Regular",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-1-14",
+      "eventId": "0sp07qafe",
+      "row": 1,
+      "col": 14,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "Regular",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-2-3",
+      "eventId": "0sp07qafe",
+      "row": 2,
+      "col": 3,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null,
+      "lockedAt": null,
+      "lockToken": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-2-4",
+      "eventId": "0sp07qafe",
+      "row": 2,
+      "col": 4,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null,
+      "lockedAt": null,
+      "lockToken": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-2-5",
+      "eventId": "0sp07qafe",
+      "row": 2,
+      "col": 5,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null,
+      "lockedAt": null,
+      "lockToken": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-2-6",
+      "eventId": "0sp07qafe",
+      "row": 2,
+      "col": 6,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null,
+      "lockedAt": null,
+      "lockToken": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-2-7",
+      "eventId": "0sp07qafe",
+      "row": 2,
+      "col": 7,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null,
+      "lockedAt": null,
+      "lockToken": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-2-8",
+      "eventId": "0sp07qafe",
+      "row": 2,
+      "col": 8,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null,
+      "lockedAt": null,
+      "lockToken": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-2-9",
+      "eventId": "0sp07qafe",
+      "row": 2,
+      "col": 9,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null,
+      "lockedAt": null,
+      "lockToken": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-2-10",
+      "eventId": "0sp07qafe",
+      "row": 2,
+      "col": 10,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-2-11",
+      "eventId": "0sp07qafe",
+      "row": 2,
+      "col": 11,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null,
+      "lockedAt": null,
+      "lockToken": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-2-12",
+      "eventId": "0sp07qafe",
+      "row": 2,
+      "col": 12,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-2-13",
+      "eventId": "0sp07qafe",
+      "row": 2,
+      "col": 13,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-3-3",
+      "eventId": "0sp07qafe",
+      "row": 3,
+      "col": 3,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "Regular",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-3-4",
+      "eventId": "0sp07qafe",
+      "row": 3,
+      "col": 4,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "Regular",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-3-5",
+      "eventId": "0sp07qafe",
+      "row": 3,
+      "col": 5,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "Regular",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-3-6",
+      "eventId": "0sp07qafe",
+      "row": 3,
+      "col": 6,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "Regular",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-3-7",
+      "eventId": "0sp07qafe",
+      "row": 3,
+      "col": 7,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "Regular",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-3-8",
+      "eventId": "0sp07qafe",
+      "row": 3,
+      "col": 8,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "Regular",
+      "orderId": null,
+      "lockedAt": null,
+      "lockToken": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-3-9",
+      "eventId": "0sp07qafe",
+      "row": 3,
+      "col": 9,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "Regular",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-3-10",
+      "eventId": "0sp07qafe",
+      "row": 3,
+      "col": 10,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "Regular",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-3-11",
+      "eventId": "0sp07qafe",
+      "row": 3,
+      "col": 11,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "Regular",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-3-12",
+      "eventId": "0sp07qafe",
+      "row": 3,
+      "col": 12,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "Regular",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-4-4",
+      "eventId": "0sp07qafe",
+      "row": 4,
+      "col": 4,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "Regular",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-4-5",
+      "eventId": "0sp07qafe",
+      "row": 4,
+      "col": 5,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "Regular",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-4-6",
+      "eventId": "0sp07qafe",
+      "row": 4,
+      "col": 6,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "Regular",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-4-7",
+      "eventId": "0sp07qafe",
+      "row": 4,
+      "col": 7,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "Regular",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-4-8",
+      "eventId": "0sp07qafe",
+      "row": 4,
+      "col": 8,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "Regular",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-4-9",
+      "eventId": "0sp07qafe",
+      "row": 4,
+      "col": 9,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "Regular",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-4-10",
+      "eventId": "0sp07qafe",
+      "row": 4,
+      "col": 10,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "Regular",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-5-4",
+      "eventId": "0sp07qafe",
+      "row": 5,
+      "col": 4,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-5-5",
+      "eventId": "0sp07qafe",
+      "row": 5,
+      "col": 5,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-5-6",
+      "eventId": "0sp07qafe",
+      "row": 5,
+      "col": 6,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-5-7",
+      "eventId": "0sp07qafe",
+      "row": 5,
+      "col": 7,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "Regular",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-5-8",
+      "eventId": "0sp07qafe",
+      "row": 5,
+      "col": 8,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 50,
+      "type": "Regular",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-5-9",
+      "eventId": "0sp07qafe",
+      "row": 5,
+      "col": 9,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-5-10",
+      "eventId": "0sp07qafe",
+      "row": 5,
+      "col": 10,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-5-11",
+      "eventId": "0sp07qafe",
+      "row": 5,
+      "col": 11,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-5-12",
+      "eventId": "0sp07qafe",
+      "row": 5,
+      "col": 12,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-5-13",
+      "eventId": "0sp07qafe",
+      "row": 5,
+      "col": 13,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    },
+    {
+      "id": "0sp07qafe-Main Floor-6-7",
+      "eventId": "0sp07qafe",
+      "row": 6,
+      "col": 7,
+      "level": "Main Floor",
+      "status": "AVAILABLE",
+      "price": 100,
+      "type": "VIP",
+      "orderId": null
+    }
+  ],
+  "orders": [
+    {
+      "id": "gzr6ng6xl",
+      "createdAt": "2026-02-16T04:12:00.835Z",
+      "name": "Unni",
+      "email": "test@test.ca",
+      "total": 200,
+      "status": "PENDING",
+      "itemCount": 3,
+      "seatIds": [
+        "1-2",
+        "3-3",
+        "5-7"
+      ]
+    },
+    {
+      "id": "2cim0b48n",
+      "createdAt": "2026-02-16T04:15:39.692Z",
+      "name": "Unni",
+      "email": "test@test.ca",
+      "total": 250,
+      "status": "PENDING",
+      "itemCount": 3,
+      "seatIds": [
+        "5-6",
+        "1-3",
+        "1-1"
+      ]
+    },
+    {
+      "id": "ho3aux1kx",
+      "createdAt": "2026-02-16T04:16:21.933Z",
+      "name": "VHCS",
+      "email": "unnikottamam@gmail.com",
+      "total": 150,
+      "status": "PENDING",
+      "itemCount": 2,
+      "seatIds": [
+        "2-6",
+        "3-6"
+      ]
+    },
+    {
+      "id": "3f0wi02rk",
+      "createdAt": "2026-02-16T21:33:42.098Z",
+      "name": "Developer",
+      "email": "test@test.com",
+      "userId": "q0aj9kzqi",
+      "eventId": "8hv7gvldf",
+      "total": 150,
+      "status": "PAID",
+      "itemCount": 2,
+      "seatIds": [
+        "8hv7gvldf-3-4",
+        "8hv7gvldf-2-4"
+      ]
+    },
+    {
+      "id": "cg0ig5g1m",
+      "createdAt": "2026-02-16T21:46:59.856Z",
+      "name": "Developer",
+      "email": "test@test.com",
+      "userId": "q0aj9kzqi",
+      "eventId": "8hv7gvldf",
+      "total": 100,
+      "status": "PAID",
+      "itemCount": 2,
+      "seatIds": [
+        "8hv7gvldf-3-5",
+        "8hv7gvldf-4-5"
+      ]
+    }
+  ],
+  "users": [
+    {
+      "emailVerified": null,
+      "verificationToken": null,
+      "resetToken": null,
+      "resetTokenExpiry": null,
+      "twoFactorCode": null,
+      "twoFactorExpiry": null,
+      "id": "q0aj9kzqi",
+      "createdAt": "2026-02-16T20:24:32.658Z",
+      "role": "ADMIN",
+      "name": "Admin User",
+      "email": "test@test.com",
+      "password": "$2b$10$OkGk.1bJzv1Luyqeo7tx5.ppTwOgRaMdXOn1301azJodKZjZL8Qsa"
+    }
+  ]
+}

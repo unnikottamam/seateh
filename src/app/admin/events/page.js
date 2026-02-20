@@ -1,0 +1,159 @@
+"use client"
+
+import { useState, useEffect } from 'react';
+import { Button } from "@/components/ui/button";
+import { Plus, Edit, Trash2, Eye } from "lucide-react";
+import AdminDataTable from "@/components/admin/AdminDataTable";
+import EventDialog from "@/components/admin/EventDialog";
+import { StatusDialog } from "@/components/ui/StatusDialog";
+import Link from 'next/link';
+
+export default function AdminEventsPage() {
+    const [events, setEvents] = useState([]);
+    const [locations, setLocations] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [dialogOpen, setDialogOpen] = useState(false);
+    const [selectedEvent, setSelectedEvent] = useState(null);
+
+    // Status Dialog State
+    const [statusConfig, setStatusConfig] = useState({ open: false, type: "info", title: "", description: "" });
+
+    const fetchData = async () => {
+        setLoading(true);
+        try {
+            const [eventsRes, locsRes] = await Promise.all([
+                fetch('/api/events'),
+                fetch('/api/locations')
+            ]);
+            if (eventsRes.ok) setEvents(await eventsRes.json());
+            if (locsRes.ok) setLocations(await locsRes.json());
+        } catch (error) {
+            console.error('Failed to fetch data');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchData();
+    }, []);
+
+    const handleDelete = async (id) => {
+        setStatusConfig({
+            open: true,
+            type: "confirm",
+            title: "Delete Event?",
+            description: "Are you sure you want to delete this event? This will also delete all associated seats.",
+            onConfirm: async () => {
+                try {
+                    const res = await fetch(`/api/events/${id}`, { method: 'DELETE' });
+                    if (res.ok) {
+                        fetchData();
+                    } else {
+                        setStatusConfig({
+                            open: true,
+                            type: "error",
+                            title: "Deletion Failed",
+                            description: "Failed to delete event and its seats."
+                        });
+                    }
+                } catch (error) {
+                    console.error(error);
+                }
+            }
+        });
+    };
+
+    const columns = [
+        {
+            header: "Event Name",
+            key: "name",
+            className: "font-medium text-white"
+        },
+        {
+            header: "Location",
+            key: "locationName",
+            render: (row) => row.locationName || 'Unknown'
+        },
+        {
+            header: "Date",
+            key: "date",
+            render: (row) => new Date(row.date).toLocaleDateString() + ' ' + new Date(row.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        },
+        {
+            header: "Actions",
+            key: "actions",
+            className: "text-right",
+            render: (row) => (
+                <div className="flex justify-end gap-2">
+                    <Link href={`/event/${row.id}`} target="_blank">
+                        <Button variant="ghost" size="icon" title="View Page">
+                            <Eye size={16} />
+                        </Button>
+                    </Link>
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        title="Edit"
+                        onClick={() => {
+                            setSelectedEvent(row);
+                            setDialogOpen(true);
+                        }}
+                    >
+                        <Edit size={16} />
+                    </Button>
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-red-500 hover:text-red-400"
+                        title="Delete"
+                        onClick={() => handleDelete(row.id)}
+                    >
+                        <Trash2 size={16} />
+                    </Button>
+                </div>
+            )
+        }
+    ];
+
+    if (loading) return <div className="p-8 text-center text-gray-500 text-sm">Loading events...</div>;
+
+    return (
+        <div className="space-y-6">
+            <div className="flex justify-between items-center">
+                <div>
+                    <h1 className="text-3xl font-bold tracking-tight">Events</h1>
+                    <p className="text-muted-foreground">Manage your shows and schedules.</p>
+                </div>
+                <Button className="gap-2" onClick={() => {
+                    setSelectedEvent(null);
+                    setDialogOpen(true);
+                }}>
+                    <Plus size={16} />
+                    Create Event
+                </Button>
+            </div>
+
+            <AdminDataTable
+                columns={columns}
+                data={events}
+                searchKey="name"
+                pageSize={10}
+            />
+
+            <EventDialog
+                open={dialogOpen}
+                onOpenChange={setDialogOpen}
+                event={selectedEvent}
+                locations={locations}
+                onSuccess={fetchData}
+            />
+
+            <StatusDialog
+                open={statusConfig.open}
+                onOpenChange={(open) => setStatusConfig(prev => ({ ...prev, open }))}
+                {...statusConfig}
+            />
+        </div>
+    );
+}

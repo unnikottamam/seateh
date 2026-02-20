@@ -1,0 +1,112 @@
+"use client"
+
+import * as React from "react"
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogFooter,
+    DialogDescription
+} from "./dialog"
+import { Button } from "./button"
+import { AlertTriangle, CheckCircle2, Info, XCircle } from "lucide-react"
+import { cn } from "@/lib/utils"
+
+export function StatusDialog({
+    open,
+    onOpenChange,
+    type = "info", // info, success, warning, error, confirm
+    title,
+    description,
+    onConfirm,
+    confirmLabel = "Confirm",
+    cancelLabel = "Cancel",
+    inputValue,
+    onInputChange,
+    inputPlaceholder,
+    showInput = false
+}) {
+    const Icons = {
+        info: <Info className="h-6 w-6 text-blue-500" />,
+        success: <CheckCircle2 className="h-6 w-6 text-emerald-500" />,
+        warning: <AlertTriangle className="h-6 w-6 text-amber-500" />,
+        error: <XCircle className="h-6 w-6 text-red-500" />,
+        confirm: <AlertTriangle className="h-6 w-6 text-blue-500" />
+    }
+
+    const Colors = {
+        info: "border-blue-500/20 bg-blue-500/5",
+        success: "border-emerald-500/20 bg-emerald-500/5",
+        warning: "border-amber-500/20 bg-amber-500/5",
+        error: "border-red-500/20 bg-red-500/5",
+        confirm: "border-blue-500/20 bg-blue-500/5"
+    }
+
+    const handleConfirm = () => {
+        onConfirm?.()
+        onOpenChange(false)
+    }
+
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent onOpenChange={onOpenChange} className="sm:max-w-[420px] p-0 overflow-hidden border-neutral-800 bg-neutral-950">
+                <div className={cn("p-6 flex items-start gap-4 border-b", Colors[type])}>
+                    <div className="mt-1">{Icons[type]}</div>
+                    <div className="space-y-1">
+                        <DialogTitle className="text-xl font-bold tracking-tight text-white">{title}</DialogTitle>
+                        {description && (
+                            <DialogDescription className="text-gray-400 text-sm leading-relaxed">
+                                {description}
+                            </DialogDescription>
+                        )}
+                    </div>
+                </div>
+
+                <div className="p-6 space-y-4">
+                    {showInput && (
+                        <input
+                            autoFocus
+                            className="w-full h-12 bg-neutral-900 border border-neutral-800 rounded-xl px-4 text-white focus:ring-2 focus:ring-blue-500/20 outline-none transition-all"
+                            placeholder={inputPlaceholder}
+                            value={inputValue}
+                            onChange={(e) => onInputChange?.(e.target.value)}
+                            onKeyDown={(e) => e.key === 'Enter' && handleConfirm()}
+                        />
+                    )}
+
+                    <DialogFooter className="flex-row sm:justify-end gap-2">
+                        {type === "confirm" || showInput ? (
+                            <>
+                                <Button
+                                    variant="ghost"
+                                    onClick={() => onOpenChange(false)}
+                                    className="h-11 px-6 rounded-xl hover:bg-neutral-900 border-none"
+                                >
+                                    {cancelLabel}
+                                </Button>
+                                <Button
+                                    onClick={handleConfirm}
+                                    className={cn(
+                                        "h-11 px-8 rounded-xl font-bold transition-all shadow-lg",
+                                        type === "error" ? "bg-red-600 hover:bg-red-700 shadow-red-600/20" :
+                                            "bg-blue-600 hover:bg-blue-700 shadow-blue-600/20"
+                                    )}
+                                >
+                                    {confirmLabel}
+                                </Button>
+                            </>
+                        ) : (
+                            <Button
+                                onClick={() => onOpenChange(false)}
+                                className="h-11 w-full rounded-xl bg-neutral-800 hover:bg-neutral-700 font-bold border-none"
+                            >
+                                Close
+                            </Button>
+                        )}
+                    </DialogFooter>
+                </div>
+            </DialogContent>
+        </Dialog>
+    )
+}

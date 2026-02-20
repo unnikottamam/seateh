@@ -1,0 +1,97 @@
+import { NextResponse } from 'next/server';
+import prisma from '@/lib/prisma';
+import { getServerSession } from "next-auth/next";
+import { authOptions } from "@/lib/auth";
+
+export async function GET() {
+    try {
+        const events = await prisma.event.findMany({
+            include: {
+                location: true,
+            },
+            orderBy: {
+                date: 'asc',
+            }
+        });
+
+        const enriched = events.map(e => ({
+            ...e,
+            locationName: e.location?.name,
+            location: undefined,
+        }));
+        return NextResponse.json(enriched);
+    } catch (error) {
+        console.error('Error fetching events:', error);
+        return NextResponse.json({ error: 'Failed to fetch events' }, { status: 500 });
+    }
+}
+
+export async function POST(request) {
+    try {
+        const session = await getServerSession(authOptions);
+        if (!session || session.user.role !== 'ADMIN') {
+            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        }
+
+        const body = await request.json();
+        const { name, date, locationId } = body;
+
+        if (!name || !date || !locationId) {
+            return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+        }
+
+        // 1. Fetch location to get seating map
+        const location = await prisma.location.findUnique({
+            where: { id: locationId }
+        });
+
+        if (!location) {
+            return NextResponse.json({ error: 'Location not found' }, { status: 404 });
+        }
+
+        // 2. Create Event and Seats in a transaction
+        const result = await prisma.$transaction(async (tx) => {
+            const newEvent = await tx.event.create({
+                data: {
+                    name,
+                    date: new Date(date), // Ensure Date object
+                    locationId,
+                }
+            });
+
+            // 3. Generate seats from location.seatingMap
+            // Prisma returns properties in camelCase as defined in schema
+            const seatingMap = location.seatingMap || [];
+            const sections = location.sections || [];
+
+            const seatsData = seatingMap
+                .filter(t => t.status === 'ACTIVE')
+                .map(t => {
+                    const section = sections.find(s => s.name === t.type) || { price: 50 };
+                    return {
+                        id: `${newEvent.id}-${t.level}-${t.row}-${t.col}`,
+                        eventId: newEvent.id,
+                        row: t.row,
+                        col: t.col,
+                        level: t.level || 'Main Floor',
+                        type: t.type || 'REGULAR',
+                        price: section.price,
+                        status: 'AVAILABLE'
+                    }
+                });
+
+            if (seatsData.length > 0) {
+                await tx.seat.createMany({
+                    data: seatsData
+                });
+            }
+
+            return newEvent;
+        });
+
+        return NextResponse.json(result);
+    } catch (error) {
+        console.error('Error creating event:', error);
+        return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+}
