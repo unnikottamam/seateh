@@ -26,7 +26,6 @@ const Drawer = ({ open, onOpenChange, children }) => {
             {/* Backdrop */}
             <div
                 className="fixed inset-0 bg-neutral-950/90 backdrop-blur-xl transition-all duration-500 animate-in fade-in"
-                onClick={() => onOpenChange(false)}
             />
             {/* Content */}
             <div
@@ -40,10 +39,10 @@ const Drawer = ({ open, onOpenChange, children }) => {
 
                 <Button
                     variant="ghost"
-                    className="absolute right-6 top-6 h-9 px-4 rounded-xl bg-neutral-800/50 hover:bg-neutral-800 text-[10px] font-black uppercase tracking-widest text-gray-400 hover:text-white border border-neutral-700/50 transition-all active:scale-95 group"
+                    className="absolute right-4 top-4 h-8 px-3 rounded-xl bg-neutral-900/60 hover:bg-neutral-800 text-[10px] font-black uppercase tracking-widest text-gray-400 hover:text-white border border-neutral-700/50 shadow-md backdrop-blur-md transition-all active:scale-95 flex items-center justify-center z-[202]"
                     onClick={() => onOpenChange(false)}
                 >
-                    <X size={14} className="mr-2 transition-transform group-hover:rotate-90" />
+                    <X size={14} className="mr-1.5" />
                     CLOSE
                 </Button>
 

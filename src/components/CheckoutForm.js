@@ -18,6 +18,7 @@ const checkoutSchema = z.object({
 export default function CheckoutForm({ selectedSeats, total, lockToken, onCancel, onSuccess }) {
     const { data: session } = useSession();
     const [statusConfig, setStatusConfig] = useState({ open: false, type: "info", title: "", description: "" });
+    const [showCancelConfirm, setShowCancelConfirm] = useState(false);
 
     const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({
         resolver: zodResolver(checkoutSchema),
@@ -99,7 +100,7 @@ export default function CheckoutForm({ selectedSeats, total, lockToken, onCancel
                     {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email.message}</p>}
                 </div>
                 <div className="flex justify-end gap-3 mt-4">
-                    <Button type="button" variant="ghost" className="hover:bg-neutral-900" onClick={onCancel}>
+                    <Button type="button" variant="ghost" className="hover:bg-neutral-900 text-gray-400 hover:text-white transition-colors" onClick={() => setShowCancelConfirm(true)}>
                         Cancel
                     </Button>
                     <Button type="submit" disabled={isSubmitting} className="bg-blue-600 hover:bg-blue-700 shadow-lg shadow-blue-600/20">
@@ -112,7 +113,20 @@ export default function CheckoutForm({ selectedSeats, total, lockToken, onCancel
             <StatusDialog
                 open={statusConfig.open}
                 onOpenChange={(open) => setStatusConfig(prev => ({ ...prev, open }))}
+                hideCloseButton={statusConfig.type === "success"}
                 {...statusConfig}
+            />
+
+            <StatusDialog
+                open={showCancelConfirm}
+                onOpenChange={setShowCancelConfirm}
+                type="confirm"
+                title="Cancel Checkout?"
+                description="Are you sure you want to cancel? The seats you have selected will be released and become available to other fans."
+                cancelLabel="Yes, Release Seats"
+                confirmLabel="Keep Seats"
+                onConfirm={() => setShowCancelConfirm(false)}
+                onCancelClick={onCancel}
             />
         </>
     );

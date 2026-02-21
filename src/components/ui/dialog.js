@@ -26,7 +26,6 @@ const Dialog = ({ open, onOpenChange, children }) => {
             {/* Backdrop */}
             <div
                 className="fixed inset-0 bg-neutral-950/90 backdrop-blur-xl transition-all duration-300 animate-in fade-in"
-                onClick={() => onOpenChange(false)}
             />
             {/* Content Portal */}
             <div className="z-[201] relative w-full flex justify-center items-center pointer-events-none">
@@ -37,7 +36,7 @@ const Dialog = ({ open, onOpenChange, children }) => {
     )
 }
 
-const DialogContent = React.forwardRef(({ className, children, onOpenChange, ...props }, ref) => (
+const DialogContent = React.forwardRef(({ className, children, onOpenChange, hideCloseButton, ...props }, ref) => (
     <div
         ref={ref}
         className={cn(
@@ -48,14 +47,16 @@ const DialogContent = React.forwardRef(({ className, children, onOpenChange, ...
     >
         <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 rounded-t-2xl shadow-[0_4px_20px_rgba(16,185,129,0.3)]"></div>
         {children}
-        <Button
-            variant="ghost"
-            className="absolute right-6 top-6 h-9 px-4 rounded-xl bg-neutral-800/50 hover:bg-neutral-800 text-[10px] font-black uppercase tracking-widest text-gray-400 hover:text-white border border-neutral-700/50 transition-all active:scale-95 group"
-            onClick={() => onOpenChange?.(false)}
-        >
-            <X size={14} className="mr-2 transition-transform group-hover:rotate-90" />
-            CLOSE
-        </Button>
+        {!hideCloseButton && (
+            <Button
+                variant="ghost"
+                className="absolute right-4 top-4 h-8 px-3 rounded-xl bg-neutral-900/60 hover:bg-neutral-800 text-[10px] font-black uppercase tracking-widest text-gray-400 hover:text-white border border-neutral-700/50 shadow-md backdrop-blur-md transition-all active:scale-95 flex items-center justify-center z-[202]"
+                onClick={() => onOpenChange?.(false)}
+            >
+                <X size={14} className="mr-1.5" />
+                CLOSE
+            </Button>
+        )}
     </div>
 ))
 DialogContent.displayName = "DialogContent"

@@ -133,7 +133,7 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                     onOpenChange={onOpenChange}
                     className="sm:max-w-[1200px] w-[95vw] h-[95vh] flex flex-col p-0 overflow-hidden border-neutral-800 bg-neutral-950"
                 >
-                    <DialogHeader className="p-8 pb-4 shrink-0">
+                    <DialogHeader className="p-8 pb-4 pr-12 shrink-0">
                         <DialogTitle className="text-3xl font-black tracking-tight bg-gradient-to-r from-emerald-400 to-teal-400 bg-clip-text text-transparent italic">
                             {isEdit ? 'CONFIGURE VENUE' : 'CREATE NEW VENUE'}
                         </DialogTitle>
@@ -301,7 +301,7 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                             type="button"
                             variant="ghost"
                             onClick={() => onOpenChange(false)}
-                            className="h-14 px-8 rounded-2xl hover:bg-neutral-900 text-gray-400 font-black uppercase tracking-widest text-xs"
+                            className="h-14 px-8 rounded-2xl hover:bg-neutral-900 text-gray-400 hover:text-white font-black uppercase tracking-widest text-xs transition-colors"
                         >
                             Cancel
                         </Button>

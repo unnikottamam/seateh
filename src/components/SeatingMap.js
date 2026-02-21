@@ -1,10 +1,10 @@
 "use client"
 
-import { useState, useEffect, useRef } from 'react';
-import { Armchair, Loader2, Timer, User } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Armchair, Loader2, Timer, User, Pencil } from 'lucide-react';
 import CheckoutForm from './CheckoutForm';
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import TicketQuantityDialog from './TicketQuantityDialog';
+import { Button } from "@/components/ui/button";
 import {
     Dialog,
     DialogContent,
@@ -12,6 +12,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog"
+import { StatusDialog } from "@/components/ui/StatusDialog"
 import { cn } from "@/lib/utils"
 import { Drawer } from "@/components/ui/drawer";
 import { createSupabaseBrowserClient } from '@/lib/supabase';
@@ -30,6 +31,14 @@ export default function SeatingMap({ eventId }) {
     const [lockError, setLockError] = useState(null);
     const [isLocking, setIsLocking] = useState(false);
     const [timeLeft, setTimeLeft] = useState(null);
+
+    // Ticket Quantity State
+    const [requiredTickets, setRequiredTickets] = useState(null);
+    const [isQuantityDialogOpen, setIsQuantityDialogOpen] = useState(true);
+
+    // Smart Seat Selection State
+    const [showStrandedConfirm, setShowStrandedConfirm] = useState(false);
+    const [pendingStrandedSelection, setPendingStrandedSelection] = useState({ seats: [], base: [] });
 
     // Supabase client
     const supabase = createSupabaseBrowserClient();
@@ -217,13 +226,118 @@ export default function SeatingMap({ eventId }) {
 
     const toggleSeat = (seat) => {
         if (seat.status === 'SOLD') return;
+        if (!requiredTickets) return; // Must select quantity first
 
         const isSelected = selectedSeats.find((s) => s.id === seat.id);
+
+        // Deselecting a currently selected seat
         if (isSelected) {
             setSelectedSeats(selectedSeats.filter((s) => s.id !== seat.id));
-        } else {
-            setSelectedSeats([...selectedSeats, seat]);
+            return;
         }
+
+        // If they already have the required amount and click a NEW seat, clear and start over
+        if (selectedSeats.length === requiredTickets) {
+            attemptContiguousSelection(seat, []);
+            return;
+        }
+
+        // Otherwise, add to current selection (trying to grab a block if possible, or just the one if they are manually picking)
+        // If they haven't selected ANY seats yet, try to grab a full block
+        if (selectedSeats.length === 0 && requiredTickets > 1) {
+            attemptContiguousSelection(seat, []);
+            return;
+        }
+
+        // Enforce limit strictly for manual individual clicks appending to a partial list
+        if (selectedSeats.length >= requiredTickets) return;
+
+        setSelectedSeats([...selectedSeats, seat]);
+    };
+
+    const attemptContiguousSelection = (clickedSeat, currentSelectionBase) => {
+        // 1. Gather all currently available seats in the same row
+        const availableInRow = filteredSeats.filter(s =>
+            s.row === clickedSeat.row &&
+            s.status !== 'SOLD' &&
+            !(s.status === 'LOCKED' && s.lockToken !== lockToken)
+        ).sort((a, b) => a.col - b.col);
+
+        // Not enough seats in the whole row? Just grab the single clicked seat.
+        if (availableInRow.length < requiredTickets) {
+            setSelectedSeats([...currentSelectionBase, clickedSeat]);
+            return;
+        }
+
+        // 2. Identify the contiguous physical bounds (segment) that contains the clicked seat
+        let segmentStart = clickedSeat.col;
+        let segmentEnd = clickedSeat.col;
+
+        // Walk left
+        while (availableInRow.find(s => s.col === segmentStart - 1)) { segmentStart--; }
+        // Walk right
+        while (availableInRow.find(s => s.col === segmentEnd + 1)) { segmentEnd++; }
+
+        const segmentLength = segmentEnd - segmentStart + 1;
+
+        // If even the contiguous segment is too small, fallback to single seat
+        if (segmentLength < requiredTickets) {
+            setSelectedSeats([...currentSelectionBase, clickedSeat]);
+            return;
+        }
+
+        // 3. Evaluate all potential blocks of size `requiredTickets` that contain the clicked seat
+        const scoredBlocks = [];
+
+        // Window can start anywhere from (clickedSeat.col - requiredTickets + 1) up to clickedSeat.col
+        const minStartCol = Math.max(segmentStart, clickedSeat.col - requiredTickets + 1);
+        const maxStartCol = Math.min(clickedSeat.col, segmentEnd - requiredTickets + 1);
+
+        for (let startCol = minStartCol; startCol <= maxStartCol; startCol++) {
+            const endCol = startCol + requiredTickets - 1;
+
+            // Extract the physical seat objects for this block
+            const block = [];
+            for (let c = startCol; c <= endCol; c++) {
+                block.push(availableInRow.find(s => s.col === c));
+            }
+
+            // Calculate gaps relative to the local contiguous segment bounds
+            const gapLeft = startCol - segmentStart;
+            const gapRight = segmentEnd - endCol;
+
+            // A gap of exactly 1 is a "stranded seat". Safe blocks have NO gaps of 1.
+            const leavesStrandedLeft = gapLeft === 1;
+            const leavesStrandedRight = gapRight === 1;
+            const isSafe = !leavesStrandedLeft && !leavesStrandedRight;
+
+            // Score: Base points for being safe, plus decimal points to prioritize packing against an edge
+            // Packing heuristic: Maximize the LARGEST remaining gap so groups can still buy together
+            let score = isSafe ? 1000 : 0;
+            score += Math.max(gapLeft, gapRight);
+
+            scoredBlocks.push({ block, score, gapLeft, gapRight, isSafe });
+        }
+
+        // No blocks available? Fallback
+        if (scoredBlocks.length === 0) {
+            setSelectedSeats([...currentSelectionBase, clickedSeat]);
+            return;
+        }
+
+        // 4. Sort blocks by score descending
+        scoredBlocks.sort((a, b) => b.score - a.score);
+        const bestOption = scoredBlocks[0];
+
+        // 5. If the best option is STILL unsafe, they are forcing a stranded seat
+        if (!bestOption.isSafe) {
+            setPendingStrandedSelection({ seats: bestOption.block, base: currentSelectionBase });
+            setShowStrandedConfirm(true);
+            return;
+        }
+
+        // 6. Otherwise, safe block found. Select it!
+        setSelectedSeats([...currentSelectionBase, ...bestOption.block]);
     };
 
     const handleMouseEnter = (seatId) => {
@@ -249,10 +363,12 @@ export default function SeatingMap({ eventId }) {
     const getSeatColor = (seat, isSelected) => {
         if (seat.status === 'SOLD') return 'bg-white/10 cursor-not-allowed opacity-20';
         if (seat.status === 'LOCKED' && seat.lockToken !== lockToken) return 'bg-neutral-800 cursor-not-allowed opacity-40';
-        if (isSelected) return 'bg-sky-400 text-black ring-4 ring-white/30 scale-125 z-50 shadow-[0_0_15px_rgba(56,189,248,0.8)]';
 
-        // Ephemeral Hover State (Yellow)
-        if (hoveredByOthers.has(seat.id)) return 'bg-yellow-400/80 scale-110 shadow-[0_0_15px_rgba(250,204,21,0.5)] z-40 transition-all duration-150';
+        // Ensure selected state ALWAYS overrides other colors with a bright !bg-sky-400 to beat inline styles if needed
+        if (isSelected) return '!bg-sky-400 text-black ring-4 ring-white/30 scale-125 z-50 shadow-[0_0_15px_rgba(56,189,248,0.9)]';
+
+        // Ephemeral Hover State (Yellow) ALWAYS overrides inline styles
+        if (hoveredByOthers.has(seat.id)) return '!bg-yellow-400 text-yellow-900 scale-110 shadow-[0_0_15px_rgba(250,204,21,0.8)] z-40 transition-all duration-150';
 
         const section = event?.sections?.find(s => s.name === seat.type);
         if (section) return 'hover:opacity-80';
@@ -261,7 +377,9 @@ export default function SeatingMap({ eventId }) {
     };
 
     const getSeatButtonStyle = (seat, isSelected) => {
+        // Clear any inline background color if the seat is selected, hovered, sold, or locked by someone else
         if (seat.status === 'SOLD' || (seat.status === 'LOCKED' && seat.lockToken !== lockToken) || isSelected || hoveredByOthers.has(seat.id)) return {};
+
         const section = event?.sections?.find(s => s.name === seat.type);
         if (section) return { backgroundColor: section.color };
         return {};
@@ -367,13 +485,13 @@ export default function SeatingMap({ eventId }) {
 
             <Button
                 className="w-full h-16 rounded-2xl bg-white hover:bg-emerald-500 text-black hover:text-black font-black text-sm uppercase tracking-[0.2em] transition-all duration-300 disabled:bg-neutral-800 disabled:text-gray-600 shadow-[0_0_30px_rgba(16,185,129,0.3)]"
-                disabled={selectedSeats.length === 0 || isLocking}
+                disabled={selectedSeats.length !== requiredTickets || isLocking}
                 onClick={handleLockAndSecure}
             >
                 {isLocking ? (
                     <Loader2 className="h-5 w-5 animate-spin mx-auto text-black" />
                 ) : (
-                    lockToken ? "PROCEED TO CHECKOUT" : "SECURE TICKETS"
+                    lockToken ? "PROCEED TO CHECKOUT" : (selectedSeats.length === requiredTickets ? "SECURE TICKETS" : `SELECT ${requiredTickets - selectedSeats.length} MORE`)
                 )}
             </Button>
         </div>
@@ -382,9 +500,23 @@ export default function SeatingMap({ eventId }) {
     return (
         <div className="flex flex-col items-center gap-12 p-8 min-h-screen bg-black text-white selection:bg-emerald-500/30 pb-32">
 
+            <TicketQuantityDialog
+                isOpen={isQuantityDialogOpen}
+                initialQuantity={requiredTickets}
+                onSelectQuantity={(qty) => {
+                    setRequiredTickets(qty);
+                    setIsQuantityDialogOpen(false);
+                    // If they reduce quantity below current selection, trim excess seats
+                    if (selectedSeats.length > qty) {
+                        setSelectedSeats(prev => prev.slice(0, qty));
+                    }
+                }}
+            />
+
             <Dialog open={showCheckout} onOpenChange={setShowCheckout}>
                 <DialogContent
                     onOpenChange={setShowCheckout}
+                    hideCloseButton={true}
                     className="sm:max-w-[700px] w-[95vw] max-h-[90vh] overflow-y-auto bg-neutral-950 border-neutral-800 p-8 shadow-2xl"
                 >
                     <DialogHeader className="mb-6">
@@ -478,41 +610,66 @@ export default function SeatingMap({ eventId }) {
                 <div className="w-full overflow-x-auto pb-8 px-4 custom-scrollbar select-none">
                     <div
                         className="grid gap-1 sm:gap-2 mx-auto w-fit p-6 sm:p-10 bg-neutral-900/20 border border-neutral-800/30 rounded-[2rem] sm:rounded-[3rem] backdrop-blur-sm shadow-inner"
-                        style={{ gridTemplateColumns: `repeat(${maxCol}, 1fr)` }}
+                        style={{ gridTemplateColumns: `auto repeat(${maxCol}, 1fr)` }}
                     >
-                        {Array.from({ length: (maxRow || 0) * (maxCol || 0) }).map((_, i) => {
-                            const r = Math.floor(i / maxCol) + 1;
-                            const c = (i % maxCol) + 1;
-                            const seat = filteredSeats.find(s => s.row === r && s.col === c);
-                            const isSelected = seat ? selectedSeats.find((s) => s.id === seat.id) : false;
+                        {/* Top Left Empty Corner */}
+                        <div className="w-6 h-6 sm:w-8 sm:h-8" />
 
-                            if (!seat) return <div key={`empty-${r}-${c}`} className="w-6 h-6 sm:w-8 sm:h-8 opacity-0" />;
+                        {/* Column Headers (1, 2, 3...) */}
+                        {Array.from({ length: maxCol }).map((_, i) => (
+                            <div key={`col-header-${i + 1}`} className="w-6 h-6 sm:w-8 sm:h-8 flex items-center justify-center text-[10px] sm:text-xs font-black text-gray-500">
+                                {i + 1}
+                            </div>
+                        ))}
+
+                        {/* Grid Body with Row Headers */}
+                        {Array.from({ length: (maxRow || 0) }).map((_, rIdx) => {
+                            const r = rIdx + 1;
+                            const rowLabel = String.fromCharCode(64 + r); // 1->A, 2->B...
 
                             return (
-                                <button
-                                    key={seat.id}
-                                    className={cn(
-                                        "w-6 h-6 sm:w-8 sm:h-8 rounded-md sm:rounded-lg flex items-center justify-center transition-all duration-300 transform",
-                                        "hover:scale-125 hover:z-50 focus:outline-none focus:ring-2 focus:ring-emerald-500/50",
-                                        getSeatColor(seat, isSelected)
-                                    )}
-                                    style={getSeatButtonStyle(seat, isSelected)}
-                                    onClick={() => toggleSeat(seat)}
-                                    onMouseEnter={() => handleMouseEnter(seat.id)}
-                                    onMouseLeave={() => handleMouseLeave(seat.id)}
-                                    disabled={seat.status === 'SOLD' || (seat.status === 'LOCKED' && seat.lockToken !== lockToken)}
-                                >
-                                    {/* User Presence Avatar in Hover Mode */}
-                                    {hoveredByOthers.has(seat.id) && !isSelected && (
-                                        <User className="w-3 h-3 text-yellow-900 animate-pulse" />
-                                    )}
-                                    {!hoveredByOthers.has(seat.id) && (
-                                        <Armchair className={cn(
-                                            "w-3 h-3 sm:w-[14px] sm:h-[14px] transition-all",
-                                            isSelected ? "text-white" : seat.status === 'SOLD' ? "text-gray-800" : "text-white/40"
-                                        )} />
-                                    )}
-                                </button>
+                                <React.Fragment key={`row-${r}`}>
+                                    {/* Row Header (A, B, C...) */}
+                                    <div className="w-6 h-6 sm:w-8 sm:h-8 flex items-center justify-center text-[10px] sm:text-xs font-black text-gray-500 mr-2 sm:mr-4">
+                                        {rowLabel}
+                                    </div>
+
+                                    {/* Row Seats */}
+                                    {Array.from({ length: maxCol }).map((_, cIdx) => {
+                                        const c = cIdx + 1;
+                                        const seat = filteredSeats.find(s => s.row === r && s.col === c);
+                                        const isSelected = seat ? selectedSeats.find((s) => s.id === seat.id) : false;
+
+                                        if (!seat) return <div key={`empty-${r}-${c}`} className="w-6 h-6 sm:w-8 sm:h-8 opacity-0" />;
+
+                                        return (
+                                            <button
+                                                key={seat.id}
+                                                className={cn(
+                                                    "w-6 h-6 sm:w-8 sm:h-8 rounded-md sm:rounded-lg flex items-center justify-center transition-all duration-300 transform",
+                                                    "hover:scale-125 hover:z-50 focus:outline-none focus:ring-2 focus:ring-emerald-500/50",
+                                                    getSeatColor(seat, isSelected)
+                                                )}
+                                                style={getSeatButtonStyle(seat, isSelected)}
+                                                onClick={() => toggleSeat(seat)}
+                                                onMouseEnter={() => handleMouseEnter(seat.id)}
+                                                onMouseLeave={() => handleMouseLeave(seat.id)}
+                                                disabled={seat.status === 'SOLD' || (seat.status === 'LOCKED' && seat.lockToken !== lockToken)}
+                                            >
+                                                {/* User Presence Avatar in Hover Mode */}
+                                                {hoveredByOthers.has(seat.id) && !isSelected && (
+                                                    <User className="w-3 h-3 text-yellow-900 animate-pulse" />
+                                                )}
+                                                {!hoveredByOthers.has(seat.id) && (
+                                                    <Armchair className={cn(
+                                                        "w-3 h-3 sm:w-[14px] sm:h-[14px] transition-all",
+                                                        isSelected ? "text-white" : seat.status === 'SOLD' ? "text-gray-800" : "text-white/40"
+                                                    )} />
+                                                )}
+                                            </button>
+                                        );
+                                    })}
+                                </React.Fragment>
                             );
                         })}
                     </div>
@@ -521,7 +678,7 @@ export default function SeatingMap({ eventId }) {
 
             {/* Venue Legend */}
             <div className="w-full max-w-3xl space-y-6 mt-12 mb-20 px-4">
-                <h4 className="text-[10px] font-black tracking-[0.3em] text-gray-500 uppercase text-center">VENUE LEGEND</h4>
+                <h4 className="text-[10px] font-black tracking-[0.3em] text-gray-500 uppercase text-center">TICKET TYPES & PRICING</h4>
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 p-8 bg-neutral-900/30 border border-neutral-800 rounded-3xl backdrop-blur-md">
                     {event?.sections?.map(section => (
                         <div key={section.name} className="flex items-center gap-3 group cursor-default">
@@ -551,7 +708,7 @@ export default function SeatingMap({ eventId }) {
             </div>
 
             {/* Floating Selection Bar Container */}
-            {selectedSeats.length > 0 && (
+            {requiredTickets && (
                 <div className="fixed bottom-8 inset-x-0 z-[100] pointer-events-none flex flex-col items-center gap-3 px-4">
                     {/* Integrated Timer */}
                     {timeLeft !== null && (
@@ -577,25 +734,52 @@ export default function SeatingMap({ eventId }) {
                         )}
                     >
                         <div className="flex items-center gap-8">
-                            <div className="flex items-baseline gap-2">
-                                <span className="text-2xl font-black italic tracking-tighter">{selectedSeats.length}</span>
-                                <span className="text-[10px] font-black uppercase tracking-wider opacity-60">SEATS SELECTED</span>
+                            <div className="flex items-center gap-4">
+                                <div className="flex items-baseline gap-2">
+                                    <span className="text-2xl font-black italic tracking-tighter">{selectedSeats.length} <span className="text-lg text-emerald-900">/ {requiredTickets}</span></span>
+                                    <span className="text-[10px] font-black uppercase tracking-wider opacity-60">SEATS SELECTED</span>
+                                </div>
+                                <Button
+                                    variant="outline"
+                                    size="icon"
+                                    className="h-10 w-10 rounded-full border-black/20 bg-black/10 hover:bg-black/80 text-black hover:text-emerald-400 transition-all p-0 shadow-sm hover:shadow-md"
+                                    onClick={() => setIsQuantityDialogOpen(true)}
+                                    title="Edit Quantity"
+                                >
+                                    <Pencil className="h-4 w-4" />
+                                </Button>
                             </div>
                             <div className="h-6 w-[1px] bg-black/10"></div>
-                            <div className="flex items-baseline gap-1">
-                                <span className="text-[10px] font-black uppercase tracking-wider opacity-60">$</span>
+                            <div className="flex items-baseline">
+                                <span className="text-[16px] font-black uppercase tracking-wider opacity-60">$</span>
                                 <span className="text-2xl font-black tracking-tighter leading-none">{calculateTotal()}</span>
                             </div>
                         </div>
                         <Button
                             onClick={() => setShowDrawer(true)}
-                            className="h-12 w-full sm:w-auto px-10 rounded-2xl sm:rounded-full bg-black text-white hover:bg-neutral-900 font-black text-xs uppercase tracking-widest"
+                            disabled={selectedSeats.length !== requiredTickets}
+                            className="h-12 w-full sm:w-auto px-10 rounded-2xl sm:rounded-full bg-black text-white hover:bg-neutral-900 font-black text-xs uppercase tracking-widest disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             Review Selection
                         </Button>
                     </div>
                 </div>
             )}
+
+            <StatusDialog
+                open={showStrandedConfirm}
+                onOpenChange={setShowStrandedConfirm}
+                type="confirm"
+                title="Leave a single seat?"
+                description="Your current selection leaves a single empty seat next to it. To help us maximize the experience for all fans, would you mind shifting your selection to not leave a gap?"
+                cancelLabel="Yes, keep this spot"
+                confirmLabel="Let me pick another spot"
+                onConfirm={() => setShowStrandedConfirm(false)}
+                onCancelClick={() => {
+                    setSelectedSeats([...pendingStrandedSelection.base, ...pendingStrandedSelection.seats]);
+                    setShowStrandedConfirm(false);
+                }}
+            />
         </div>
     );
 }

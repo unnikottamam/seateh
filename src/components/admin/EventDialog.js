@@ -89,7 +89,7 @@ export default function EventDialog({ open, onOpenChange, event, locations, onSu
         <>
             <Dialog open={open} onOpenChange={onOpenChange}>
                 <DialogContent onOpenChange={onOpenChange} className="sm:max-w-[480px] p-0 overflow-hidden border-neutral-800 bg-neutral-950">
-                    <DialogHeader className="p-6 pb-0">
+                    <DialogHeader className="p-6 pb-0 pr-12">
                         <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
                             {isEdit ? 'Edit Event Details' : 'Create New Event'}
                         </DialogTitle>
@@ -137,7 +137,7 @@ export default function EventDialog({ open, onOpenChange, event, locations, onSu
                                 type="button"
                                 variant="ghost"
                                 onClick={() => onOpenChange(false)}
-                                className="h-11 px-6 rounded-xl hover:bg-neutral-900"
+                                className="h-11 px-6 rounded-xl hover:bg-neutral-900 text-gray-400 hover:text-white transition-colors"
                             >
                                 Cancel
                             </Button>
