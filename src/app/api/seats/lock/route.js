@@ -1,9 +1,28 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { redis, lockKey, LOCK_TTL_SECONDS } from '@/lib/redis';
+import { Ratelimit } from '@upstash/ratelimit';
+
+// Allow 5 locking attempts per 10 seconds per IP
+const ratelimit = redis ? new Ratelimit({
+    redis: redis,
+    limiter: Ratelimit.slidingWindow(5, "10 s"),
+}) : null;
 
 export async function POST(request) {
     try {
+        // 1. Rate Limit Check (Anti-Bot)
+        if (ratelimit) {
+            const ip = request.headers.get("x-forwarded-for") ?? "127.0.0.1";
+            const { success } = await ratelimit.limit(`lock_ratelimit_${ip}`);
+            if (!success) {
+                return NextResponse.json(
+                    { error: 'Too many requests. Please wait a moment before trying again.' },
+                    { status: 429 }
+                );
+            }
+        }
+
         const { seatIds, lockToken: existingToken } = await request.json();
 
         if (!seatIds || !Array.isArray(seatIds) || seatIds.length === 0) {

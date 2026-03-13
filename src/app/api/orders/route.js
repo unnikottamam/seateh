@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/supabase';
+import prisma from '@/lib/prisma';
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 
@@ -10,20 +10,37 @@ export async function GET() {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
-        const { data, error } = await supabaseAdmin
-            .from('orders')
-            .select('*, events(name)')
-            .order('created_at', { ascending: false });
+        const data = await prisma.order.findMany({
+            orderBy: { createdAt: 'desc' },
+            include: {
+                event: {
+                    select: { name: true }
+                }
+            }
+        });
 
-        if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+        // Collect all seat IDs to fetch in a single query
+        const allSeatIds = data.flatMap(o => o.seatIds || []);
+
+        // Fetch seat details (row, col, price, type, level)
+        const seatsData = await prisma.seat.findMany({
+            where: { id: { in: allSeatIds } },
+            select: { id: true, row: true, col: true, type: true, price: true, level: true }
+        });
+
+        // Map seats by ID for O(1) parsing
+        const seatMap = new Map(seatsData.map(s => [s.id, s]));
 
         const enriched = data.map(o => ({
             ...o,
-            eventName: o.events?.name || 'Unknown',
-            events: undefined,
+            eventName: o.event?.name || 'Unknown',
+            event: undefined,
+            seats: (o.seatIds || []).map(id => seatMap.get(id)).filter(Boolean)
         }));
+
         return NextResponse.json(enriched);
     } catch (error) {
+        console.error(error);
         return NextResponse.json({ error: 'Failed to fetch orders' }, { status: 500 });
     }
 }

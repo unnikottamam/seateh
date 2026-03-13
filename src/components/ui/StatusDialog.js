@@ -27,7 +27,8 @@ export function StatusDialog({
     onInputChange,
     inputPlaceholder,
     showInput = false,
-    hideCloseButton = false
+    hideCloseButton = false,
+    action = null
 }) {
     const Icons = {
         info: <Info className="h-6 w-6 text-blue-500" />,
@@ -102,12 +103,17 @@ export function StatusDialog({
                                 </Button>
                             </>
                         ) : (
-                            <Button
-                                onClick={() => onOpenChange(false)}
-                                className="h-11 w-full rounded-xl bg-neutral-800 hover:bg-neutral-700 font-bold border-none"
-                            >
-                                Close
-                            </Button>
+                            <div className="flex flex-col w-full gap-2">
+                                {action}
+                                {!hideCloseButton && (
+                                    <Button
+                                        onClick={() => onOpenChange(false)}
+                                        className="h-11 w-full rounded-xl bg-neutral-800 hover:bg-neutral-700 font-bold border-none"
+                                    >
+                                        Close
+                                    </Button>
+                                )}
+                            </div>
                         )}
                     </DialogFooter>
                 </div>

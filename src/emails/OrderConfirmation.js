@@ -85,24 +85,44 @@ const OrderConfirmationEmail = ({ orderId, name, total, seats }) => (
                     <p style={{ color: '#525252', fontSize: '12px', marginBottom: '24px' }}>
                         Please have this email ready on your device when you arrive at the venue.
                     </p>
-                    <a
-                        href={`${process.env.NEXTAUTH_URL}/profile`}
-                        style={{
-                            display: 'inline-block',
-                            backgroundColor: '#ffffff',
-                            color: '#000000',
-                            textAlign: 'center',
-                            padding: '16px 32px',
-                            borderRadius: '16px',
-                            fontSize: '14px',
-                            fontWeight: '900',
-                            textDecoration: 'none',
-                            textTransform: 'uppercase',
-                            letterSpacing: '0.1em'
-                        }}
-                    >
-                        View My Orders
-                    </a>
+                    <div style={{ display: 'flex', gap: '16px', justifyContent: 'center', flexWrap: 'wrap' }}>
+                        <a
+                            href={`${process.env.NEXTAUTH_URL}/api/orders/${orderId}/ticket`}
+                            style={{
+                                display: 'inline-block',
+                                backgroundColor: '#10b981',
+                                color: '#000000',
+                                textAlign: 'center',
+                                padding: '16px 32px',
+                                borderRadius: '16px',
+                                fontSize: '14px',
+                                fontWeight: '900',
+                                textDecoration: 'none',
+                                textTransform: 'uppercase',
+                                letterSpacing: '0.1em'
+                            }}
+                        >
+                            Download Ticket PDF
+                        </a>
+                        <a
+                            href={`${process.env.NEXTAUTH_URL}/profile`}
+                            style={{
+                                display: 'inline-block',
+                                backgroundColor: '#ffffff',
+                                color: '#000000',
+                                textAlign: 'center',
+                                padding: '16px 32px',
+                                borderRadius: '16px',
+                                fontSize: '14px',
+                                fontWeight: '900',
+                                textDecoration: 'none',
+                                textTransform: 'uppercase',
+                                letterSpacing: '0.1em'
+                            }}
+                        >
+                            View My Orders
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>

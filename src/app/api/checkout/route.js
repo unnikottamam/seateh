@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/supabase';
+import prisma from '@/lib/prisma';
 import { redis, lockKey } from '@/lib/redis';
 import Stripe from 'stripe';
 import { getServerSession } from "next-auth/next";
@@ -21,8 +21,6 @@ export async function POST(request) {
             return NextResponse.json({ error: 'No seats selected' }, { status: 400 });
         }
 
-        // 1. Validate seats are available or locked by this token
-        // We fetch fresh data from Supabase to be sure
         const seatIds = seats.map(s => s.id);
         const eventId = seats[0]?.eventId;
 
@@ -30,18 +28,14 @@ export async function POST(request) {
             return NextResponse.json({ error: 'Missing event information' }, { status: 400 });
         }
 
-        const { data: dbSeats, error: fetchError } = await supabaseAdmin
-            .from('seats')
-            .select('*')
-            .in('id', seatIds);
+        const dbSeats = await prisma.seat.findMany({
+            where: {
+                id: { in: seatIds }
+            }
+        });
 
-        if (fetchError) {
-            return NextResponse.json({ error: fetchError.message }, { status: 500 });
-        }
-
-        // Ensure all seats are either AVAILABLE or Locked by US (checked via token)
         const invalid = dbSeats.filter(s =>
-            s.status !== 'AVAILABLE' && (s.status === 'LOCKED' && s.lock_token !== lockToken)
+            s.status !== 'AVAILABLE' && (s.status === 'LOCKED' && s.lockToken !== lockToken)
             || s.status === 'SOLD'
         );
 
@@ -49,65 +43,41 @@ export async function POST(request) {
             return NextResponse.json({ error: 'Some seats are no longer available', seats: invalid }, { status: 409 });
         }
 
-        // Use ONLY DB prices to calculate total
         const totalAmount = dbSeats.reduce((sum, seat) => sum + Number(seat.price), 0);
 
-        // 2. Create Order in Supabase (Pending)
-        const { data: order, error: orderError } = await supabaseAdmin
-            .from('orders')
-            .insert({
+        const order = await prisma.order.create({
+            data: {
                 name: session?.user?.name || name,
                 email: session?.user?.email || email,
-                user_id: session?.user?.id || null,
-                event_id: eventId,
+                userId: session?.user?.id || null,
+                eventId: eventId,
                 total: totalAmount,
                 status: stripe ? 'PENDING' : 'PAID',
-                item_count: seats.length,
-                seat_ids: seatIds
-            })
-            .select()
-            .single();
+                itemCount: seats.length,
+                seatIds: seatIds
+            }
+        });
 
-        if (orderError) {
-            return NextResponse.json({ error: orderError.message }, { status: 500 });
-        }
-
-        // 3. Update Seats (Confirm or Lock)
         if (!stripe) {
-            // Confirm seats immediately for mock demo
-
-            // Delete Redis locks
             const redisPipeline = redis.pipeline();
             seatIds.forEach(id => redisPipeline.del(lockKey(id)));
             await redisPipeline.exec();
 
-            // Update Supabase to SOLD
-            const { error: updateError } = await supabaseAdmin
-                .from('seats')
-                .update({
+            await prisma.seat.updateMany({
+                where: { id: { in: seatIds } },
+                data: {
                     status: 'SOLD',
-                    order_id: order.id,
-                    lock_token: null
-                })
-                .in('id', seatIds);
-
-            if (updateError) {
-                return NextResponse.json({ error: updateError.message }, { status: 500 });
-            }
-
-            // Send Email (Mock or Real)
-            const { mailer } = require('@/lib/mailer');
-            await mailer.sendOrderConfirmation(email, {
-                orderId: order.id,
-                name: name,
-                total: totalAmount,
-                seats: seats,
+                    orderId: order.id,
+                    lockToken: null
+                }
             });
 
-            return NextResponse.json({ success: true, mock: true });
+            const { sendOrderConfirmationEmail } = require('@/lib/emailService');
+            await sendOrderConfirmationEmail(order.id, email);
+
+            return NextResponse.json({ success: true, mock: true, orderId: order.id });
         }
 
-        // Create Checkout Session via standard PaymentService (Stripe default)
         try {
             const paymentSession = await paymentService.createCheckoutSession({
                 amount: totalAmount,
@@ -128,6 +98,14 @@ export async function POST(request) {
                 return NextResponse.json({ url: paymentSession.url });
             }
 
+            if (paymentSession.clientSecret) {
+                return NextResponse.json({
+                    success: true,
+                    orderId: order.id,
+                    clientSecret: paymentSession.clientSecret
+                });
+            }
+
             return NextResponse.json({
                 success: true,
                 orderId: order.id,
@@ -135,16 +113,15 @@ export async function POST(request) {
             });
         } catch (paymentError) {
             console.error('Payment Error:', paymentError);
-            // On hard failure, release locks (optional, or let them expire)
             if (lockToken) {
                 const redisPipeline = redis.pipeline();
                 seatIds.forEach(id => redisPipeline.del(lockKey(id)));
                 await redisPipeline.exec();
 
-                await supabaseAdmin
-                    .from('seats')
-                    .update({ status: 'AVAILABLE', lock_token: null })
-                    .in('id', seatIds);
+                await prisma.seat.updateMany({
+                    where: { id: { in: seatIds } },
+                    data: { status: 'AVAILABLE', lockToken: null }
+                });
             }
             return NextResponse.json({ error: 'Payment processing failed' }, { status: 500 });
         }

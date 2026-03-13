@@ -16,32 +16,22 @@ export class StripeProvider extends PaymentProvider {
     async createIntent({ amount, currency = 'cad', orderId, items, customer }) {
         if (!stripe) {
             // Mock response for development without keys
-            return { id: `mock_${Date.now()}`, url: `/success?orderId=${orderId}&mock=true` };
+            return { id: `mock_${Date.now()}`, clientSecret: 'mock_secret' };
         }
 
-        const session = await stripe.checkout.sessions.create({
-            payment_method_types: ['card'], // Add 'interac_present' etc if using specific terminals, or 'acss_debit' for pre-auth
-            line_items: items.map(item => ({
-                price_data: {
-                    currency,
-                    product_data: {
-                        name: item.name,
-                        description: item.description,
-                    },
-                    unit_amount: this.formatAmount(item.price),
-                },
-                quantity: item.quantity || 1,
-            })),
-            mode: 'payment',
-            success_url: `${process.env.NEXTAUTH_URL}/success?orderId=${orderId}`,
-            cancel_url: `${process.env.NEXTAUTH_URL}/checkout?orderId=${orderId}&canceled=true`,
-            customer_email: customer.email,
+        const paymentIntent = await stripe.paymentIntents.create({
+            amount: this.formatAmount(amount),
+            currency: currency,
+            automatic_payment_methods: {
+                enabled: true,
+            },
+            receipt_email: customer?.email,
             metadata: {
                 orderId
             }
         });
 
-        return { id: session.id, url: session.url };
+        return { id: paymentIntent.id, clientSecret: paymentIntent.client_secret };
     }
 
     async verifyWebhook(payload, signature) {

@@ -45,9 +45,6 @@ export default function TicketQuantityDialog({ isOpen, onSelectQuantity, initial
     return (
         <Dialog open={isOpen} onOpenChange={() => { }}>
             <DialogContent
-                // Prevent closing by clicking outside or pressing Escape
-                onInteractOutside={(e) => e.preventDefault()}
-                onEscapeKeyDown={(e) => e.preventDefault()}
                 hideCloseButton={true}
                 className="w-[95vw] sm:max-w-xl bg-black border-neutral-800 p-8 shadow-2xl"
             >
