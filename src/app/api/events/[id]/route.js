@@ -36,11 +36,22 @@ export async function PUT(request, { params }) {
 
         const body = await request.json();
 
+        if (body.slug) {
+            const existingEvent = await prisma.event.findUnique({
+                where: { slug: body.slug }
+            });
+
+            if (existingEvent && existingEvent.id !== id) {
+                return NextResponse.json({ error: 'An event with this URL slug already exists' }, { status: 400 });
+            }
+        }
+
         // Update event
         const updatedEvent = await prisma.event.update({
             where: { id },
             data: {
                 name: body.name,
+                slug: body.slug,
                 date: body.date ? new Date(body.date) : undefined,
                 locationId: body.locationId,
             }

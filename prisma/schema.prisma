@@ -24,6 +24,7 @@ model Location {
 
 model Event {
   id         String    @id @default(uuid()) @db.Uuid
+  slug       String    @unique
   name       String
   date       DateTime
   locationId String?   @map("location_id")

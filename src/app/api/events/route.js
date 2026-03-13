@@ -34,10 +34,19 @@ export async function POST(request) {
         }
 
         const body = await request.json();
-        const { name, date, locationId } = body;
+        const { name, slug, date, locationId } = body;
 
-        if (!name || !date || !locationId) {
+        if (!name || !slug || !date || !locationId) {
             return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+        }
+
+        // Check if slug is unique
+        const existingEvent = await prisma.event.findUnique({
+            where: { slug }
+        });
+
+        if (existingEvent) {
+            return NextResponse.json({ error: 'An event with this URL slug already exists' }, { status: 400 });
         }
 
         // 1. Fetch location to get seating map
@@ -54,6 +63,7 @@ export async function POST(request) {
             const newEvent = await tx.event.create({
                 data: {
                     name,
+                    slug,
                     date: new Date(date), // Ensure Date object
                     locationId,
                 }

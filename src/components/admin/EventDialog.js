@@ -21,6 +21,7 @@ import { StatusDialog } from "@/components/ui/StatusDialog";
 
 const eventSchema = z.object({
     name: z.string().min(2, "Name must be at least 2 characters"),
+    slug: z.string().min(2, "Slug must be at least 2 characters").regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug can only contain lowercase letters, numbers, and hyphens"),
     date: z.string().min(1, "Date is required"),
     locationId: z.string().min(1, "Location is required"),
 });
@@ -37,17 +38,31 @@ export default function EventDialog({ open, onOpenChange, event, locations, onSu
 
     const dateValue = watch("date");
     const locationIdValue = watch("locationId");
+    const nameValue = watch("name");
+
+    // Auto-generate slug when name changes, if not explicitly editing slug
+    useEffect(() => {
+        if (!isEdit && nameValue) {
+            const generatedSlug = nameValue
+                .toLowerCase()
+                .trim()
+                .replace(/[\s\W-]+/g, '-')
+                .replace(/^-+|-+$/g, '');
+            setValue("slug", generatedSlug, { shouldValidate: true });
+        }
+    }, [nameValue, isEdit, setValue]);
 
     useEffect(() => {
         if (open) {
             if (event) {
                 reset({
                     name: event.name,
+                    slug: event.slug || "",
                     date: event.date,
                     locationId: event.locationId
                 });
             } else {
-                reset({ name: "", date: "", locationId: locations[0]?.id || "" });
+                reset({ name: "", slug: "", date: "", locationId: locations[0]?.id || "" });
             }
         }
     }, [open, event, reset, locations]);
@@ -109,6 +124,17 @@ export default function EventDialog({ open, onOpenChange, event, locations, onSu
                                     {...register("name")}
                                 />
                                 {errors.name && <p className="text-red-500 text-xs mt-1 ml-1">{errors.name.message}</p>}
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label htmlFor="slug" className="text-sm font-medium text-gray-300 ml-1">URL Slug</Label>
+                                <Input
+                                    id="slug"
+                                    placeholder="summer-music-festival"
+                                    className="h-11 bg-neutral-900 border-neutral-800 rounded-xl focus:ring-2 focus:ring-blue-500/20 font-mono text-sm"
+                                    {...register("slug")}
+                                />
+                                {errors.slug && <p className="text-red-500 text-xs mt-1 ml-1">{errors.slug.message}</p>}
                             </div>
 
                             <DateTimePicker

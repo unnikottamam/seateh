@@ -310,9 +310,13 @@ export default function SeatingMap({ eventId }) {
                     <DialogHeader className="mb-6">
                         <div className="flex justify-between items-start">
                             <div>
-                                <DialogTitle className="text-3xl font-black tracking-tight text-white italic text-left">PAYMENT SECURED</DialogTitle>
+                                <DialogTitle className="text-3xl font-black tracking-tight text-white italic text-left">SECURE YOUR SEATS</DialogTitle>
                                 <DialogDescription className="text-gray-500 font-medium uppercase tracking-widest text-[10px] text-left">
-                                    Finalizing {selectedSeats.length} ticket(s) • Total ${calculateTotal()}
+                                    Finalizing {selectedSeats.length} ticket(s) ({selectedSeats.map(s => {
+                                        const validRowIndex = validRows.indexOf(s.row);
+                                        const rowLabel = validRowIndex >= 0 ? String.fromCharCode(65 + validRowIndex) : "";
+                                        return `${rowLabel}${s.col}`;
+                                    }).join(", ")}) • Total ${calculateTotal()}
                                 </DialogDescription>
                             </div>
                             {timeLeft !== null && (

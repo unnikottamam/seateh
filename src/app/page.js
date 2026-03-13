@@ -36,7 +36,7 @@ export default async function Home() {
           </div>
         ) : (
           safeEvents.map(event => (
-            <Link href={`/event/${event.id}`} key={event.id} className="block group">
+            <Link href={`/event/${event.slug}`} key={event.id} className="block group">
               <Card className="bg-neutral-900 border-neutral-800 h-full transition-all group-hover:border-blue-500/50 group-hover:shadow-[0_0_30px_-5px_rgba(59,130,246,0.15)]">
                 <CardHeader>
                   <CardTitle className="text-xl text-white group-hover:text-blue-400 transition-colors">
