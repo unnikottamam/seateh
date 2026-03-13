@@ -2,11 +2,15 @@
 
 import { useState, useEffect } from 'react';
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Plus } from "lucide-react";
 import AdminDataTable from "@/components/admin/AdminDataTable";
+import UserDialog from "@/components/admin/UserDialog";
 
 export default function AdminUsersPage() {
     const [users, setUsers] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [isDialogOpen, setIsDialogOpen] = useState(false);
 
     const fetchData = async () => {
         setLoading(true);
@@ -49,6 +53,15 @@ export default function AdminUsersPage() {
             )
         },
         {
+            header: "Verified",
+            key: "emailVerified",
+            render: (row) => (
+                <Badge variant="outline" className={row.emailVerified ? 'text-green-500 border-green-500/20' : 'text-gray-500 border-gray-500/20'}>
+                    {row.emailVerified ? 'Yes' : 'No'}
+                </Badge>
+            )
+        },
+        {
             header: "Joined",
             key: "createdAt",
             render: (row) => new Date(row.createdAt).toLocaleDateString()
@@ -59,9 +72,15 @@ export default function AdminUsersPage() {
 
     return (
         <div className="space-y-6">
-            <div>
-                <h1 className="text-3xl font-bold tracking-tight">Users</h1>
-                <p className="text-muted-foreground">Manage system users and their roles.</p>
+            <div className="flex justify-between items-center pr-4">
+                <div>
+                    <h1 className="text-3xl font-bold tracking-tight">Users</h1>
+                    <p className="text-muted-foreground">Manage system users and their roles.</p>
+                </div>
+                <Button onClick={() => setIsDialogOpen(true)} className="bg-blue-600 hover:bg-blue-700 text-white">
+                    <Plus className="mr-2 h-4 w-4" />
+                    Create User
+                </Button>
             </div>
 
             <AdminDataTable
@@ -69,6 +88,12 @@ export default function AdminUsersPage() {
                 data={users}
                 searchKey="name"
                 pageSize={10}
+            />
+
+            <UserDialog 
+                open={isDialogOpen} 
+                onOpenChange={setIsDialogOpen} 
+                onSuccess={fetchData} 
             />
         </div>
     );

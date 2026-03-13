@@ -13,8 +13,10 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Loader2 } from "lucide-react";
 
 const formSchema = z.object({
-  name: z.string().min(2, "Name must be at least 2 characters"),
+  name: z.string().min(2, "Organization Name must be at least 2 characters"),
   email: z.email("Invalid email address"),
+  phone: z.string().min(10, "Phone number must be at least 10 characters"),
+  address: z.string().min(5, "Address must be at least 5 characters"),
   password: z.string().min(6, "Password must be at least 6 characters"),
 });
 
@@ -49,18 +51,18 @@ export default function RegisterPage() {
     <div className="flex items-center justify-center min-h-screen bg-black p-4">
       <Card className="w-full max-w-md bg-neutral-900 border-neutral-800 text-white">
         <CardHeader>
-          <CardTitle className="text-2xl">Create an account</CardTitle>
+          <CardTitle className="text-2xl">Organization Registration</CardTitle>
           <CardDescription className="text-gray-400">
-            Enter your email below to create your account
+            Register your organization below
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="name">Name</Label>
+              <Label htmlFor="name">Organization Name</Label>
               <Input
                 id="name"
-                placeholder="John Doe"
+                placeholder="Acme Events Ltd."
                 className="bg-neutral-800 border-neutral-700"
                 {...register("name")}
               />
@@ -78,6 +80,27 @@ export default function RegisterPage() {
               {errors.email && <p className="text-red-500 text-sm">{errors.email.message}</p>}
             </div>
             <div className="space-y-2">
+              <Label htmlFor="phone">Phone Number</Label>
+              <Input
+                id="phone"
+                type="tel"
+                placeholder="+1 (555) 000-0000"
+                className="bg-neutral-800 border-neutral-700"
+                {...register("phone")}
+              />
+              {errors.phone && <p className="text-red-500 text-sm">{errors.phone.message}</p>}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="address">Address</Label>
+              <Input
+                id="address"
+                placeholder="123 Event District, NY"
+                className="bg-neutral-800 border-neutral-700"
+                {...register("address")}
+              />
+              {errors.address && <p className="text-red-500 text-sm">{errors.address.message}</p>}
+            </div>
+            <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
               <Input
                 id="password"
@@ -92,11 +115,11 @@ export default function RegisterPage() {
 
             <Button type="submit" className="w-full" disabled={isSubmitting}>
               {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Create account
+              Register Organization
             </Button>
           </form>
         </CardContent>
-        <CardFooter className="flex justify-center">
+        <CardFooter className="flex justify-center flex-col gap-2">
           <p className="text-sm text-gray-400">
             Already have an account?{" "}
             <Link href="/login" className="text-blue-500 hover:underline">

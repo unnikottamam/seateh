@@ -1,7 +1,31 @@
 import { NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/supabase';
+import prisma from '@/lib/prisma';
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
+
+export async function GET(request) {
+    try {
+        const session = await getServerSession(authOptions);
+
+        if (!session) {
+            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        }
+
+        const user = await prisma.user.findUnique({
+            where: { id: session.user.id },
+            select: { name: true, email: true, phone: true, address: true, role: true }
+        });
+
+        if (!user) {
+            return NextResponse.json({ error: 'User not found' }, { status: 404 });
+        }
+
+        return NextResponse.json(user);
+    } catch (error) {
+        console.error(error);
+        return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    }
+}
 
 export async function PUT(request) {
     try {
@@ -11,22 +35,17 @@ export async function PUT(request) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
-        const { name, email } = await request.json();
+        const { name, phone, address } = await request.json();
 
-        if (!name || !email) {
-            return NextResponse.json({ error: 'Name and email are required' }, { status: 400 });
+        if (!name) {
+            return NextResponse.json({ error: 'Name is required' }, { status: 400 });
         }
 
-        const { data: updatedUser, error } = await supabaseAdmin
-            .from('users')
-            .update({ name, email })
-            .eq('id', session.user.id)
-            .select('name, email')
-            .single();
-
-        if (error) {
-            return NextResponse.json({ error: error.message }, { status: 500 });
-        }
+        const updatedUser = await prisma.user.update({
+            where: { id: session.user.id },
+            data: { name, phone, address },
+            select: { name: true, email: true, phone: true, address: true }
+        });
 
         return NextResponse.json({
             success: true,

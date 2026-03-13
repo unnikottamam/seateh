@@ -12,7 +12,9 @@ import { Loader2, User, Mail, Save, ShieldCheck } from "lucide-react";
 
 const profileSchema = z.object({
     name: z.string().min(2, "Name must be at least 2 characters"),
-    email: z.email("Invalid email address"),
+    email: z.string().email("Invalid email address").optional(),
+    phone: z.string().optional(),
+    address: z.string().optional()
 });
 
 export default function ProfilePage() {
@@ -25,11 +27,24 @@ export default function ProfilePage() {
     });
 
     useEffect(() => {
+        async function fetchProfile() {
+            try {
+                const res = await fetch('/api/users/profile');
+                if (res.ok) {
+                    const data = await res.json();
+                    reset({
+                        name: data.name || '',
+                        email: data.email || '',
+                        phone: data.phone || '',
+                        address: data.address || ''
+                    });
+                }
+            } catch (err) {
+                console.error('Failed to fetch profile', err);
+            }
+        }
         if (session?.user) {
-            reset({
-                name: session.user.name,
-                email: session.user.email,
-            });
+            fetchProfile();
         }
     }, [session, reset]);
 
@@ -50,8 +65,9 @@ export default function ProfilePage() {
                     ...session,
                     user: {
                         ...session?.user,
-                        name: data.name,
-                        email: data.email
+                        name: data.name
+                        // Note: email is not updated since it's disabled, 
+                        // and phone/address are not typically in the session object.
                     }
                 });
                 setMessage({ type: 'success', text: 'Profile updated successfully!' });
@@ -125,12 +141,44 @@ export default function ProfilePage() {
                             <Input
                                 id="email"
                                 type="email"
+                                disabled
                                 placeholder="name@example.com"
-                                className="h-12 bg-neutral-950 border-neutral-800 rounded-xl focus:ring-2 focus:ring-blue-500/20 transition-all px-4"
+                                className="h-12 bg-neutral-950 border-neutral-800 rounded-xl focus:ring-2 focus:ring-blue-500/20 transition-all px-4 opacity-50 cursor-not-allowed"
                                 {...register("email")}
                             />
                             {errors.email && <p className="text-red-500 text-xs mt-1 ml-1">{errors.email.message}</p>}
+                            <p className="text-xs text-gray-500 mt-1 ml-1">Email address cannot be changed.</p>
                         </div>
+
+                        {session?.user?.role === 'ORGANIZATION' && (
+                            <>
+                                <div className="space-y-2">
+                                    <Label htmlFor="phone" className="text-sm font-medium text-gray-400 ml-1">
+                                        Phone Number
+                                    </Label>
+                                    <Input
+                                        id="phone"
+                                        type="tel"
+                                        placeholder="+1 (555) 000-0000"
+                                        className="h-12 bg-neutral-950 border-neutral-800 rounded-xl focus:ring-2 focus:ring-blue-500/20 transition-all px-4"
+                                        {...register("phone")}
+                                    />
+                                    {errors.phone && <p className="text-red-500 text-xs mt-1 ml-1">{errors.phone.message}</p>}
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="address" className="text-sm font-medium text-gray-400 ml-1">
+                                        Address
+                                    </Label>
+                                    <Input
+                                        id="address"
+                                        placeholder="123 Event District, NY"
+                                        className="h-12 bg-neutral-950 border-neutral-800 rounded-xl focus:ring-2 focus:ring-blue-500/20 transition-all px-4"
+                                        {...register("address")}
+                                    />
+                                    {errors.address && <p className="text-red-500 text-xs mt-1 ml-1">{errors.address.message}</p>}
+                                </div>
+                            </>
+                        )}
                     </div>
 
                     <div className="pt-6 border-t border-neutral-800">

@@ -1,22 +1,78 @@
 import { NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/supabase';
+import prisma from '@/lib/prisma';
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
+import bcrypt from "bcryptjs";
+import { z } from "zod";
 
 export async function GET() {
     try {
         const session = await getServerSession(authOptions);
-        if (!session || session.user.role !== 'ADMIN') {
+        if (!session || !['ADMIN', 'SUPER_ADMIN'].includes(session.user.role)) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
-        const { data, error } = await supabaseAdmin
-            .from('users')
-            .select('id, name, email, role, email_verified, created_at');
+        const users = await prisma.user.findMany({
+            select: { id: true, name: true, email: true, role: true, emailVerified: true, createdAt: true },
+            orderBy: { createdAt: 'desc' }
+        });
 
-        if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-        return NextResponse.json(data);
+        return NextResponse.json(users);
     } catch (error) {
+        console.error(error);
         return NextResponse.json({ error: 'Failed to fetch users' }, { status: 500 });
+    }
+}
+
+const createUserSchema = z.object({
+    name: z.string().min(2, "Name must be at least 2 characters"),
+    email: z.string().email("Invalid email address"),
+    password: z.string().min(6, "Password must be at least 6 characters"),
+    role: z.enum(["ADMIN", "SUPER_ADMIN", "ORGANIZATION"]),
+    phone: z.string().optional(),
+    address: z.string().optional(),
+});
+
+export async function POST(req) {
+    try {
+        const session = await getServerSession(authOptions);
+        if (!session || !['ADMIN', 'SUPER_ADMIN'].includes(session.user.role)) {
+            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        }
+
+        const body = await req.json();
+        const { name, email, password, role, phone, address } = createUserSchema.parse(body);
+
+        const existing = await prisma.user.findUnique({
+            where: { email },
+            select: { id: true }
+        });
+
+        if (existing) {
+            return NextResponse.json({ message: "User already exists" }, { status: 409 });
+        }
+
+        const hashedPassword = await bcrypt.hash(password, 10);
+
+        const newUser = await prisma.user.create({
+            data: {
+                name,
+                email,
+                password: hashedPassword,
+                role,
+                phone: role === 'ORGANIZATION' ? phone : null,
+                address: role === 'ORGANIZATION' ? address : null,
+                emailVerified: new Date(), // Auto-verify for admin created users
+            },
+            select: { id: true, name: true, email: true, role: true, createdAt: true }
+        });
+
+        return NextResponse.json(newUser, { status: 201 });
+    } catch (error) {
+        console.error("User creation error:", error);
+        if (error instanceof z.ZodError) {
+            return NextResponse.json({ message: error.errors[0].message }, { status: 400 });
+        }
+        return NextResponse.json({ message: error.message || "Internal Server Error" }, { status: 500 });
     }
 }

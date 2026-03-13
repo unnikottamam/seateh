@@ -1,5 +1,5 @@
 import CredentialsProvider from "next-auth/providers/credentials";
-import { supabaseAdmin } from "@/lib/supabase";
+import prisma from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 
 export const authOptions = {
@@ -13,11 +13,9 @@ export const authOptions = {
             async authorize(credentials) {
                 if (!credentials?.email || !credentials?.password) return null;
 
-                const { data: user } = await supabaseAdmin
-                    .from('users')
-                    .select('*')
-                    .eq('email', credentials.email)
-                    .single();
+                const user = await prisma.user.findUnique({
+                    where: { email: credentials.email }
+                });
 
                 if (!user) return null;
 
@@ -25,7 +23,7 @@ export const authOptions = {
                 if (!passwordsMatch) return null;
 
                 // Enforce email verification
-                if (!user.email_verified) {
+                if (!user.emailVerified) {
                     throw new Error("EMAIL_NOT_VERIFIED");
                 }
 
@@ -33,10 +31,10 @@ export const authOptions = {
                 const twoFactorCode = Math.floor(100000 + Math.random() * 900000).toString();
                 const expiry = new Date(Date.now() + 600000).toISOString(); // 10 mins
 
-                await supabaseAdmin
-                    .from('users')
-                    .update({ two_factor_code: twoFactorCode, two_factor_expiry: expiry })
-                    .eq('email', user.email);
+                await prisma.user.update({
+                    where: { email: user.email },
+                    data: { twoFactorCode: twoFactorCode, twoFactorExpiry: expiry }
+                });
 
                 // Send 2FA Email
                 const { mailer } = require('@/lib/mailer');

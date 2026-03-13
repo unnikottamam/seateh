@@ -68,3 +68,20 @@ model Order {
 
   @@map("orders")
 }
+
+model User {
+  id                 String    @id @default(uuid()) @db.Uuid
+  name               String?
+  email              String    @unique
+  password           String?
+  role               String    @default("USER")
+  phone              String?
+  address            String?
+  verificationToken  String?   @map("verification_token")
+  emailVerified      DateTime? @map("email_verified")
+  twoFactorCode      String?   @map("two_factor_code")
+  twoFactorExpiry    String?   @map("two_factor_expiry")
+  createdAt          DateTime  @default(now()) @map("created_at")
+
+  @@map("users")
+}
