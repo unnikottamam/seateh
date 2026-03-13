@@ -67,7 +67,7 @@ export default function AdminOverviewPage() {
                     Dashboard Overview
                 </h1>
                 <p className="text-gray-500 font-medium">
-                    Welcome to the <span className="text-blue-500">Nexus</span> administration hub.
+                    Welcome to the <span className="text-blue-500">SeatEh</span> administration hub.
                 </p>
             </div>
 

@@ -20,7 +20,7 @@ export default async function Home() {
     <div className="min-h-screen bg-neutral-950 text-white p-8">
       <header className="mb-12 text-center">
         <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-500 to-purple-500 bg-clip-text text-transparent mb-4">
-          TicketMaster 2.0
+          SeatEh
         </h1>
         <p className="text-gray-400">Select an event to book your seats.</p>
       </header>

@@ -20,7 +20,7 @@ export default function AdminLayout({ children }) {
                     <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 shadow-lg shadow-blue-500/20 flex items-center justify-center">
                         <div className="w-5 h-5 border-2 border-white/30 rounded-full border-t-white animate-spin-slow"></div>
                     </div>
-                    <span className="text-xl font-bold tracking-tight bg-gradient-to-r from-white to-gray-400 bg-clip-text text-transparent">Nexus</span>
+                    <span className="text-xl font-bold tracking-tight bg-gradient-to-r from-white to-gray-400 bg-clip-text text-transparent">SeatEh</span>
                 </div>
 
                 <nav className="space-y-1 flex-1">

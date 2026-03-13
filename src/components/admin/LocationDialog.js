@@ -162,7 +162,7 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                                             <Label htmlFor="name" className="text-xs font-black text-gray-400 uppercase tracking-widest leading-none">Venue Name</Label>
                                             <Input
                                                 id="name"
-                                                placeholder="The Grand Nexus Hall"
+                                                placeholder="The Grand SeatEh Hall"
                                                 className="h-14 bg-neutral-900 border-neutral-800 rounded-2xl focus:ring-emerald-500/20 text-lg font-bold"
                                                 {...register("name")}
                                             />
