@@ -1,47 +1,46 @@
-import { NextResponse } from "next/server";
-import { supabaseAdmin } from "@/lib/supabase";
-import bcrypt from "bcryptjs";
+import { NextResponse } from 'next/server';
+import prisma from '@/lib/prisma';
+import bcrypt from 'bcryptjs';
 
-export async function POST(request) {
+export async function POST(req) {
     try {
-        const { token, password } = await request.json();
+        const { token, password } = await req.json();
 
         if (!token || !password) {
-            return NextResponse.json({ error: 'Missing token or password' }, { status: 400 });
+            return NextResponse.json({ error: 'Token and password are required' }, { status: 400 });
         }
 
-        // Find user by reset token
-        const { data: user } = await supabaseAdmin
-            .from('users')
-            .select('*')
-            .eq('reset_token', token)
-            .single();
+        if (password.length < 6) {
+            return NextResponse.json({ error: 'Password must be at least 6 characters' }, { status: 400 });
+        }
+
+        const user = await prisma.user.findFirst({
+            where: {
+                resetToken: token,
+                resetTokenExpiry: {
+                    gt: new Date()
+                }
+            }
+        });
 
         if (!user) {
-            return NextResponse.json({ error: 'Invalid token' }, { status: 400 });
-        }
-
-        // Check expiry (if implemented in DB, otherwise check timestamp)
-        if (user.reset_token_expiry && new Date(user.reset_token_expiry) < new Date()) {
-            return NextResponse.json({ error: 'Token expired' }, { status: 400 });
+            return NextResponse.json({ error: 'Invalid or expired reset token' }, { status: 400 });
         }
 
         const hashedPassword = await bcrypt.hash(password, 10);
 
-        const { error: updateError } = await supabaseAdmin
-            .from('users')
-            .update({
+        await prisma.user.update({
+            where: { id: user.id },
+            data: {
                 password: hashedPassword,
-                reset_token: null,
-                reset_token_expiry: null
-            })
-            .eq('id', user.id);
+                resetToken: null,
+                resetTokenExpiry: null
+            }
+        });
 
-        if (updateError) throw updateError;
-
-        return NextResponse.json({ success: true });
+        return NextResponse.json({ message: 'Password has been reset successfully.' });
     } catch (error) {
-        console.error(error);
+        console.error('Reset password error:', error);
         return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
     }
 }

@@ -10,8 +10,11 @@ import {
 } from "lucide-react";
 
 import AdminHeader from "@/components/admin/AdminHeader";
+import { getServerSession } from "next-auth/next";
+import { authOptions } from "@/lib/auth";
 
-export default function AdminLayout({ children }) {
+export default async function AdminLayout({ children }) {
+    const session = await getServerSession(authOptions);
     return (
         <div className="flex h-screen bg-neutral-950 text-white font-sans overflow-hidden">
             {/* Sidebar */}
@@ -55,13 +58,16 @@ export default function AdminLayout({ children }) {
                         <ShoppingCart size={18} className="group-hover:text-orange-500 transition-colors" />
                         <span className="font-medium">Orders</span>
                     </Link>
-                    <Link
-                        href="/admin/users"
-                        className="flex items-center gap-3 px-4 py-3 text-gray-400 hover:text-white hover:bg-neutral-800 rounded-xl transition-all group"
-                    >
-                        <Users size={18} className="group-hover:text-pink-500 transition-colors" />
-                        <span className="font-medium">Users</span>
-                    </Link>
+
+                    {session?.user?.role !== 'ORGANIZATION' && (
+                        <Link
+                            href="/admin/users"
+                            className="flex items-center gap-3 px-4 py-3 text-gray-400 hover:text-white hover:bg-neutral-800 rounded-xl transition-all group"
+                        >
+                            <Users size={18} className="group-hover:text-pink-500 transition-colors" />
+                            <span className="font-medium">Users</span>
+                        </Link>
+                    )}
 
                     <div className="mt-auto pt-10">
                         <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest px-4 mb-2">System</p>

@@ -5,7 +5,18 @@ import { authOptions } from "@/lib/auth";
 
 export async function GET() {
     try {
+        const session = await getServerSession(authOptions);
+        if (!session) {
+            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        }
+
+        const where = {};
+        if (session.user.role === 'ORGANIZATION') {
+            where.organizationId = session.user.id;
+        }
+
         const events = await prisma.event.findMany({
+            where,
             include: {
                 location: true,
             },

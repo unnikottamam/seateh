@@ -6,11 +6,21 @@ import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";
 import AdminDataTable from "@/components/admin/AdminDataTable";
 import UserDialog from "@/components/admin/UserDialog";
+import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
 
 export default function AdminUsersPage() {
+    const { data: session, status } = useSession();
+    const router = useRouter();
     const [users, setUsers] = useState([]);
     const [loading, setLoading] = useState(true);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+    useEffect(() => {
+        if (status === "authenticated" && session?.user?.role === "ORGANIZATION") {
+            router.push("/admin");
+        }
+    }, [session, status, router]);
 
     const fetchData = async () => {
         setLoading(true);

@@ -74,7 +74,12 @@ export default function AdminEventsPage() {
         {
             header: "Event Name",
             key: "name",
-            className: "font-medium text-white"
+            className: "font-medium text-white",
+            render: (row) => (
+                <Link href={`/admin/events/${row.id}`} className="hover:text-blue-400 transition-colors">
+                    {row.name}
+                </Link>
+            )
         },
         {
             header: "Location",

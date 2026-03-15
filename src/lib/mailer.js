@@ -4,6 +4,7 @@ import OrderConfirmationEmail from '@/emails/OrderConfirmation';
 import OTPLoginEmail from '@/emails/OTPLogin';
 import VerifyEmail from '@/emails/VerifyEmail';
 import RegistrationSuccessEmail from '@/emails/RegistrationSuccess';
+import PasswordResetEmail from '@/emails/PasswordReset';
 
 const resend = process.env.RESEND_API_KEY
     ? new Resend(process.env.RESEND_API_KEY)
@@ -82,6 +83,25 @@ export const mailer = {
             });
         } catch (error) {
             console.error('Failed to send order confirmation email:', error);
+        }
+    },
+
+    async sendPasswordReset(email, token) {
+        if (!resend) {
+            const url = `${process.env.NEXTAUTH_URL}/reset-password?token=${token}`;
+            console.log(`[MOCK EMAIL] Password Reset for ${email}: ${url}`);
+            return;
+        }
+        try {
+            const html = await render(PasswordResetEmail({ token }));
+            await resend.emails.send({
+                from: FROM_EMAIL,
+                to: email,
+                subject: 'Reset your password',
+                html: html,
+            });
+        } catch (error) {
+            console.error('Failed to send password reset email:', error);
         }
     }
 };

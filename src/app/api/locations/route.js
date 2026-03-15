@@ -10,7 +10,13 @@ export async function GET() {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
+        const where = {};
+        if (session.user.role === 'ORGANIZATION') {
+            where.createdBy = session.user.id;
+        }
+
         const locations = await prisma.location.findMany({
+            where,
             orderBy: { createdAt: 'desc' }
         });
         return NextResponse.json(locations);

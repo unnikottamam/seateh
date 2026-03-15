@@ -1,48 +1,42 @@
-import { NextResponse } from "next/server";
-import { supabaseAdmin } from "@/lib/supabase";
-import { Resend } from "resend";
+import { NextResponse } from 'next/server';
+import prisma from '@/lib/prisma';
+import { mailer } from '@/lib/mailer';
+import crypto from 'crypto';
 
-const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
-
-export async function POST(request) {
+export async function POST(req) {
     try {
-        const { email } = await request.json();
+        const { email } = await req.json();
 
-        const { data: user } = await supabaseAdmin
-            .from('users')
-            .select('id, email')
-            .eq('email', email)
-            .single();
+        if (!email) {
+            return NextResponse.json({ error: 'Email is required' }, { status: 400 });
+        }
+
+        const user = await prisma.user.findUnique({
+            where: { email }
+        });
 
         if (!user) {
-            // Return success even if user doesn't exist to prevent enumeration
-            return NextResponse.json({ success: true });
+            // Return success even if user doesn't exist to prevent email enumeration
+            return NextResponse.json({ message: 'If an account exists with that email, a password reset link has been sent.' });
         }
 
-        const resetToken = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
-        const expiry = new Date(Date.now() + 3600000).toISOString(); // 1 hour
+        // Generate a 32-character hex token
+        const resetToken = crypto.randomBytes(32).toString('hex');
+        const resetTokenExpiry = new Date(Date.now() + 3600000); // 1 hour from now
 
-        await supabaseAdmin
-            .from('users')
-            .update({
-                reset_token: resetToken,
-                reset_token_expiry: expiry
-            })
-            .eq('id', user.id);
+        await prisma.user.update({
+            where: { email },
+            data: {
+                resetToken,
+                resetTokenExpiry
+            }
+        });
 
-        if (resend) {
-            const resetUrl = `${process.env.NEXTAUTH_URL}/reset-password?token=${resetToken}`;
-            await resend.emails.send({
-                from: 'Ticket System <onboarding@resend.dev>',
-                to: email,
-                subject: 'Reset your password',
-                html: `<p>You requested a password reset.</p><p>Click the link below to set a new password (expires in 1 hour):</p><a href="${resetUrl}">${resetUrl}</a>`
-            });
-        }
+        await mailer.sendPasswordReset(email, resetToken);
 
-        return NextResponse.json({ success: true });
+        return NextResponse.json({ message: 'If an account exists with that email, a password reset link has been sent.' });
     } catch (error) {
-        console.error(error);
+        console.error('Forgot password error:', error);
         return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
     }
 }
