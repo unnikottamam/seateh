@@ -41,6 +41,7 @@ model Event {
   location   Location? @relation(fields: [locationId], references: [id])
   seats      Seat[]
   orders     Order[]
+  organization   User?     @relation(fields: [organizationId], references: [id])
 
   @@map("events")
 }
@@ -97,10 +98,13 @@ model User {
   emailVerified      DateTime? @map("email_verified")
   twoFactorCode      String?   @map("two_factor_code")
   twoFactorExpiry    String?   @map("two_factor_expiry")
+  resetToken         String?   @map("reset_token")
+  resetTokenExpiry   DateTime? @map("reset_token_expiry")
   createdAt          DateTime  @default(now()) @map("created_at")
   updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at")
   createdBy          String?   @db.Uuid @map("created_by")
   updatedBy          String?   @db.Uuid @map("updated_by")
+  events             Event[]
 
   @@map("users")
 }
