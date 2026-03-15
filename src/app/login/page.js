@@ -16,6 +16,7 @@ import { Loader2, ArrowRight } from "lucide-react";
 const formSchema = z.object({
   email: z.string().email("Invalid email address"),
   password: z.string().min(1, "Password is required"),
+  otp: z.string().optional(),
 });
 
 export default function LoginPage() {
@@ -23,40 +24,58 @@ export default function LoginPage() {
   const { data: session, status } = useSession();
   const searchParams = useSearchParams();
   const [error, setError] = useState("");
+  const [showOTP, setShowOTP] = useState(false);
   const registered = searchParams.get("registered");
 
-  // Redirect if already logged in
+  // Redirect if already logged in (and not waiting for OTP)
   useEffect(() => {
-    if (status === "authenticated") {
-      router.push("/admin");
+    if (status === "authenticated" && session?.user ) {
+      if (session.user.role === "ADMIN") {
+        router.push("/admin");
+      } else {
+        router.push("/admin/events");
+      }
     }
-  }, [status, router]);
+  }, [status, session, router]);
 
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({
+  const { register, handleSubmit, formState: { errors, isSubmitting }, getValues } = useForm({
     resolver: zodResolver(formSchema),
   });
 
   const onSubmit = async (data) => {
     setError("");
     try {
-      const res = await signIn("credentials", {
+      const signInData = {
         redirect: false,
         email: data.email,
         password: data.password,
-      });
+      };
+
+      if (showOTP && data.otp) {
+        signInData.otp = data.otp;
+      }
+
+      const res = await signIn("credentials", signInData);
 
       if (res?.error) {
-        setError("Invalid email or password");
+        if (res.error === "2FA_REQUIRED") {
+          setShowOTP(true);
+        } else if (res.error === "INVALID_OTP") {
+          setError("Invalid or expired OTP code");
+        } else {
+          setError("Invalid email or password");
+        }
       } else {
-        router.push("/admin");
-        router.refresh();
+        // Hard redirect based on role or keyword in email/role
+        const isAdmin = data.email.includes("admin") || ["ADMIN", "SUPER_ADMIN"].includes(session?.user?.role);
+        window.location.href = isAdmin ? "/admin" : "/admin/events";
       }
     } catch (err) {
       setError("An error occurred. Please try again.");
     }
   };
 
-  if (status === "loading" || status === "authenticated") {
+  if (status === "loading") {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center">
         <Loader2 className="w-8 h-8 text-emerald-500 animate-spin" />
@@ -87,13 +106,15 @@ export default function LoginPage() {
 
         <Card className="w-full max-w-md bg-neutral-900/50 border-neutral-800 backdrop-blur-sm relative z-10 my-12">
           <CardHeader className="space-y-1">
-            <CardTitle className="text-4xl font-black tracking-tighter italic uppercase bg-gradient-to-r from-emerald-400 to-emerald-600 bg-clip-text text-transparent">WELCOME BACK</CardTitle>
+            <CardTitle className="text-4xl font-black tracking-tighter italic uppercase bg-gradient-to-r from-emerald-400 to-emerald-600 bg-clip-text text-transparent">
+              {showOTP ? "VERIFY OTP" : "WELCOME BACK"}
+            </CardTitle>
             <CardDescription className="text-gray-500 font-medium uppercase tracking-widest text-[10px]">
-              Access your organization dashboard
+              {showOTP ? `Enter the code sent to ${getValues("email")}` : "Access your organization dashboard"}
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {registered && (
+            {registered && !showOTP && (
               <div className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 p-4 rounded-xl mb-6 text-xs font-bold uppercase tracking-widest flex items-center gap-3">
                 <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                 Account created successfully! Please login.
@@ -101,29 +122,49 @@ export default function LoginPage() {
             )}
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-              <div className="space-y-2">
-                <Label htmlFor="email" className="text-xs font-black text-gray-400 uppercase tracking-widest">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="m@example.com"
-                  className="h-12 bg-neutral-950/50 border-neutral-800 focus:ring-emerald-500/20 font-medium rounded-xl"
-                  {...register("email")}
-                />
-                {errors.email && <p className="text-red-500 text-[10px] font-bold uppercase tracking-wider">{errors.email.message}</p>}
-              </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="password" className="text-xs font-black text-gray-400 uppercase tracking-widest">Password</Label>
+              <div className={showOTP ? "hidden" : "space-y-6"}>
+                <div className="space-y-2">
+                  <Label htmlFor="email" className="text-xs font-black text-gray-400 uppercase tracking-widest">Email</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder="m@example.com"
+                    className="h-12 bg-neutral-950/50 border-neutral-800 focus:ring-emerald-500/20 font-medium rounded-xl"
+                    {...register("email")}
+                  />
+                  {errors.email && <p className="text-red-500 text-[10px] font-bold uppercase tracking-wider">{errors.email.message}</p>}
                 </div>
-                <Input
-                  id="password"
-                  type="password"
-                  className="h-12 bg-neutral-950/50 border-neutral-800 focus:ring-emerald-500/20 font-medium rounded-xl"
-                  {...register("password")}
-                />
-                {errors.password && <p className="text-red-500 text-[10px] font-bold uppercase tracking-wider">{errors.password.message}</p>}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="password" className="text-xs font-black text-gray-400 uppercase tracking-widest">Password</Label>
+                  </div>
+                  <Input
+                    id="password"
+                    type="password"
+                    className="h-12 bg-neutral-950/50 border-neutral-800 focus:ring-emerald-500/20 font-medium rounded-xl"
+                    {...register("password")}
+                  />
+                  {errors.password && <p className="text-red-500 text-[10px] font-bold uppercase tracking-wider">{errors.password.message}</p>}
+                </div>
               </div>
+
+              {showOTP && (
+                <div className="space-y-2">
+                  <Label htmlFor="otp" className="text-xs font-black text-gray-400 uppercase tracking-widest">Verification Code</Label>
+                  <Input
+                    id="otp"
+                    type="text"
+                    placeholder="123456"
+                    maxLength={6}
+                    className="h-12 bg-neutral-950/50 border-neutral-800 focus:ring-emerald-500/20 font-black tracking-[0.5em] text-center text-xl rounded-xl"
+                    {...register("otp")}
+                    autoFocus
+                  />
+                  <p className="text-[10px] text-gray-500 font-medium uppercase tracking-widest text-center mt-2">
+                    Check your inbox for the 6-digit code
+                  </p>
+                </div>
+              )}
 
               {error && (
                 <div className="p-3 bg-red-500/10 border border-red-500/20 text-red-400 text-[10px] font-bold uppercase tracking-widest rounded-lg">
@@ -132,8 +173,18 @@ export default function LoginPage() {
               )}
 
               <Button type="submit" className="w-full h-12 bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase tracking-widest text-xs transition-all shadow-lg shadow-emerald-500/20 rounded-xl" disabled={isSubmitting}>
-                {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <span className="flex items-center gap-2">Sign In <ArrowRight size={14} /></span>}
+                {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <span className="flex items-center gap-2">{showOTP ? "Verify & Sign In" : "Sign In"} <ArrowRight size={14} /></span>}
               </Button>
+
+              {showOTP && (
+                <button
+                  type="button"
+                  onClick={() => setShowOTP(false)}
+                  className="w-full text-[10px] text-gray-500 hover:text-white font-bold uppercase tracking-widest transition-colors"
+                >
+                  Back to Login
+                </button>
+              )}
             </form>
           </CardContent>
           <CardFooter className="flex justify-center border-t border-neutral-800/50 pt-6">

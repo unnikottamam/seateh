@@ -8,7 +8,8 @@ export const authOptions = {
             name: "Credentials",
             credentials: {
                 email: { label: "Email", type: "email" },
-                password: { label: "Password", type: "password" }
+                password: { label: "Password", type: "password" },
+                otp: { label: "OTP", type: "text" }
             },
             async authorize(credentials) {
                 if (!credentials?.email || !credentials?.password) return null;
@@ -27,6 +28,31 @@ export const authOptions = {
                     throw new Error("EMAIL_NOT_VERIFIED");
                 }
 
+                // If OTP is provided, verify it
+                if (credentials.otp) {
+                    const savedCode = user.twoFactorCode?.toString().trim();
+                    const providedCode = credentials.otp?.toString().trim();
+                    const now = new Date();
+                    const expiry = new Date(user.twoFactorExpiry);
+
+                    if (savedCode !== providedCode || expiry < now) {
+                        throw new Error("INVALID_OTP");
+                    }
+
+                    // Clear code after successful verification
+                    await prisma.user.update({
+                        where: { id: user.id },
+                        data: { twoFactorCode: null, twoFactorExpiry: null }
+                    });
+
+                    return {
+                        id: user.id,
+                        name: user.name,
+                        email: user.email,
+                        role: user.role
+                    };
+                }
+
                 // Trigger 2FA
                 const twoFactorCode = Math.floor(100000 + Math.random() * 900000).toString();
                 const expiry = new Date(Date.now() + 600000).toISOString(); // 10 mins
@@ -40,13 +66,7 @@ export const authOptions = {
                 const { mailer } = require('@/lib/mailer');
                 await mailer.sendOTP(user.email, twoFactorCode);
 
-                return {
-                    id: user.id,
-                    name: user.name,
-                    email: user.email,
-                    role: user.role,
-                    requiresTwoFactor: true
-                };
+                throw new Error("2FA_REQUIRED");
             }
         })
     ],

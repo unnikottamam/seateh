@@ -3,8 +3,11 @@ import { withAuth } from "next-auth/middleware";
 export default withAuth({
     callbacks: {
         authorized({ req, token }) {
-            if (req.nextUrl.pathname.startsWith("/admin")) {
-                return token?.role === "ADMIN";
+            const { pathname } = req.nextUrl;
+            if (pathname.startsWith("/admin")) {
+                const adminRoles = ["SUPER_ADMIN", "ADMIN", "ORGANIZATION"];
+                const isAuthorized = adminRoles.includes(token?.role);
+                return isAuthorized;
             }
             return !!token;
         },

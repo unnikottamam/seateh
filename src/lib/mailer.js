@@ -1,4 +1,5 @@
 import { Resend } from 'resend';
+import { render } from '@react-email/render';
 import OrderConfirmationEmail from '@/emails/OrderConfirmation';
 import OTPLoginEmail from '@/emails/OTPLogin';
 import VerifyEmail from '@/emails/VerifyEmail';
@@ -8,7 +9,7 @@ const resend = process.env.RESEND_API_KEY
     ? new Resend(process.env.RESEND_API_KEY)
     : null;
 
-const FROM_EMAIL = 'Ticket System <onboarding@resend.dev>';
+const FROM_EMAIL = process.env.EMAIL_FROM || 'Ticket System <onboarding@resend.dev>';
 
 export const mailer = {
     async sendOTP(email, code) {
@@ -17,11 +18,12 @@ export const mailer = {
             return;
         }
         try {
+            const html = await render(OTPLoginEmail({ code }));
             await resend.emails.send({
                 from: FROM_EMAIL,
                 to: email,
                 subject: `${code} is your login code`,
-                react: OTPLoginEmail({ code }),
+                html: html,
             });
         } catch (error) {
             console.error('Failed to send OTP email:', error);
@@ -35,11 +37,12 @@ export const mailer = {
             return;
         }
         try {
+            const html = await render(VerifyEmail({ name, token }));
             await resend.emails.send({
                 from: FROM_EMAIL,
                 to: email,
                 subject: 'Verify your email address',
-                react: VerifyEmail({ name, token }),
+                html: html,
             });
         } catch (error) {
             console.error('Failed to send verification email:', error);
@@ -52,11 +55,12 @@ export const mailer = {
             return;
         }
         try {
+            const html = await render(RegistrationSuccessEmail({ name }));
             await resend.emails.send({
                 from: FROM_EMAIL,
                 to: email,
                 subject: 'Registration Successful',
-                react: RegistrationSuccessEmail({ name }),
+                html: html,
             });
         } catch (error) {
             console.error('Failed to send welcome email:', error);
@@ -69,11 +73,12 @@ export const mailer = {
             return;
         }
         try {
+            const html = await render(OrderConfirmationEmail(orderData));
             await resend.emails.send({
                 from: FROM_EMAIL,
                 to: email,
                 subject: 'Your Ticket Confirmation',
-                react: OrderConfirmationEmail(orderData),
+                html: html,
             });
         } catch (error) {
             console.error('Failed to send order confirmation email:', error);
