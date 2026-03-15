@@ -54,7 +54,9 @@ export async function POST(request) {
                 total: totalAmount,
                 status: stripe ? 'PENDING' : 'PAID',
                 itemCount: seats.length,
-                seatIds: seatIds
+                seatIds: seatIds,
+                createdBy: session?.user?.id || null,
+                updatedBy: session?.user?.id || null,
             }
         });
 

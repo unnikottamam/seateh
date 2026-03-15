@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import React from 'react';
 import { renderToStream } from '@react-pdf/renderer';
 import { TicketPDF } from '@/components/TicketPDF';
 import prisma from '@/lib/prisma';
@@ -24,8 +25,9 @@ export async function GET(request, { params }) {
             return NextResponse.json({ error: 'Order not found' }, { status: 404 });
         }
 
-        if (order.status !== 'PAID') {
-            return NextResponse.json({ error: 'Order is not paid completely' }, { status: 400 });
+        const ALLOWED_STATUSES = ['PAID', 'MANUAL_RESERVED'];
+        if (!ALLOWED_STATUSES.includes(order.status)) {
+            return NextResponse.json({ error: 'Order is not paid or reserved' }, { status: 400 });
         }
 
         const seats = await prisma.seat.findMany({
@@ -34,14 +36,14 @@ export async function GET(request, { params }) {
 
         const fullOrder = { ...order, seats };
 
-        const stream = await renderToStream(
-            <TicketPDF
-                order={fullOrder}
-                eventName={order.event?.name || 'Unknown Event'}
-                eventDate={order.event?.date}
-                locationName={order.event?.location?.name}
-            />
-        );
+        const element = React.createElement(TicketPDF, {
+            order: fullOrder,
+            eventName: order.event?.name || 'Unknown Event',
+            eventDate: order.event?.date,
+            locationName: order.event?.location?.name,
+        });
+
+        const stream = await renderToStream(element);
 
         return new Response(stream, {
             headers: {

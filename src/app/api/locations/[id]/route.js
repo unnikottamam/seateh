@@ -6,7 +6,7 @@ import { authOptions } from "@/lib/auth";
 export async function PUT(request, { params }) {
     try {
         const session = await getServerSession(authOptions);
-        if (!session || session.user.role !== 'ADMIN') {
+        if (!session || !['ADMIN', 'SUPER_ADMIN', 'ORGANIZATION'].includes(session.user.role)) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
         const { id } = params;
@@ -16,11 +16,13 @@ export async function PUT(request, { params }) {
             where: { id },
             data: {
                 name: body.name,
+                eventName: body.eventName,
                 rows: body.rows,
                 cols: body.cols,
                 sections: body.sections,
                 seatingMap: body.seatingMap,
                 levels: body.levels,
+                updatedBy: session.user.id,
             },
         });
 
@@ -34,7 +36,7 @@ export async function PUT(request, { params }) {
 export async function DELETE(request, { params }) {
     try {
         const session = await getServerSession(authOptions);
-        if (!session || session.user.role !== 'ADMIN') {
+        if (!session || !['ADMIN', 'SUPER_ADMIN'].includes(session.user.role)) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
         const { id } = params;

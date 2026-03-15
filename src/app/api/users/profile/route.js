@@ -43,7 +43,7 @@ export async function PUT(request) {
 
         const updatedUser = await prisma.user.update({
             where: { id: session.user.id },
-            data: { name, phone, address },
+            data: { name, phone, address, updatedBy: session.user.id },
             select: { name: true, email: true, phone: true, address: true }
         });
 

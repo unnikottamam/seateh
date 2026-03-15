@@ -29,15 +29,24 @@ export async function GET() {
 export async function POST(request) {
     try {
         const session = await getServerSession(authOptions);
-        if (!session || session.user.role !== 'ADMIN') {
+        if (!session || !['ADMIN', 'SUPER_ADMIN', 'ORGANIZATION'].includes(session.user.role)) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
         const body = await request.json();
-        const { name, slug, date, locationId } = body;
+        const { name, slug, date, locationId, organizationId } = body;
 
         if (!name || !slug || !date || !locationId) {
             return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+        }
+
+        // For ORGANIZATION users, always use their own ID. For admins, use the provided value.
+        const resolvedOrgId = session.user.role === 'ORGANIZATION'
+            ? session.user.id
+            : (organizationId || null);
+
+        if (!resolvedOrgId && ['ADMIN', 'SUPER_ADMIN'].includes(session.user.role)) {
+            return NextResponse.json({ error: 'Organization is required' }, { status: 400 });
         }
 
         // Check if slug is unique
@@ -64,8 +73,11 @@ export async function POST(request) {
                 data: {
                     name,
                     slug,
-                    date: new Date(date), // Ensure Date object
+                    date: new Date(date),
                     locationId,
+                    organizationId: resolvedOrgId,
+                    createdBy: session.user.id,
+                    updatedBy: session.user.id,
                 }
             });
 
@@ -86,7 +98,9 @@ export async function POST(request) {
                         level: t.level || 'Main Floor',
                         type: t.type || 'REGULAR',
                         price: section.price,
-                        status: 'AVAILABLE'
+                        status: 'AVAILABLE',
+                        createdBy: session.user.id,
+                        updatedBy: session.user.id,
                     }
                 });
 

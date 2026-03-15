@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
-import { Plus, Edit, Trash2, Eye } from "lucide-react";
+import { Plus, Edit, Trash2, Eye, Armchair } from "lucide-react";
 import AdminDataTable from "@/components/admin/AdminDataTable";
 import EventDialog from "@/components/admin/EventDialog";
 import { StatusDialog } from "@/components/ui/StatusDialog";
@@ -11,6 +11,7 @@ import Link from 'next/link';
 export default function AdminEventsPage() {
     const [events, setEvents] = useState([]);
     const [locations, setLocations] = useState([]);
+    const [organizations, setOrganizations] = useState([]);
     const [loading, setLoading] = useState(true);
     const [dialogOpen, setDialogOpen] = useState(false);
     const [selectedEvent, setSelectedEvent] = useState(null);
@@ -21,12 +22,17 @@ export default function AdminEventsPage() {
     const fetchData = async () => {
         setLoading(true);
         try {
-            const [eventsRes, locsRes] = await Promise.all([
+            const [eventsRes, locsRes, usersRes] = await Promise.all([
                 fetch('/api/events'),
-                fetch('/api/locations')
+                fetch('/api/locations'),
+                fetch('/api/users'),
             ]);
             if (eventsRes.ok) setEvents(await eventsRes.json());
             if (locsRes.ok) setLocations(await locsRes.json());
+            if (usersRes.ok) {
+                const users = await usersRes.json();
+                setOrganizations(users.filter(u => u.role === 'ORGANIZATION'));
+            }
         } catch (error) {
             console.error('Failed to fetch data');
         } finally {
@@ -91,6 +97,11 @@ export default function AdminEventsPage() {
                             <Eye size={16} />
                         </Button>
                     </Link>
+                    <Link href={`/admin/events/${row.id}`}>
+                        <Button variant="ghost" size="icon" title="Manage Seat Reservations" className="text-emerald-500 hover:text-emerald-400">
+                            <Armchair size={16} />
+                        </Button>
+                    </Link>
                     <Button
                         variant="ghost"
                         size="icon"
@@ -146,6 +157,7 @@ export default function AdminEventsPage() {
                 onOpenChange={setDialogOpen}
                 event={selectedEvent}
                 locations={locations}
+                organizations={organizations}
                 onSuccess={fetchData}
             />
 

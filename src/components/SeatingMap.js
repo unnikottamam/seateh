@@ -17,14 +17,16 @@ import { cn } from "@/lib/utils"
 import { seatService } from '@/lib/seatService';
 import { useRealtimeSeats } from '@/hooks/useRealtimeSeats';
 
-export default function SeatingMap({ eventId }) {
+import AdminReservationDialog from './admin/AdminReservationDialog';
+
+export default function SeatingMap({ eventId, isAdminMode = false }) {
     const [selectedSeats, setSelectedSeats] = useState([]);
     const [currentLevel, setCurrentLevel] = useState('Main Floor');
     const [showCheckout, setShowCheckout] = useState(false);
 
     // Ticket Quantity State
     const [requiredTickets, setRequiredTickets] = useState(null);
-    const [isQuantityDialogOpen, setIsQuantityDialogOpen] = useState(true);
+    const [isQuantityDialogOpen, setIsQuantityDialogOpen] = useState(!isAdminMode);
 
     // Smart Seat Selection State
     const [showStrandedConfirm, setShowStrandedConfirm] = useState(false);
@@ -64,13 +66,19 @@ export default function SeatingMap({ eventId }) {
 
     const toggleSeat = (seat) => {
         if (seat.status === 'SOLD') return;
-        if (!requiredTickets) return; // Must select quantity first
+        if (!requiredTickets && !isAdminMode) return; // Must select quantity first in public mode
 
         const isSelected = selectedSeats.find((s) => s.id === seat.id);
 
         // Deselecting a currently selected seat
         if (isSelected) {
             setSelectedSeats(selectedSeats.filter((s) => s.id !== seat.id));
+            return;
+        }
+
+        if (isAdminMode) {
+            // Admins can just click anywhere to build their list
+            setSelectedSeats([...selectedSeats, seat]);
             return;
         }
 
@@ -301,7 +309,7 @@ export default function SeatingMap({ eventId }) {
                 }}
             />
 
-            <Dialog open={showCheckout} onOpenChange={setShowCheckout}>
+            <Dialog open={!isAdminMode && showCheckout} onOpenChange={setShowCheckout}>
                 <DialogContent
                     onOpenChange={setShowCheckout}
                     hideCloseButton={true}
@@ -375,6 +383,18 @@ export default function SeatingMap({ eventId }) {
                 </DialogContent>
             </Dialog>
 
+            <AdminReservationDialog
+                open={isAdminMode && showCheckout}
+                onOpenChange={setShowCheckout}
+                selectedSeats={selectedSeats}
+                total={calculateTotal()}
+                eventId={eventId}
+                onSuccess={() => {
+                    setShowCheckout(false);
+                    setSelectedSeats([]);
+                }}
+            />
+
             {/* Level Selector */}
             {levels.length > 1 && (
                 <div className="w-full max-w-md px-4 shrink-0 transition-all duration-500 animate-in fade-in slide-in-from-top-4">
@@ -446,11 +466,11 @@ export default function SeatingMap({ eventId }) {
                                                 )}
                                                 style={getSeatButtonStyle(seat, isSelected)}
                                                 onClick={() => toggleSeat(seat)}
-                                                disabled={seat.status === 'SOLD' || (seat.status === 'LOCKED' && seat.lockToken !== lockToken)}
+                                                disabled={seat.status === 'SOLD' && !isAdminMode || (!isAdminMode && seat.status === 'LOCKED' && seat.lockToken !== lockToken)}
                                             >
                                                 <span className={cn(
                                                     "text-[7px] sm:text-[9px] font-normal transition-all drop-shadow-md",
-                                                    isSelected ? "text-black" : (seat.status === 'SOLD' || (seat.status === 'LOCKED' && seat.lockToken !== lockToken)) ? "text-neutral-600" : "text-white/90"
+                                                    isSelected ? "text-black" : (!isAdminMode && seat.status === 'SOLD' || (!isAdminMode && seat.status === 'LOCKED' && seat.lockToken !== lockToken)) ? "text-neutral-600" : "text-white/90"
                                                 )}>
                                                     {c}
                                                 </span>
@@ -492,7 +512,7 @@ export default function SeatingMap({ eventId }) {
 
             {/* Floating Selection Bar Container */}
             {
-                requiredTickets && (
+                (requiredTickets || (isAdminMode && selectedSeats.length > 0)) && (
                     <div className="fixed bottom-8 inset-x-0 z-[100] pointer-events-none flex flex-col items-center gap-3 px-4">
                         {/* Integrated Timer */}
                         {timeLeft !== null && (
@@ -520,18 +540,20 @@ export default function SeatingMap({ eventId }) {
                             <div className="flex items-center gap-8">
                                 <div className="flex items-center gap-4">
                                     <div className="flex items-baseline gap-2">
-                                        <span className="text-2xl font-black italic tracking-tighter">{selectedSeats.length} <span className="text-lg text-emerald-900">/ {requiredTickets}</span></span>
+                                        <span className="text-2xl font-black italic tracking-tighter">{selectedSeats.length} {isAdminMode ? '' : <span className="text-lg text-emerald-900">/ {requiredTickets}</span>}</span>
                                         <span className="text-[10px] font-black uppercase tracking-wider opacity-60">SEATS SELECTED</span>
                                     </div>
-                                    <Button
-                                        variant="outline"
-                                        size="icon"
-                                        className="h-10 w-10 rounded-full border-black/20 bg-black/10 hover:bg-black/80 text-black hover:text-emerald-400 transition-all p-0 shadow-sm hover:shadow-md"
-                                        onClick={() => setIsQuantityDialogOpen(true)}
-                                        title="Edit Quantity"
-                                    >
-                                        <Pencil className="h-4 w-4" />
-                                    </Button>
+                                    {!isAdminMode && (
+                                        <Button
+                                            variant="outline"
+                                            size="icon"
+                                            className="h-10 w-10 rounded-full border-black/20 bg-black/10 hover:bg-black/80 text-black hover:text-emerald-400 transition-all p-0 shadow-sm hover:shadow-md"
+                                            onClick={() => setIsQuantityDialogOpen(true)}
+                                            title="Edit Quantity"
+                                        >
+                                            <Pencil className="h-4 w-4" />
+                                        </Button>
+                                    )}
                                 </div>
                                 <div className="h-6 w-[1px] bg-black/10"></div>
                                 <div className="flex items-baseline">
@@ -540,14 +562,14 @@ export default function SeatingMap({ eventId }) {
                                 </div>
                             </div>
                             <Button
-                                onClick={handleLockAndSecure}
-                                disabled={selectedSeats.length !== requiredTickets || isLocking}
+                                onClick={() => isAdminMode ? setShowCheckout(true) : handleLockAndSecure()}
+                                disabled={(!isAdminMode && selectedSeats.length !== requiredTickets) || isLocking || selectedSeats.length === 0}
                                 className="h-12 w-full sm:w-auto px-10 rounded-2xl sm:rounded-full bg-black text-white hover:bg-neutral-900 font-black text-xs uppercase tracking-widest disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 {isLocking ? (
                                     <Loader2 className="h-4 w-4 animate-spin mx-auto text-emerald-500" />
                                 ) : (
-                                    "PAY & SECURE TICKETS"
+                                    isAdminMode ? "RESERVE SEATS" : "PAY & SECURE TICKETS"
                                 )}
                             </Button>
                         </div>

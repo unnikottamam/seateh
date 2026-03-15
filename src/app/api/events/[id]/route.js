@@ -29,7 +29,7 @@ export async function GET(request, { params }) {
 export async function PUT(request, { params }) {
     try {
         const session = await getServerSession(authOptions);
-        if (!session || session.user.role !== 'ADMIN') {
+        if (!session || !['ADMIN', 'SUPER_ADMIN'].includes(session.user.role)) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
         const { id } = params;
@@ -54,6 +54,7 @@ export async function PUT(request, { params }) {
                 slug: body.slug,
                 date: body.date ? new Date(body.date) : undefined,
                 locationId: body.locationId,
+                updatedBy: session.user.id,
             }
         });
 
@@ -67,7 +68,7 @@ export async function PUT(request, { params }) {
 export async function DELETE(request, { params }) {
     try {
         const session = await getServerSession(authOptions);
-        if (!session || session.user.role !== 'ADMIN') {
+        if (!session || !['ADMIN', 'SUPER_ADMIN'].includes(session.user.role)) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
         const { id } = params;

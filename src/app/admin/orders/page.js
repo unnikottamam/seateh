@@ -59,7 +59,7 @@ export default function AdminOrdersPage() {
             header: "Seats",
             key: "seats",
             render: (row) => row.seats?.length
-                ? row.seats.map(s => `${s.row}-${s.col}`).join(', ')
+                ? row.seats.map(s => `${String.fromCharCode(64 + s.row)}-${s.col}`).join(', ')
                 : 'N/A'
         },
         {
@@ -182,7 +182,7 @@ export default function AdminOrdersPage() {
                                         {selectedOrder.seats.map(seat => (
                                             <div key={seat.id} className="flex justify-between items-center bg-neutral-800/50 p-3 rounded-lg border border-neutral-800">
                                                 <div>
-                                                    <p className="text-white font-medium">Row {seat.row} - Seat {seat.col}</p>
+                                                    <p className="text-white font-medium">Row {String.fromCharCode(64 + seat.row)} - Seat {seat.col}</p>
                                                     <p className="text-xs text-gray-400 capitalize">{seat.level} Level • {seat.type}</p>
                                                 </div>
                                                 <div className="font-semibold text-white">

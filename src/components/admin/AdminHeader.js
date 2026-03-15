@@ -8,29 +8,14 @@ import {
     DropdownMenuLabel,
     DropdownMenuSeparator
 } from "@/components/ui/dropdown-menu";
-import { LogOut, User, Settings, Bell, Search } from "lucide-react";
+import { LogOut, User, Settings } from "lucide-react";
 
 export default function AdminHeader() {
     const { data: session } = useSession();
 
     return (
-        <header className="h-16 border-b border-neutral-800 bg-neutral-950/50 backdrop-blur-md sticky top-0 z-30 px-8 flex items-center justify-between">
-            <div className="flex items-center gap-4 bg-neutral-900 border border-neutral-800 rounded-full px-4 py-1.5 w-96">
-                <Search size={16} className="text-gray-500" />
-                <input
-                    type="text"
-                    placeholder="Search anything..."
-                    className="bg-transparent border-none text-sm outline-none w-full text-gray-300 placeholder:text-gray-600"
-                />
-            </div>
-
+        <header className="h-16 border-b border-neutral-800 bg-neutral-950/50 backdrop-blur-md sticky top-0 z-30 px-8 flex items-center justify-end">
             <div className="flex items-center gap-6">
-                <button className="text-gray-400 hover:text-white transition-colors relative">
-                    <Bell size={20} />
-                    <span className="absolute -top-1 -right-1 w-2 h-2 bg-blue-600 rounded-full border-2 border-neutral-950"></span>
-                </button>
-
-                <div className="h-8 w-px bg-neutral-800"></div>
 
                 <DropdownMenu trigger={
                     <div className="flex items-center gap-3 group">

@@ -18,16 +18,20 @@ import { useEffect, useState } from "react";
 import { Select } from "@/components/ui/select";
 import DateTimePicker from "@/components/ui/date-time-picker";
 import { StatusDialog } from "@/components/ui/StatusDialog";
+import { useSession } from "next-auth/react";
 
 const eventSchema = z.object({
     name: z.string().min(2, "Name must be at least 2 characters"),
     slug: z.string().min(2, "Slug must be at least 2 characters").regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug can only contain lowercase letters, numbers, and hyphens"),
     date: z.string().min(1, "Date is required"),
     locationId: z.string().min(1, "Location is required"),
+    organizationId: z.string().min(1, "Organization is required"),
 });
 
-export default function EventDialog({ open, onOpenChange, event, locations, onSuccess }) {
+export default function EventDialog({ open, onOpenChange, event, locations, organizations = [], onSuccess }) {
     const isEdit = !!event;
+    const { data: session } = useSession();
+    const isOrgUser = session?.user?.role === 'ORGANIZATION';
 
     // Status Dialog State
     const [statusConfig, setStatusConfig] = useState({ open: false, type: "error", title: "", description: "" });
@@ -38,6 +42,7 @@ export default function EventDialog({ open, onOpenChange, event, locations, onSu
 
     const dateValue = watch("date");
     const locationIdValue = watch("locationId");
+    const organizationIdValue = watch("organizationId");
     const nameValue = watch("name");
 
     // Auto-generate slug when name changes, if not explicitly editing slug
@@ -54,18 +59,23 @@ export default function EventDialog({ open, onOpenChange, event, locations, onSu
 
     useEffect(() => {
         if (open) {
+            const defaultOrgId = isOrgUser
+                ? session?.user?.id
+                : (event?.organizationId || organizations[0]?.id || "");
+
             if (event) {
                 reset({
                     name: event.name,
                     slug: event.slug || "",
                     date: event.date,
-                    locationId: event.locationId
+                    locationId: event.locationId,
+                    organizationId: event.organizationId || defaultOrgId,
                 });
             } else {
-                reset({ name: "", slug: "", date: "", locationId: locations[0]?.id || "" });
+                reset({ name: "", slug: "", date: "", locationId: locations[0]?.id || "", organizationId: defaultOrgId });
             }
         }
-    }, [open, event, reset, locations]);
+    }, [open, event, reset, locations, organizations, isOrgUser, session]);
 
     const onSubmit = async (data) => {
         try {
@@ -82,11 +92,12 @@ export default function EventDialog({ open, onOpenChange, event, locations, onSu
                 onSuccess();
                 onOpenChange(false);
             } else {
+                const err = await res.json();
                 setStatusConfig({
                     open: true,
                     type: "error",
                     title: "Save Failed",
-                    description: 'Failed to save event information.'
+                    description: err.error || 'Failed to save event information.'
                 });
             }
         } catch (error) {
@@ -156,6 +167,23 @@ export default function EventDialog({ open, onOpenChange, event, locations, onSu
                                 />
                                 {errors.locationId && <p className="text-red-500 text-xs mt-1 ml-1">{errors.locationId.message}</p>}
                             </div>
+
+                            {/* Organization selector — only visible to admins/super admins */}
+                            {!isOrgUser && (
+                                <div className="space-y-2">
+                                    <Label htmlFor="organizationId" className="text-sm font-medium text-gray-300 ml-1">
+                                        Organization <span className="text-red-400">*</span>
+                                    </Label>
+                                    <Select
+                                        value={organizationIdValue}
+                                        onValueChange={(val) => setValue("organizationId", val, { shouldValidate: true })}
+                                        placeholder="Select an organization"
+                                        options={organizations.map(org => ({ label: org.name || org.email, value: org.id }))}
+                                        className="h-11"
+                                    />
+                                    {errors.organizationId && <p className="text-red-500 text-xs mt-1 ml-1">{errors.organizationId.message}</p>}
+                                </div>
+                            )}
                         </div>
 
                         <DialogFooter className="pt-4 border-t border-neutral-800">

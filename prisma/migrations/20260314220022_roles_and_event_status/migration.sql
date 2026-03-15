@@ -1,0 +1,5 @@
+-- AlterTable
+ALTER TABLE "events" ADD COLUMN     "status" TEXT NOT NULL DEFAULT 'PENDING';
+
+-- AlterTable
+ALTER TABLE "users" ALTER COLUMN "role" SET DEFAULT 'ORGANIZATION';

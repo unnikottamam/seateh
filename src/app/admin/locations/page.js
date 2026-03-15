@@ -66,6 +66,11 @@ export default function AdminLocationsPage() {
             className: "font-medium text-white"
         },
         {
+            header: "Event Name",
+            key: "eventName",
+            className: "text-emerald-400 font-medium"
+        },
+        {
             header: "Capacity",
             key: "capacity",
             render: (row) => `${row.rows} Rows x ${row.cols} Cols (${row.rows * row.cols} Total)`

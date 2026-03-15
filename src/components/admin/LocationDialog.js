@@ -24,6 +24,7 @@ import { ColorPicker } from "@/components/ui/ColorPicker";
 
 const locationSchema = z.object({
     name: z.string().min(2, "Name must be at least 2 characters"),
+    eventName: z.string().min(2, "Event name must be at least 2 characters"),
     rows: z.coerce.number().min(1).max(50),
     cols: z.coerce.number().min(1).max(50),
 });
@@ -52,6 +53,7 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
             if (location) {
                 reset({
                     name: location.name,
+                    eventName: location.eventName || "",
                     rows: location.rows,
                     cols: location.cols
                 });
@@ -61,7 +63,7 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                     { name: 'Regular', price: 50, color: '#2563eb' }
                 ]);
             } else {
-                reset({ name: "", rows: 10, cols: 15 });
+                reset({ name: "", eventName: "", rows: 10, cols: 15 });
                 setSeatingMap([]);
                 setSections([
                     { name: 'VIP', price: 100, color: '#f59e0b' },
@@ -167,6 +169,17 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                                                 {...register("name")}
                                             />
                                             {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name.message}</p>}
+                                        </div>
+
+                                        <div className="space-y-3">
+                                            <Label htmlFor="eventName" className="text-xs font-black text-gray-400 uppercase tracking-widest leading-none">Event Name</Label>
+                                            <Input
+                                                id="eventName"
+                                                placeholder="e.g. Summer Festival 2026"
+                                                className="h-14 bg-neutral-900 border-neutral-800 rounded-2xl focus:ring-emerald-500/20 text-lg font-bold"
+                                                {...register("eventName")}
+                                            />
+                                            {errors.eventName && <p className="text-red-500 text-xs mt-1">{errors.eventName.message}</p>}
                                         </div>
 
                                         <div className="grid grid-cols-2 gap-6">

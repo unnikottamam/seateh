@@ -13,9 +13,10 @@ const userSchema = z.object({
     name: z.string().min(2, "Name must be at least 2 characters"),
     email: z.string().email("Invalid email address"),
     password: z.string().min(6, "Password must be at least 6 characters"),
-    role: z.enum(["ADMIN", "ORGANIZATION"]),
+    role: z.enum(["ADMIN", "SUPER_ADMIN", "ORGANIZATION"]),
     phone: z.string().optional(),
-    address: z.string().optional()
+    address: z.string().optional(),
+    slug: z.string().optional().transform(v => v?.toLowerCase().trim().replace(/[\s\W-]+/g, '-').replace(/^-+|-+$/g, '') || undefined),
 }).superRefine((data, ctx) => {
     if (data.role === "ORGANIZATION") {
         if (!data.phone || data.phone.length < 10) {
@@ -39,6 +40,15 @@ export default function UserDialog({ open, onOpenChange, onSuccess }) {
     });
 
     const selectedRole = watch("role");
+    const nameValue = watch("name");
+
+    // Auto-fill slug from org name
+    useEffect(() => {
+        if (selectedRole === 'ORGANIZATION' && nameValue) {
+            const auto = nameValue.toLowerCase().trim().replace(/[\s\W-]+/g, '-').replace(/^-+|-+$/g, '');
+            setValue("slug", auto);
+        }
+    }, [nameValue, selectedRole, setValue]);
 
     useEffect(() => {
         if (open) {
@@ -74,7 +84,7 @@ export default function UserDialog({ open, onOpenChange, onSuccess }) {
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-[425px] flex flex-col p-0 overflow-hidden bg-neutral-900 border-neutral-800 text-white max-h-[90vh]">
+            <DialogContent onOpenChange={onOpenChange} className="sm:max-w-[425px] flex flex-col p-0 overflow-hidden bg-neutral-900 border-neutral-800 text-white max-h-[90vh]">
                 <DialogHeader className="p-6 pb-0 shrink-0">
                     <DialogTitle>Create New User</DialogTitle>
                     <DialogDescription className="text-gray-400">
@@ -97,6 +107,7 @@ export default function UserDialog({ open, onOpenChange, onSuccess }) {
                                 onValueChange={(val) => setValue("role", val)} 
                                 options={[
                                     { value: "ADMIN", label: "Administrator" },
+                                    { value: "SUPER_ADMIN", label: "Super Administrator" },
                                     { value: "ORGANIZATION", label: "Organization" }
                                 ]}
                                 placeholder="Select a role"
@@ -113,6 +124,22 @@ export default function UserDialog({ open, onOpenChange, onSuccess }) {
                             />
                             {errors.name && <p className="text-red-500 text-xs">{errors.name.message}</p>}
                         </div>
+
+                        {selectedRole === "ORGANIZATION" && (
+                            <div className="space-y-2">
+                                <Label htmlFor="slug">Org Slug <span className="text-gray-500 font-normal">(URL identifier)</span></Label>
+                                <div className="flex items-center gap-1">
+                                    <span className="text-xs text-gray-500 shrink-0">/org/</span>
+                                    <Input
+                                        id="slug"
+                                        placeholder="my-organization"
+                                        className="bg-neutral-950 border-neutral-800 font-mono text-sm"
+                                        {...register("slug")}
+                                    />
+                                </div>
+                                {errors.slug && <p className="text-red-500 text-xs">{errors.slug.message}</p>}
+                            </div>
+                        )}
 
                         <div className="space-y-2">
                             <Label htmlFor="email">Email Address</Label>

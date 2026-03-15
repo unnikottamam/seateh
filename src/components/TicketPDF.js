@@ -128,7 +128,7 @@ export const TicketPDF = ({ order, eventName, locationName, eventDate }) => (
             <View style={styles.headerRow}>
                 <Text style={styles.mainTitle}>Your Tickets</Text>
                 <Text style={styles.subTitle}>Order #{order.id}</Text>
-                <Text style={styles.subTitle}>Prepared for {order.name} ({order.email})</Text>
+                <Text style={styles.subTitle}>Prepared for {order.name || 'Manual Reservation'}{order.email ? ` (${order.email})` : ''}</Text>
             </View>
 
             {order.seats.map((seat) => {

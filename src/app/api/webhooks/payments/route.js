@@ -49,7 +49,10 @@ async function finalizeOrder(orderId, email) {
 
     await prisma.order.update({
         where: { id: orderId },
-        data: { status: 'PAID' }
+        data: { 
+            status: 'PAID',
+            updatedBy: order.userId || null
+        }
     });
 
     if (order.seatIds && order.seatIds.length > 0) {
@@ -58,7 +61,8 @@ async function finalizeOrder(orderId, email) {
             data: {
                 status: 'SOLD',
                 orderId: orderId,
-                lockToken: null
+                lockToken: null,
+                updatedBy: order.userId || null
             }
         });
     }

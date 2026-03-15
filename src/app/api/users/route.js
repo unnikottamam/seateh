@@ -13,7 +13,7 @@ export async function GET() {
         }
 
         const users = await prisma.user.findMany({
-            select: { id: true, name: true, email: true, role: true, emailVerified: true, createdAt: true },
+            select: { id: true, name: true, email: true, role: true, slug: true, emailVerified: true, createdAt: true },
             orderBy: { createdAt: 'desc' }
         });
 
@@ -31,6 +31,7 @@ const createUserSchema = z.object({
     role: z.enum(["ADMIN", "SUPER_ADMIN", "ORGANIZATION"]),
     phone: z.string().optional(),
     address: z.string().optional(),
+    slug: z.string().optional(),
 });
 
 export async function POST(req) {
@@ -41,7 +42,17 @@ export async function POST(req) {
         }
 
         const body = await req.json();
-        const { name, email, password, role, phone, address } = createUserSchema.parse(body);
+        const { name, email, password, role, phone, address, slug } = createUserSchema.parse(body);
+
+        // Auto-generate slug from name if org and no slug provided
+        let resolvedSlug = null;
+        if (role === 'ORGANIZATION') {
+            const base = (slug || name)
+                .toLowerCase().trim().replace(/[\s\W-]+/g, '-').replace(/^-+|-+$/g, '');
+            // Ensure uniqueness by appending random suffix if needed
+            const existingSlug = await prisma.user.findFirst({ where: { slug: base } });
+            resolvedSlug = existingSlug ? `${base}-${Math.random().toString(36).substring(2, 6)}` : base;
+        }
 
         const existing = await prisma.user.findUnique({
             where: { email },
@@ -60,9 +71,12 @@ export async function POST(req) {
                 email,
                 password: hashedPassword,
                 role,
+                slug: resolvedSlug,
                 phone: role === 'ORGANIZATION' ? phone : null,
                 address: role === 'ORGANIZATION' ? address : null,
-                emailVerified: new Date(), // Auto-verify for admin created users
+                emailVerified: new Date(),
+                createdBy: session.user.id,
+                updatedBy: session.user.id,
             },
             select: { id: true, name: true, email: true, role: true, createdAt: true }
         });
