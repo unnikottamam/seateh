@@ -32,6 +32,7 @@ const locationSchema = z.object({
 export default function LocationDialog({ open, onOpenChange, location, onSuccess }) {
     const isEdit = !!location;
     const [seatingMap, setSeatingMap] = useState([]);
+    const [bookedSeats, setBookedSeats] = useState([]);
     const [sections, setSections] = useState([
         { name: 'VIP', price: 100, color: '#f59e0b' },
         { name: 'Regular', price: 50, color: '#2563eb' }
@@ -62,9 +63,15 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                     { name: 'VIP', price: 100, color: '#f59e0b' },
                     { name: 'Regular', price: 50, color: '#2563eb' }
                 ]);
+                // Fetch booked/locked seats so the builder can lock them
+                fetch(`/api/locations/${location.id}`)
+                    .then(r => r.ok ? r.json() : { bookedSeats: [] })
+                    .then(data => setBookedSeats(data.bookedSeats || []))
+                    .catch(() => setBookedSeats([]));
             } else {
                 reset({ name: "", eventName: "", rows: 10, cols: 15 });
                 setSeatingMap([]);
+                setBookedSeats([]);
                 setSections([
                     { name: 'VIP', price: 100, color: '#f59e0b' },
                     { name: 'Regular', price: 50, color: '#2563eb' }
@@ -95,11 +102,14 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                 onOpenChange(false);
             } else {
                 const err = await res.json();
+                const isConflict = res.status === 409;
                 setStatusConfig({
                     open: true,
                     type: "error",
-                    title: "Save Failed",
-                    description: err.error || 'Failed to save location'
+                    title: isConflict ? "Booked Seats Cannot Be Changed" : "Save Failed",
+                    description: isConflict
+                        ? `Some seats are already booked or locked by attendees and cannot be removed or retyped. Please keep those seats as-is.\n\n${err.error}`
+                        : (err.error || 'Failed to save location'),
                 });
             }
         } catch (error) {
@@ -300,6 +310,7 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                                     seatingMap={seatingMap}
                                     onChange={setSeatingMap}
                                     sections={sections}
+                                    bookedSeats={bookedSeats}
                                 />
                             </TabsContent>
 

@@ -1,7 +1,7 @@
 "use client"
 
-import { useState, useEffect, useCallback } from 'react';
-import { Armchair, Eraser, Crown, Layers, Grid3X3, Plus } from "lucide-react";
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { Armchair, Eraser, Crown, Layers, Grid3X3, Plus, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
@@ -9,6 +9,17 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { StatusDialog } from "@/components/ui/StatusDialog";
 import { NumericInput } from "@/components/ui/NumericInput";
+
+// Convert a row number (1-based) to a letter label: 1→A, 2→B, 27→AA, etc.
+function rowToLabel(row) {
+    let label = '';
+    while (row > 0) {
+        row--;
+        label = String.fromCharCode(65 + (row % 26)) + label;
+        row = Math.floor(row / 26);
+    }
+    return label;
+}
 
 export default function SeatingBuilder({
     seatingMap,
@@ -18,7 +29,8 @@ export default function SeatingBuilder({
     sections = [
         { name: 'VIP', price: 100, color: '#f59e0b' },
         { name: 'Regular', price: 50, color: '#2563eb' }
-    ]
+    ],
+    bookedSeats = [],
 }) {
     const [grid, setGrid] = useState([]);
     const [rows, setRows] = useState(initialRows);
@@ -26,6 +38,25 @@ export default function SeatingBuilder({
     const [tool, setTool] = useState(sections[0]?.name || 'Regular'); // Use first section as default tool
     const [currentLevel, setCurrentLevel] = useState('Main Floor');
     const [levels, setLevels] = useState(['Main Floor']);
+
+    // Build lookup structures for booked/locked seats.
+    // Key on "row-col" only (level-agnostic within the current view) to avoid
+    // mismatches between the builder's currentLevel string and the DB's stored level.
+    const { bookedSet, bookedMap } = useMemo(() => {
+        const set = new Set();
+        const map = {};
+        for (const s of bookedSeats) {
+            // Primary key includes level for multi-level venues
+            const levelKey = `${s.row}-${s.col}-${s.level}`;
+            // Fallback key without level (catches single-level venues / level name drift)
+            const noLevelKey = `${s.row}-${s.col}`;
+            set.add(levelKey);
+            set.add(noLevelKey);
+            map[levelKey] = s;
+            map[noLevelKey] = s;
+        }
+        return { bookedSet: set, bookedMap: map };
+    }, [bookedSeats]);
 
     // Multi-selection state
     const [lastClicked, setLastClicked] = useState(null);
@@ -57,6 +88,11 @@ export default function SeatingBuilder({
             const next = prev.map(cell => {
                 const update = cellsToUpdate.find(u => u.row === cell.row && u.col === cell.col);
                 if (update) {
+                    // Skip booked/locked seats — they cannot be changed
+                    const levelKey = `${cell.row}-${cell.col}-${cell.level}`;
+                    const noLevelKey = `${cell.row}-${cell.col}`;
+                    if (bookedSet.has(levelKey) || bookedSet.has(noLevelKey)) return cell;
+
                     if (tool === 'GAP') return { ...cell, status: 'GAP' };
                     return { ...cell, status: 'ACTIVE', type: tool, level: currentLevel };
                 }
@@ -70,7 +106,7 @@ export default function SeatingBuilder({
 
             return next;
         });
-    }, [tool, currentLevel, onChange, seatingMap]);
+    }, [tool, currentLevel, onChange, seatingMap, bookedSet]);
 
     const handleCellAction = (row, col, shiftKey = false) => {
         if (shiftKey && lastClicked) {
@@ -189,34 +225,58 @@ export default function SeatingBuilder({
                     style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}
                     onMouseLeave={() => setIsMouseDown(false)}
                 >
-                    {grid.map((cell) => (
-                        <button
-                            key={`${cell.row}-${cell.col}`}
-                            onMouseDown={(e) => {
-                                setIsMouseDown(true);
-                                handleCellAction(cell.row, cell.col, e.shiftKey);
-                            }}
-                            onMouseEnter={() => {
-                                if (isMouseDown) {
-                                    handleCellAction(cell.row, cell.col);
-                                }
-                            }}
-                            style={getSeatStyle(cell.type, cell.status)}
-                            className={cn(
-                                "w-6 h-6 rounded-md flex items-center justify-center transition-all group border border-transparent hover:scale-110 active:scale-95 duration-75",
-                                "focus:outline-none focus:ring-2 focus:ring-white/20 focus:z-10",
-                                getSeatColor(cell.type, cell.status)
-                            )}
-                        >
-                            {cell.status === 'ACTIVE' ? (
-                                <Armchair size={12} strokeWidth={3} />
-                            ) : (
-                                <span className="text-[6px] font-bold opacity-0 group-hover:opacity-100 transition-opacity">
-                                    {cell.row}-{cell.col}
-                                </span>
-                            )}
-                        </button>
-                    ))}
+                    {grid.map((cell) => {
+                        const levelKey = `${cell.row}-${cell.col}-${cell.level}`;
+                        const noLevelKey = `${cell.row}-${cell.col}`;
+                        const bookedInfo = bookedMap[levelKey] || bookedMap[noLevelKey];
+                        const isBooked = !!bookedInfo;
+                        const seatLabel = `${rowToLabel(cell.row)}-${cell.col}`;
+
+                        if (isBooked) {
+                            const statusLabel = bookedInfo.status === 'SOLD' ? 'Sold' : 'Locked';
+                            const borderColor = bookedInfo.status === 'SOLD' ? '#ef4444' : '#f59e0b';
+                            return (
+                                <button
+                                    key={`${cell.row}-${cell.col}`}
+                                    disabled
+                                    title={`${seatLabel} — ${statusLabel}, cannot be changed`}
+                                    style={{ borderColor, backgroundColor: 'rgba(239,68,68,0.12)' }}
+                                    className="w-6 h-6 rounded-md flex items-center justify-center border cursor-not-allowed opacity-80"
+                                >
+                                    <Lock size={9} className="text-red-400" strokeWidth={3} />
+                                </button>
+                            );
+                        }
+
+                        return (
+                            <button
+                                key={`${cell.row}-${cell.col}`}
+                                onMouseDown={(e) => {
+                                    setIsMouseDown(true);
+                                    handleCellAction(cell.row, cell.col, e.shiftKey);
+                                }}
+                                onMouseEnter={() => {
+                                    if (isMouseDown) {
+                                        handleCellAction(cell.row, cell.col);
+                                    }
+                                }}
+                                style={getSeatStyle(cell.type, cell.status)}
+                                className={cn(
+                                    "w-6 h-6 rounded-md flex items-center justify-center transition-all group border border-transparent hover:scale-110 active:scale-95 duration-75",
+                                    "focus:outline-none focus:ring-2 focus:ring-white/20 focus:z-10",
+                                    getSeatColor(cell.type, cell.status)
+                                )}
+                            >
+                                {cell.status === 'ACTIVE' ? (
+                                    <Armchair size={12} strokeWidth={3} />
+                                ) : (
+                                    <span className="text-[6px] font-bold opacity-0 group-hover:opacity-100 transition-opacity">
+                                        {seatLabel}
+                                    </span>
+                                )}
+                            </button>
+                        );
+                    })}
                 </div>
 
                 <div className="absolute top-4 right-4 text-[10px] text-gray-600 font-medium flex gap-4 uppercase tracking-tighter">
@@ -238,6 +298,14 @@ export default function SeatingBuilder({
                         <div className="w-3 h-3 rounded bg-neutral-800"></div>
                         Aisle
                     </span>
+                    {bookedSeats.length > 0 && (
+                        <span className="flex items-center gap-2">
+                            <div className="w-3 h-3 rounded bg-red-500/20 border border-red-500/60 flex items-center justify-center">
+                                <Lock size={7} className="text-red-400" />
+                            </div>
+                            Booked/Locked
+                        </span>
+                    )}
                 </div>
             </div>
 
