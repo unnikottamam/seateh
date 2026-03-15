@@ -21,7 +21,10 @@ export const authOptions = {
                 if (!user) return null;
 
                 const passwordsMatch = await bcrypt.compare(credentials.password, user.password);
-                if (!passwordsMatch) return null;
+
+                if (!passwordsMatch) {
+                    return null;
+                }
 
                 // Enforce email verification
                 if (!user.emailVerified) {
