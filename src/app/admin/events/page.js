@@ -97,7 +97,7 @@ export default function AdminEventsPage() {
             className: "text-right",
             render: (row) => (
                 <div className="flex justify-end gap-2">
-                    <Link href={`/event/${row.slug}`} target="_blank">
+                    <Link href={`/events/${row.organizationSlug || 'event'}/${row.slug}`} target="_blank">
                         <Button variant="ghost" size="icon" title="View Page">
                             <Eye size={16} />
                         </Button>
