@@ -521,9 +521,9 @@ export default function SeatingMap({ eventId, isAdminMode = false }: SeatingMapP
             </div>
 
             {/* Floating Selection Bar Container */}
-                        {
+            {
                 mounted && (requiredTickets || (isAdminMode && selectedSeats.length > 0)) && createPortal(
-                    <div className="fixed bottom-8 inset-x-0 z-[500] pointer-events-none flex flex-col items-center gap-3 px-4">
+                    <div className="fixed bottom-8 inset-x-0 z-[200] pointer-events-none flex flex-col items-center gap-3 px-4">
                         {/* Integrated Timer */}
                         {timeLeft !== null && (
                             <div className="pointer-events-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
