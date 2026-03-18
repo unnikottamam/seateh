@@ -1,0 +1,144 @@
+import { NextResponse } from 'next/server';
+import prisma from '@/lib/prisma';
+import { getServerSession } from "next-auth/next";
+import { authOptions } from "@/lib/auth";
+import { type Seat } from '@/components/admin/SeatingBuilder';
+
+export async function GET() {
+    try {
+        const session = await getServerSession(authOptions);
+        if (!session) {
+            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        }
+
+        const where: any = {};
+        if (session.user.role === 'ORGANIZATION') {
+            where.organizationId = session.user.id;
+        }
+
+        const events = await prisma.event.findMany({
+            where,
+            include: {
+                location: true,
+                organization: {
+                    select: { slug: true }
+                }
+            },
+            orderBy: {
+                date: 'asc',
+            }
+        });
+
+        const enriched = events.map(e => ({
+            ...e,
+            locationName: e.location?.name,
+            organizationSlug: e.organization?.slug || null,
+            location: undefined,
+            organization: undefined,
+        }));
+        return NextResponse.json(enriched);
+    } catch (error) {
+        console.error('Error fetching events:', error);
+        return NextResponse.json({ error: 'Failed to fetch events' }, { status: 500 });
+    }
+}
+
+interface CreateEventRequest {
+    name: string
+    slug: string
+    date: string
+    locationId: string
+    organizationId?: string
+}
+
+export async function POST(request: Request) {
+    try {
+        const session = await getServerSession(authOptions);
+        if (!session || !['ADMIN', 'SUPER_ADMIN', 'ORGANIZATION'].includes(session.user.role)) {
+            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        }
+
+        const body: CreateEventRequest = await request.json();
+        const { name, slug, date, locationId, organizationId } = body;
+
+        if (!name || !slug || !date || !locationId) {
+            return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+        }
+
+        const resolvedOrgId = session.user.role === 'ORGANIZATION'
+            ? session.user.id
+            : (organizationId || null);
+
+        if (!resolvedOrgId && ['ADMIN', 'SUPER_ADMIN'].includes(session.user.role)) {
+            return NextResponse.json({ error: 'Organization is required' }, { status: 400 });
+        }
+
+        // Check if slug is unique
+        const existingEvent = await prisma.event.findUnique({
+            where: { slug }
+        });
+
+        if (existingEvent) {
+            return NextResponse.json({ error: 'An event with this URL slug already exists' }, { status: 400 });
+        }
+
+        // 1. Fetch location to get seating map
+        const location = await prisma.location.findUnique({
+            where: { id: locationId }
+        });
+
+        if (!location) {
+            return NextResponse.json({ error: 'Location not found' }, { status: 404 });
+        }
+
+        // 2. Create Event and Seats in a transaction
+        const result = await prisma.$transaction(async (tx) => {
+            const newEvent = await tx.event.create({
+                data: {
+                    name,
+                    slug,
+                    date: new Date(date),
+                    locationId,
+                    organizationId: resolvedOrgId,
+                    createdBy: session.user.id,
+                    updatedBy: session.user.id,
+                }
+            });
+
+            // 3. Generate seats from location.seatingMap
+            const seatingMap = (location.seatingMap as any as Seat[]) || [];
+            const sections = (location.sections as any as { name: string, price: number }[]) || [];
+
+            const seatsData = seatingMap
+                .filter(t => t.status === 'ACTIVE')
+                .map(t => {
+                    const section = sections.find(s => s.name === t.type) || { price: 50 };
+                    return {
+                        id: `${newEvent.id}-${t.level || 'Main Floor'}-${t.row}-${t.col}`,
+                        eventId: newEvent.id,
+                        row: t.row,
+                        col: t.col,
+                        level: t.level || 'Main Floor',
+                        type: t.type || 'REGULAR',
+                        price: section.price,
+                        status: 'AVAILABLE' as const,
+                        createdBy: session.user.id,
+                        updatedBy: session.user.id,
+                    }
+                });
+
+            if (seatsData.length > 0) {
+                await tx.seat.createMany({
+                    data: seatsData as any
+                });
+            }
+
+            return newEvent;
+        });
+
+        return NextResponse.json(result);
+    } catch (error: any) {
+        console.error('Error creating event:', error);
+        return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+}

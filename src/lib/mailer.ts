@@ -1,0 +1,108 @@
+import { Resend } from 'resend';
+import { render } from '@react-email/render';
+import OrderConfirmationEmail from '@/emails/OrderConfirmation';
+import OTPLoginEmail from '@/emails/OTPLogin';
+import VerifyEmail from '@/emails/VerifyEmail';
+import RegistrationSuccessEmail from '@/emails/RegistrationSuccess';
+import PasswordResetEmail from '@/emails/PasswordReset';
+import * as React from 'react';
+
+const resend = process.env.RESEND_API_KEY
+    ? new Resend(process.env.RESEND_API_KEY)
+    : null;
+
+const FROM_EMAIL = process.env.EMAIL_FROM || 'Ticket System <onboarding@resend.dev>';
+
+export const mailer = {
+    async sendOTP(email: string, code: string) {
+        if (!resend) {
+            console.log(`[MOCK EMAIL] OTP for ${email}: ${code}`);
+            return;
+        }
+        try {
+            const html = await render(React.createElement(OTPLoginEmail, { code }));
+            await resend.emails.send({
+                from: FROM_EMAIL,
+                to: email,
+                subject: `${code} is your login code`,
+                html: html,
+            });
+        } catch (error) {
+            console.error('Failed to send OTP email:', error);
+        }
+    },
+
+    async sendVerification(email: string, name: string, token: string) {
+        if (!resend) {
+            const url = `${process.env.NEXTAUTH_URL}/api/auth/verify?token=${token}`;
+            console.log(`[MOCK EMAIL] Verification for ${email}: ${url}`);
+            return;
+        }
+        try {
+            const html = await render(React.createElement(VerifyEmail, { name, token }));
+            await resend.emails.send({
+                from: FROM_EMAIL,
+                to: email,
+                subject: 'Verify your email address',
+                html: html,
+            });
+        } catch (error) {
+            console.error('Failed to send verification email:', error);
+        }
+    },
+
+    async sendWelcome(email: string, name: string) {
+        if (!resend) {
+            console.log(`[MOCK EMAIL] Welcome email to ${email}`);
+            return;
+        }
+        try {
+            const html = await render(React.createElement(RegistrationSuccessEmail, { name }));
+            await resend.emails.send({
+                from: FROM_EMAIL,
+                to: email,
+                subject: 'Registration Successful',
+                html: html,
+            });
+        } catch (error) {
+            console.error('Failed to send welcome email:', error);
+        }
+    },
+
+    async sendOrderConfirmation(email: string, orderData: any) {
+        if (!resend) {
+            console.log(`[MOCK EMAIL] Order confirmation for ${orderData.orderId} to ${email}`);
+            return;
+        }
+        try {
+            const html = await render(React.createElement(OrderConfirmationEmail, orderData));
+            await resend.emails.send({
+                from: FROM_EMAIL,
+                to: email,
+                subject: 'Your Ticket Confirmation',
+                html: html,
+            });
+        } catch (error) {
+            console.error('Failed to send order confirmation email:', error);
+        }
+    },
+
+    async sendPasswordReset(email: string, token: string) {
+        if (!resend) {
+            const url = `${process.env.NEXTAUTH_URL}/reset-password?token=${token}`;
+            console.log(`[MOCK EMAIL] Password Reset for ${email}: ${url}`);
+            return;
+        }
+        try {
+            const html = await render(React.createElement(PasswordResetEmail, { token }));
+            await resend.emails.send({
+                from: FROM_EMAIL,
+                to: email,
+                subject: 'Reset your password',
+                html: html,
+            });
+        } catch (error) {
+            console.error('Failed to send password reset email:', error);
+        }
+    }
+};
