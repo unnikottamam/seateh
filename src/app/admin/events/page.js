@@ -76,7 +76,7 @@ export default function AdminEventsPage() {
             key: "name",
             className: "font-medium text-white",
             render: (row) => (
-                <Link href={`/admin/events/${row.id}`} className="hover:text-blue-400 transition-colors">
+                <Link href={`/events/${row.organizationSlug}/${row.slug}`} target="_blank" className="hover:text-blue-400 transition-colors">
                     {row.name}
                 </Link>
             )
@@ -97,7 +97,7 @@ export default function AdminEventsPage() {
             className: "text-right",
             render: (row) => (
                 <div className="flex justify-end gap-2">
-                    <Link href={`/events/${row.organizationSlug || 'event'}/${row.slug}`} target="_blank">
+                    <Link href={`/events/${row.organizationSlug}/${row.slug}`} target="_blank">
                         <Button variant="ghost" size="icon" title="View Page">
                             <Eye size={16} />
                         </Button>

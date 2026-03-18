@@ -9,7 +9,12 @@ export async function GET(request, { params }) {
 
         const event = await prisma.event.findUnique({
             where: { id },
-            include: { location: true }
+            include: {
+                location: true,
+                organization: {
+                    select: { slug: true }
+                }
+            }
         });
 
         if (!event) return NextResponse.json({ error: 'Event not found' }, { status: 404 });
@@ -18,7 +23,9 @@ export async function GET(request, { params }) {
             ...event,
             sections: event.location?.sections || [],
             locationName: event.location?.name,
+            organizationSlug: event.organization?.slug || null,
             location: undefined,
+            organization: undefined,
         });
     } catch (error) {
         console.error('Error fetching event:', error);

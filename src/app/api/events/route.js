@@ -19,26 +19,21 @@ export async function GET() {
             where,
             include: {
                 location: true,
+                organization: {
+                    select: { slug: true }
+                }
             },
             orderBy: {
                 date: 'asc',
             }
         });
 
-        // Manually fetch organization slugs to avoid schema-level relations if not desired
-        const orgIds = [...new Set(events.map(e => e.organizationId).filter(Boolean))];
-        const organizations = await prisma.user.findMany({
-            where: { id: { in: orgIds } },
-            select: { id: true, slug: true }
-        });
-
-        const orgMap = Object.fromEntries(organizations.map(o => [o.id, o.slug]));
-
         const enriched = events.map(e => ({
             ...e,
             locationName: e.location?.name,
-            organizationSlug: orgMap[e.organizationId] || null,
+            organizationSlug: e.organization?.slug || null,
             location: undefined,
+            organization: undefined,
         }));
         return NextResponse.json(enriched);
     } catch (error) {
