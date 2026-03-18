@@ -7,6 +7,8 @@ export interface Seat {
     eventId: string;
     row: number;
     col: number;
+    rowLabel?: string | null;
+    colLabel?: string | null;
     level?: string;
     type: string;
     price: number;
@@ -56,6 +58,8 @@ export function useRealtimeSeats(eventId: string) {
                         eventId: seat.event_id,
                         row: seat.row,
                         col: seat.col,
+                        rowLabel: seat.row_label,
+                        colLabel: seat.col_label,
                         level: seat.level,
                         type: seat.type,
                         price: Number(seat.price),

@@ -51,6 +51,8 @@ model Seat {
   eventId   String?  @map("event_id") @db.Uuid
   row       Int
   col       Int
+  rowLabel  String?  @map("row_label")
+  colLabel  String?  @map("col_label")
   level     String
   type      String
   price     Int

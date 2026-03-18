@@ -448,7 +448,8 @@ export default function SeatingMap({ eventId, isAdminMode = false }: SeatingMapP
                         {Array.from({ length: (maxRow || 0) }).map((_, rIdx) => {
                             const r = rIdx + 1;
                             const validRowIndex = validRows.indexOf(r);
-                            const rowLabel = validRowIndex >= 0 ? String.fromCharCode(65 + validRowIndex) : "";
+                            const rowSeats = filteredSeats.filter(s => s.row === r);
+                            const rowLabel = rowSeats[0]?.rowLabel || (validRowIndex >= 0 ? String.fromCharCode(65 + validRowIndex) : "");
 
                             return (
                                 <React.Fragment key={`row-${r}`}>

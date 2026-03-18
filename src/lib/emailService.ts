@@ -29,6 +29,8 @@ export async function sendOrderConfirmationEmail(orderId: string, email: string)
             eventId: s.eventId!, // Explicitly non-null in this context
             row: s.row,
             col: s.col,
+            rowLabel: s.rowLabel,
+            colLabel: s.colLabel,
             level: s.level || undefined,
             type: s.type,
             price: Number(s.price),

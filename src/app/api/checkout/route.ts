@@ -95,7 +95,7 @@ export async function POST(request: Request) {
                 currency: 'cad',
                 orderId: order.id,
                 items: dbSeats.map(seat => ({
-                    name: `Seat ${seat.row}-${seat.col} (${seat.type})`,
+                    name: `Seat ${seat.rowLabel || seat.row}-${seat.colLabel || seat.col} (${seat.level ? seat.level + ' ' : ''}${seat.type})`,
                     price: Number(seat.price),
                     quantity: 1
                 })),

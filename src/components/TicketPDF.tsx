@@ -175,8 +175,8 @@ export const TicketPDF: React.FC<TicketPDFProps> = ({ order, eventName, location
 
                         <View style={styles.rightCol}>
                             <Image style={styles.qrCode} src={qrUrl} />
-                            <Text style={styles.seatText}>Row {seat.row}</Text>
-                            <Text style={styles.seatText}>Seat {seat.col}</Text>
+                            <Text style={styles.seatText}>Row {seat.rowLabel || seat.row}</Text>
+                            <Text style={styles.seatText}>Seat {seat.colLabel || seat.col}</Text>
                             <Text style={styles.seatSubtext}>${seat.price} PAID</Text>
                         </View>
                     </View>

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
+import { rowToLabel } from '@/lib/utils';
 import { type Seat } from '@/components/admin/SeatingBuilder';
 
 export async function GET(
@@ -39,14 +40,8 @@ export async function GET(
     }
 }
 
-function rowToLabel(row: number) {
-    let label = '';
-    while (row > 0) {
-        row--;
-        label = String.fromCharCode(65 + (row % 26)) + label;
-        row = Math.floor(row / 26);
-    }
-    return label;
+function internalRowToLabel(row: number) {
+    return rowToLabel(row);
 }
 
 export async function PUT(

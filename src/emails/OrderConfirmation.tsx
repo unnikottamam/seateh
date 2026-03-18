@@ -9,6 +9,8 @@ export interface OrderConfirmationProps {
         eventId: string;
         row: number;
         col: number;
+        rowLabel?: string;
+        colLabel?: string;
         level?: string;
         type: string;
         price: number;
@@ -85,7 +87,7 @@ const OrderConfirmationEmail: React.FC<OrderConfirmationProps> = ({ orderId, nam
                                         🎟️
                                     </div>
                                     <div>
-                                        <div style={{ fontSize: '14px', fontWeight: '700' }}>Seat {seat.row}-{seat.col}</div>
+                                        <div style={{ fontSize: '14px', fontWeight: '700' }}>Seat {seat.rowLabel || seat.row}-{seat.colLabel || seat.col}</div>
                                         <div style={{ fontSize: '10px', color: '#525252', fontWeight: '900', textTransform: 'uppercase' }}>{seat.type} SECTION</div>
                                     </div>
                                 </div>

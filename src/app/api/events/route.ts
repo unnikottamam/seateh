@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma';
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { type Seat } from '@/components/admin/SeatingBuilder';
+import { rowToLabel } from '@/lib/utils';
 
 export async function GET() {
     try {
@@ -109,16 +110,37 @@ export async function POST(request: Request) {
             const seatingMap = (location.seatingMap as any as Seat[]) || [];
             const sections = (location.sections as any as { name: string, price: number }[]) || [];
 
+            // Pre-calculate valid rows for consistent labeling (skipping empty rows/aisles)
+            const levelsInMap = Array.from(new Set(seatingMap.map(s => s.level || 'Main Floor')));
+            const levelRowMaps: Record<string, number[]> = {};
+
+            levelsInMap.forEach(level => {
+                levelRowMaps[level] = Array.from(new Set(
+                    seatingMap
+                        .filter(s => (s.level || 'Main Floor') === level && s.status === 'ACTIVE')
+                        .map(s => s.row)
+                )).sort((a, b) => a - b);
+            });
+
             const seatsData = seatingMap
                 .filter(t => t.status === 'ACTIVE')
                 .map(t => {
+                    const level = t.level || 'Main Floor';
                     const section = sections.find(s => s.name === t.type) || { price: 50 };
+                    
+                    // Calculate consistent row label
+                    const validRowsForLevel = levelRowMaps[level] || [];
+                    const rowIndex = validRowsForLevel.indexOf(t.row);
+                    const rowLabel = rowIndex >= 0 ? rowToLabel(rowIndex + 1) : rowToLabel(t.row);
+
                     return {
-                        id: `${newEvent.id}-${t.level || 'Main Floor'}-${t.row}-${t.col}`,
+                        id: `${newEvent.id}-${level}-${t.row}-${t.col}`,
                         eventId: newEvent.id,
                         row: t.row,
                         col: t.col,
-                        level: t.level || 'Main Floor',
+                        rowLabel,
+                        colLabel: t.col.toString(),
+                        level,
                         type: t.type || 'REGULAR',
                         price: section.price,
                         status: 'AVAILABLE' as const,

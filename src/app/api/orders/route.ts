@@ -33,7 +33,7 @@ export async function GET() {
         // Fetch seat details (row, col, price, type, level)
         const seatsData = await prisma.seat.findMany({
             where: { id: { in: allSeatIds } },
-            select: { id: true, row: true, col: true, type: true, price: true, level: true }
+            select: { id: true, row: true, col: true, rowLabel: true, colLabel: true, type: true, price: true, level: true }
         });
 
         // Map seats by ID for O(1) parsing

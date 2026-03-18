@@ -4,7 +4,7 @@ import * as React from 'react';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Armchair, Eraser, Grid3X3, Plus, Lock, Layers } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { cn, rowToLabel } from "@/lib/utils";
 import { Select } from "@/components/ui/select";
 import { StatusDialog } from "@/components/ui/StatusDialog";
 import { NumericInput } from "@/components/ui/NumericInput";
@@ -36,16 +36,7 @@ export interface SeatingBuilderProps {
     bookedSeats?: BookedSeat[]
 }
 
-// Convert a row number (1-based) to a letter label: 1→A, 2→B, 27→AA, etc.
-function rowToLabel(row: number): string {
-    let label = '';
-    while (row > 0) {
-        row--;
-        label = String.fromCharCode(65 + (row % 26)) + label;
-        row = Math.floor(row / 26);
-    }
-    return label;
-}
+// Using shared rowToLabel from @/lib/utils
 
 export default function SeatingBuilder({
     seatingMap,
