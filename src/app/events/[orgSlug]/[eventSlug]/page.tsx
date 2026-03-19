@@ -91,8 +91,7 @@ export default async function EventPage({ params }: { params: PageParams }) {
                             </div>
                         </section>
 
-                        <div className="relative rounded-3xl overflow-hidden border border-neutral-800 bg-neutral-900/20 backdrop-blur-sm p-4 sm:p-8">
-                            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-500 to-teal-500 opacity-20" />
+                        <div className="relative rounded-3xl overflow-hidden border border-neutral-800 bg-neutral-900/20 backdrop-blur-sm">
                             <SeatingMap eventId={event.id} />
                         </div>
                     </div>

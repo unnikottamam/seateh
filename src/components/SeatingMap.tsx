@@ -304,7 +304,7 @@ export default function SeatingMap({ eventId, isAdminMode = false }: SeatingMapP
     };
 
     return (
-        <div className="flex flex-col items-center gap-12 p-8 min-h-screen bg-black text-white selection:bg-emerald-500/30 pb-32">
+        <div className="flex flex-col items-center gap-12 px-2 py-8 sm:p-8 min-h-screen bg-black text-white selection:bg-emerald-500/30 pb-32">
 
             <TicketQuantityDialog
                 isOpen={isQuantityDialogOpen}
@@ -429,7 +429,7 @@ export default function SeatingMap({ eventId, isAdminMode = false }: SeatingMapP
             }
 
             {/* Stage Screen */}
-            <div className="w-full max-w-6xl px-4 flex flex-col items-center gap-16 transition-all duration-700 animate-in fade-in zoom-in-95">
+            <div className="w-full max-w-6xl px-1 sm:px-4 flex flex-col items-center gap-16 transition-all duration-700 animate-in fade-in zoom-in-95">
                 <div className="w-full max-w-3xl relative px-4">
                     <div className="absolute inset-0 bg-emerald-500/10 blur-[100px] rounded-full"></div>
                     <div className="w-full h-2 bg-gradient-to-r from-transparent via-emerald-500 to-transparent rounded-full shadow-[0_0_30px_rgba(16,185,129,0.5)]"></div>
@@ -441,7 +441,7 @@ export default function SeatingMap({ eventId, isAdminMode = false }: SeatingMapP
                 {/* Seating Grid Container with Horizontal Scroll */}
                 <div className="w-full overflow-x-auto pb-8 custom-scrollbar select-none relative">
                     <div
-                        className="grid gap-[2px] sm:gap-[4px] mx-auto w-fit p-4 sm:p-8 bg-neutral-900/20 border border-neutral-800/30 rounded-[2rem] sm:rounded-[3rem] backdrop-blur-sm shadow-inner"
+                        className="grid gap-[2px] sm:gap-[4px] mx-auto w-fit px-1.5 py-4 sm:p-8 bg-neutral-900/20 border border-neutral-800/30 rounded-[2rem] sm:rounded-[3rem] backdrop-blur-sm shadow-inner"
                         style={{ gridTemplateColumns: `40px repeat(${maxCol}, minmax(1.5rem, 2rem))` }}
                     >
                         {/* Grid Body with Row Headers */}
@@ -454,7 +454,7 @@ export default function SeatingMap({ eventId, isAdminMode = false }: SeatingMapP
                             return (
                                 <React.Fragment key={`row-${r}`}>
                                     {/* Row Header (A, B, C...) - Sticky Left */}
-                                    <div className="sticky left-0 z-30 flex items-center justify-center text-[10px] sm:text-xs font-black text-gray-500 bg-[#0c0c0c]/90 backdrop-blur-md border-r border-neutral-800/50 shadow-[4px_0_10px_rgba(0,0,0,0.5)] rounded-r-lg -ml-4 pl-4 pr-2 sm:-ml-8 sm:pl-8 sm:pr-4">
+                                    <div className="sticky left-0 z-30 flex items-center justify-center text-[10px] sm:text-xs font-black text-gray-500 bg-[#0c0c0c]/90 backdrop-blur-md border-r border-neutral-800/50 shadow-[4px_0_10px_rgba(0,0,0,0.5)] rounded-r-lg -ml-1.5 pl-1.5 pr-2 sm:-ml-8 sm:pl-8 sm:pr-4">
                                         {rowLabel}
                                     </div>
 
