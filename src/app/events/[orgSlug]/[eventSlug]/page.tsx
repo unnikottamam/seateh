@@ -100,8 +100,8 @@ export default async function EventPage({ params }: { params: PageParams }) {
             <main className="max-w-7xl mx-auto px-4 py-8">
                 <div className="flex flex-col gap-12">
                     {/* Header Section: Info & Pricing */}
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start lg:items-end">
-                        <section className="space-y-6">
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start lg:items-end">
+                        <section className="space-y-6 lg:col-span-2">
                             <h1 className="text-4xl sm:text-6xl font-black tracking-tighter leading-none">{event.name}</h1>
                             <div className="flex flex-wrap items-center gap-6 text-sm">
                                 <div className="flex items-center gap-3 text-gray-400">
@@ -134,7 +134,7 @@ export default async function EventPage({ params }: { params: PageParams }) {
                             </div>
                         </section>
 
-                        <div className="w-full max-w-md lg:ml-auto">
+                        <div className="w-full lg:col-span-1">
                             <TicketTypesPricing sections={sections} />
                         </div>
                     </div>
