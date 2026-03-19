@@ -131,16 +131,16 @@ export default async function EventPage({ params }: { params: PageParams }) {
                                 <h1 className="text-4xl sm:text-6xl font-black tracking-tighter leading-none">{event.name}</h1>
 
                                 <div className="flex flex-wrap items-center gap-4 pt-4">
-                                    <Button
+                                    <Button 
                                         asChild
                                         className="h-12 px-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white transition-all duration-300 shadow-xl shadow-emerald-600/20 border-none group"
                                     >
-                                        <a href="#pricing-section" className="flex items-center gap-3">
+                                        <Link href={`/events/${orgSlug}/${eventSlug}/buy`} className="flex items-center gap-3">
                                             <div className="flex items-center justify-center w-8 h-8 rounded-full bg-white text-emerald-600 group-hover:scale-110 transition-transform duration-300 shadow-lg shadow-black/10">
                                                 <Ticket size={14} fill="currentColor" />
                                             </div>
                                             <span className="text-sm font-black uppercase tracking-widest italic pr-2">Buy Tickets</span>
-                                        </a>
+                                        </Link>
                                     </Button>
 
                                     {typedEvent.youtubeVideoUrl && (
@@ -192,14 +192,9 @@ export default async function EventPage({ params }: { params: PageParams }) {
                             </div>
                         </section>
 
-                        <div id="pricing-section" className="w-full lg:col-span-1 scroll-mt-8">
+                        <div className="w-full lg:col-span-1">
                             <TicketTypesPricing sections={sections} />
                         </div>
-                    </div>
-
-                    {/* Seating Map Section */}
-                    <div className="relative rounded-3xl overflow-hidden border border-neutral-800 bg-neutral-900/20 backdrop-blur-sm">
-                        <SeatingMap eventId={event.id} />
                     </div>
                 </div>
             </main>
