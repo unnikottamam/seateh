@@ -32,7 +32,7 @@ type CheckoutFormData = z.infer<typeof checkoutSchema>;
 interface StripePaymentFormProps {
     total: number;
     onCancel: () => void;
-    onSuccess: () => void;
+    onSuccess: (orderId: string) => void;
     orderId: string;
 }
 
@@ -58,7 +58,7 @@ function StripePaymentForm({ total, onCancel, onSuccess, orderId }: StripePaymen
             setMessage(error.message || "An unexpected error occurred.");
             setIsProcessing(false);
         } else if (paymentIntent && paymentIntent.status === 'succeeded') {
-            onSuccess();
+            onSuccess(orderId);
         } else {
             setMessage("An unexpected error occurred.");
             setIsProcessing(false);
@@ -87,7 +87,7 @@ export interface CheckoutFormProps {
     total: number;
     lockToken: string | null;
     onCancel: () => void;
-    onSuccess: () => void;
+    onSuccess: (orderId: string) => void;
 }
 
 export default function CheckoutForm({ selectedSeats, total, lockToken, onCancel, onSuccess }: CheckoutFormProps) {
@@ -125,7 +125,7 @@ export default function CheckoutForm({ selectedSeats, total, lockToken, onCancel
             } else {
                 // Mock success
                 if (onSuccess) {
-                    onSuccess();
+                    onSuccess(result.orderId);
                 } else {
                     setStatusConfig({
                         open: true,
@@ -157,7 +157,7 @@ export default function CheckoutForm({ selectedSeats, total, lockToken, onCancel
 
     const handleStripeSuccess = () => {
         if (onSuccess) {
-            onSuccess();
+            onSuccess(stripeData?.orderId);
         } else {
             setStatusConfig({
                 open: true,

@@ -19,6 +19,7 @@ import { seatService } from '@/lib/seatService';
 import { useRealtimeSeats, type Seat } from '@/hooks/useRealtimeSeats';
 
 import AdminReservationDialog from './admin/AdminReservationDialog';
+import PaymentSuccessDialog from './PaymentSuccessDialog';
 
 export interface SeatingMapProps {
     eventId: string;
@@ -29,6 +30,9 @@ export default function SeatingMap({ eventId, isAdminMode = false }: SeatingMapP
     const [selectedSeats, setSelectedSeats] = useState<Seat[]>([]);
     const [currentLevel, setCurrentLevel] = useState('Main Floor');
     const [showCheckout, setShowCheckout] = useState(false);
+    const [showSuccess, setShowSuccess] = useState(false);
+    const [orderId, setOrderId] = useState<string>('');
+    const [successOrderData, setSuccessOrderData] = useState<{ seats: Seat[], total: number } | null>(null);
 
     // Ticket Quantity State
     const [requiredTickets, setRequiredTickets] = useState<number | null>(null);
@@ -385,14 +389,38 @@ export default function SeatingMap({ eventId, isAdminMode = false }: SeatingMapP
                             });
                             setSelectedSeats([]);
                         }}
-                        onSuccess={() => {
+                        onSuccess={(orderId) => {
+                            setSuccessOrderData({
+                                seats: [...selectedSeats],
+                                total: calculateTotal()
+                            });
+                            setOrderId(orderId);
                             setShowCheckout(false);
-                            setSelectedSeats([]);
+                            setShowSuccess(true);
                             clearLockState();
                         }}
                     />
                 </DialogContent>
             </Dialog>
+
+            <PaymentSuccessDialog
+                open={showSuccess}
+                onOpenChange={(open) => {
+                    setShowSuccess(open);
+                    if (!open) {
+                        // Once they close the success screen, reset everything
+                        setSelectedSeats([]);
+                        setRequiredTickets(null);
+                        setIsQuantityDialogOpen(true);
+                        setSuccessOrderData(null);
+                        setOrderId('');
+                    }
+                }}
+                orderId={orderId}
+                event={event}
+                selectedSeats={successOrderData?.seats || []}
+                total={successOrderData?.total || 0}
+            />
 
             <AdminReservationDialog
                 open={isAdminMode && showCheckout}
