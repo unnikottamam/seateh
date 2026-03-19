@@ -103,6 +103,7 @@ export async function PUT(
             where: { id },
             data: {
                 name: body.name,
+                address: body.address,
                 eventName: body.eventName,
                 rows: body.rows,
                 cols: body.cols,

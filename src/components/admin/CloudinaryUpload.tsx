@@ -2,7 +2,7 @@
 
 import React, { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { ImagePlus, X, Loader2 } from 'lucide-react';
+import { ImagePlus, X, Loader2, RefreshCw } from 'lucide-react';
 import Image from 'next/image';
 import ImageCropper from './ImageCropper';
 
@@ -102,11 +102,8 @@ export default function CloudinaryUpload({ value, onChange, onRemove }: Cloudina
         }
     };
 
-    const handleRemove = async () => {
-        if (value) {
-            await handleDelete(value);
-            onRemove();
-        }
+    const handleReplace = () => {
+        onUploadClick();
     };
 
     return (
@@ -130,15 +127,15 @@ export default function CloudinaryUpload({ value, onChange, onRemove }: Cloudina
                     <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                         <Button 
                             type="button" 
-                            variant="destructive" 
-                            size="icon" 
+                            variant="secondary" 
                             onClick={(e) => {
                                 e.stopPropagation();
-                                handleRemove();
+                                handleReplace();
                             }}
-                            className="w-10 h-10 rounded-full shadow-lg"
+                            className="rounded-xl px-4 py-2 text-[10px] font-black uppercase tracking-widest bg-white text-black hover:bg-gray-200 shadow-lg border-none"
                         >
-                            <X size={18} />
+                            <RefreshCw size={14} className="mr-2" />
+                            Replace Image
                         </Button>
                     </div>
                 </div>

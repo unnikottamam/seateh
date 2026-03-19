@@ -11,6 +11,7 @@ datasource db {
 model Location {
   id         String   @id
   name       String
+  address    String
   eventName  String   @default("event-1") @map("event_name")
   rows       Int
   cols       Int
@@ -34,8 +35,9 @@ model Event {
   endDate        DateTime  @default(now()) @map("end_date")
   timezone       String    @default("America/Vancouver")
   image          String?
+  youtubeVideoUrl String?  @map("youtube_video_url")
   locationId     String?   @map("location_id")
-  organizationId String?   @default("51b316f1-8392-4b09-ba95-87800330b1af") @map("organization_id") @db.Uuid
+  organizationId String?   @map("organization_id") @db.Uuid
   status         String    @default("PENDING")
   createdAt  DateTime  @default(now()) @map("created_at")
   updatedAt  DateTime  @default(now()) @updatedAt @map("updated_at")

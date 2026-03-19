@@ -78,6 +78,7 @@ export async function PUT(
                 timezone: body.timezone,
                 locationId: body.locationId,
                 image: body.image,
+                youtubeVideoUrl: body.youtubeVideoUrl,
                 updatedBy: session.user.id,
             }
         });

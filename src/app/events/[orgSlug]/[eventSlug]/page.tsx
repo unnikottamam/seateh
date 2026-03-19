@@ -6,6 +6,8 @@ import { Calendar, MapPin, Ticket, ShieldCheck, ArrowLeft, Clock } from 'lucide-
 import Link from 'next/link';
 import { type Metadata } from 'next';
 import Image from 'next/image';
+import VideoPlayerModal from '@/components/VideoPlayerModal';
+import { Button } from '@/components/ui/button';
 
 export const dynamic = 'force-dynamic';
 
@@ -92,6 +94,7 @@ export default async function EventPage({ params }: { params: PageParams }) {
     const sections = (event.location?.sections as any[]) || [];
 
     const isSameDay = startDate.toDateString() === endDate.toDateString();
+    const typedEvent = event as any;
 
     return (
         <div className="min-h-screen bg-[#060606] text-white">
@@ -122,41 +125,74 @@ export default async function EventPage({ params }: { params: PageParams }) {
                     )}
 
                     {/* Header Section: Info & Pricing */}
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start lg:items-end">
-                        <section className="space-y-6 lg:col-span-2">
-                            <h1 className="text-4xl sm:text-6xl font-black tracking-tighter leading-none">{event.name}</h1>
-                            <div className="flex flex-wrap items-center gap-6 text-sm">
-                                <div className="flex items-center gap-3 text-gray-400">
-                                    <div className="h-10 w-10 rounded-xl bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20">
-                                        <Calendar size={20} className="text-emerald-500" />
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-end">
+                        <section className="space-y-8 lg:col-span-2">
+                            <div className="space-y-4">
+                                <h1 className="text-4xl sm:text-6xl font-black tracking-tighter leading-none">{event.name}</h1>
+
+                                <div className="flex flex-wrap items-center gap-4 pt-4">
+                                    <Button
+                                        asChild
+                                        className="h-12 px-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white transition-all duration-300 shadow-xl shadow-emerald-600/20 border-none group"
+                                    >
+                                        <a href="#pricing-section" className="flex items-center gap-3">
+                                            <div className="flex items-center justify-center w-8 h-8 rounded-full bg-white text-emerald-600 group-hover:scale-110 transition-transform duration-300 shadow-lg shadow-black/10">
+                                                <Ticket size={14} fill="currentColor" />
+                                            </div>
+                                            <span className="text-sm font-black uppercase tracking-widest italic pr-2">Buy Tickets</span>
+                                        </a>
+                                    </Button>
+
+                                    {typedEvent.youtubeVideoUrl && (
+                                        <VideoPlayerModal videoUrl={typedEvent.youtubeVideoUrl} />
+                                    )}
+                                </div>
+                            </div>
+                            <div className="flex flex-wrap items-start gap-8 text-sm">
+                                <div className="flex items-start gap-4 text-gray-400 group">
+                                    <div className="h-12 w-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20 group-hover:bg-emerald-500/20 transition-colors duration-300 shadow-lg shadow-emerald-500/5">
+                                        <Calendar size={24} className="text-emerald-500" />
                                     </div>
-                                    <div className="flex flex-col">
-                                        <span className="font-bold text-white leading-tight">
+                                    <div className="flex flex-col gap-1">
+                                        <span className="text-[10px] font-black uppercase tracking-widest text-emerald-500/50">Date & Time</span>
+                                        <span className="font-bold text-lg text-white leading-tight">
                                             {formatDate(startDate, timezone)}
                                             {!isSameDay && ` — ${formatDate(endDate, timezone)}`}
                                         </span>
                                         <span className="text-xs text-gray-500 flex items-center gap-1.5 mt-0.5">
                                             <Clock size={12} className="inline" />
                                             {formatTime(startDate, timezone)} – {formatTime(endDate, timezone)}
-                                            <span className="px-1.5 py-0.5 rounded bg-white/5 text-[10px] uppercase tracking-wider font-bold">{timezone.split('/').pop()?.replace('_', ' ')}</span>
+                                            <span className="px-2 py-0.5 rounded-full bg-white/5 text-[9px] uppercase tracking-widest font-black text-white/40">{timezone.split('/').pop()?.replace('_', ' ')}</span>
                                         </span>
                                     </div>
                                 </div>
+
                                 {event.location && (
-                                    <div className="flex items-center gap-3 text-gray-400">
-                                        <div className="h-10 w-10 rounded-xl bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20">
-                                            <MapPin size={20} className="text-emerald-500" />
+                                    <div className="flex items-start gap-4 text-gray-400 group">
+                                        <div className="h-12 w-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20 group-hover:bg-emerald-500/20 transition-colors duration-300 shadow-lg shadow-emerald-500/5">
+                                            <MapPin size={24} className="text-emerald-500" />
                                         </div>
-                                        <div className="flex flex-col">
-                                            <span className="font-bold text-white leading-tight">{event.location.name}</span>
-                                            <span className="text-xs text-gray-500">Venue Capacity: {event.location.rows * event.location.cols} seats</span>
+                                        <div className="flex flex-col gap-1">
+                                            <span className="text-[10px] font-black uppercase tracking-widest text-emerald-500/50">Location</span>
+                                            <span className="font-bold text-lg text-white leading-tight underline decoration-emerald-500/20 underline-offset-4">{event.location.name}</span>
+                                            <div className="flex flex-col mt-0.5">
+                                                <span className="text-xs text-gray-500 italic">{(event.location as any).address || 'Venue Address'}</span>
+                                                <a
+                                                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((event.location as any).address || event.location.name)}`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="text-[10px] text-emerald-400 hover:text-emerald-300 font-black uppercase tracking-[0.1em] mt-1 transition-colors flex items-center gap-1"
+                                                >
+                                                    View on Google Maps →
+                                                </a>
+                                            </div>
                                         </div>
                                     </div>
                                 )}
                             </div>
                         </section>
 
-                        <div className="w-full lg:col-span-1">
+                        <div id="pricing-section" className="w-full lg:col-span-1 scroll-mt-8">
                             <TicketTypesPricing sections={sections} />
                         </div>
                     </div>

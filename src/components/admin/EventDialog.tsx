@@ -38,6 +38,7 @@ const eventSchema = z.object({
     endDate: z.string().min(1, "End date is required"),
     timezone: z.string().min(1, "Timezone is required"),
     image: z.string().optional().nullable(),
+    youtubeVideoUrl: z.string().optional().nullable(),
     locationId: z.string().min(1, "Location is required"),
     organizationId: z.string().min(1, "Organization is required"),
 }).refine((data) => {
@@ -59,6 +60,7 @@ interface Event {
     endDate: string
     timezone: string
     image?: string | null
+    youtubeVideoUrl?: string | null
     locationId: string
     organizationId: string
 }
@@ -144,6 +146,7 @@ export default function EventDialog({
                     endDate: event.endDate || event.startDate,
                     timezone: event.timezone || "America/Vancouver",
                     image: event.image || null,
+                    youtubeVideoUrl: event.youtubeVideoUrl || null,
                     locationId: event.locationId,
                     organizationId: event.organizationId || defaultOrgId,
                 });
@@ -155,6 +158,7 @@ export default function EventDialog({
                     endDate: "",
                     timezone: "America/Vancouver",
                     image: null,
+                    youtubeVideoUrl: null,
                     locationId: locations[0]?.id || "", 
                     organizationId: defaultOrgId 
                 });
@@ -240,6 +244,17 @@ export default function EventDialog({
                                     {...register("slug")}
                                 />
                                 {errors.slug && <p className="text-red-500 text-xs mt-1 ml-1">{errors.slug.message}</p>}
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label htmlFor="youtubeVideoUrl" className="text-sm font-medium text-gray-300 ml-1">YouTube Video Link (Optional)</Label>
+                                <Input
+                                    id="youtubeVideoUrl"
+                                    placeholder="https://www.youtube.com/watch?v=..."
+                                    className="h-11 bg-neutral-900 border-neutral-800 rounded-xl focus:ring-2 focus:ring-blue-500/20"
+                                    {...register("youtubeVideoUrl")}
+                                />
+                                {errors.youtubeVideoUrl && <p className="text-red-500 text-xs mt-1 ml-1">{errors.youtubeVideoUrl.message}</p>}
                             </div>
 
                             <div className="grid grid-cols-2 gap-4">

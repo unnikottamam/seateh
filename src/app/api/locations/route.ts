@@ -38,6 +38,7 @@ export async function POST(request: Request) {
             data: {
                 id: 'loc_' + Math.random().toString(36).substring(2, 7),
                 name: body.name,
+                address: body.address,
                 eventName: body.eventName || body.name,
                 rows: body.rows,
                 cols: body.cols,

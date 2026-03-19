@@ -69,17 +69,22 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: 'No URL provided' }, { status: 400 });
     }
 
-    // Extract public_id from Cloudinary URL
-    // Format: https://res.cloudinary.com/[cloud_name]/image/upload/v[version]/[folder]/[filename].[ext]
-    const parts = url.split('/');
-    const filenameWithExt = parts[parts.length - 1];
-    const folder = parts[parts.length - 2];
-    const publicIdWithExt = `${folder}/${filenameWithExt}`;
-    const publicId = publicIdWithExt.split('.')[0];
+    // Extract public_id from Cloudinary URL reliably
+    // Example: https://res.cloudinary.com/cloud_name/image/upload/v1234567/folder/image_name.jpg
+    // We want "folder/image_name"
+    const regex = /\/upload\/(?:v\d+\/)?(.+)\.[a-z]+$/;
+    const match = url.match(regex);
+    const publicId = match ? match[1] : null;
+
+    if (!publicId) {
+      console.error('Could not extract publicId from URL:', url);
+      return NextResponse.json({ error: 'Invalid Cloudinary URL' }, { status: 400 });
+    }
 
     console.log('Deleting from Cloudinary publicId:', publicId);
 
     const result = await cloudinary.uploader.destroy(publicId);
+    console.log('Cloudinary destroy result:', result);
 
     return NextResponse.json(result);
   } catch (error: any) {

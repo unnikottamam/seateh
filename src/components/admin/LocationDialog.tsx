@@ -24,6 +24,7 @@ import { ColorPicker } from "@/components/ui/ColorPicker";
 
 const locationSchema = z.object({
     name: z.string().min(2, "Name must be at least 2 characters"),
+    address: z.string().min(2, "Address is required"),
     eventName: z.string().min(2, "Event name must be at least 2 characters"),
     rows: z.coerce.number().min(1).max(50),
     cols: z.coerce.number().min(1).max(50),
@@ -34,6 +35,7 @@ type LocationFormValues = z.infer<typeof locationSchema>;
 interface Location {
     id: string
     name: string
+    address: string
     eventName?: string
     rows: number
     cols: number
@@ -78,6 +80,7 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
             if (location) {
                 reset({
                     name: location.name,
+                    address: location.address || "",
                     eventName: location.eventName || "",
                     rows: location.rows,
                     cols: location.cols
@@ -93,7 +96,7 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                     .then(data => setBookedSeats(data.bookedSeats || []))
                     .catch(() => setBookedSeats([]));
             } else {
-                reset({ name: "", eventName: "", rows: 10, cols: 15 });
+                reset({ name: "", address: "", eventName: "", rows: 10, cols: 15 });
                 setSeatingMap([]);
                 setBookedSeats([]);
                 setSections([
@@ -203,6 +206,17 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                                                 {...register("name")}
                                             />
                                             {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name.message}</p>}
+                                        </div>
+
+                                        <div className="space-y-3">
+                                            <Label htmlFor="address" className="text-xs font-black text-gray-400 uppercase tracking-widest leading-none">Venue Address</Label>
+                                            <Input
+                                                id="address"
+                                                placeholder="123 Ticket St, Vancouver, BC"
+                                                className="h-14 bg-neutral-900 border-neutral-800 rounded-2xl focus:ring-emerald-500/20 text-lg font-bold"
+                                                {...register("address")}
+                                            />
+                                            {errors.address && <p className="text-red-500 text-xs mt-1">{errors.address.message}</p>}
                                         </div>
 
                                         <div className="space-y-3">
