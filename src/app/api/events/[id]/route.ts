@@ -77,6 +77,7 @@ export async function PUT(
                 endDate: body.endDate ? new Date(body.endDate) : undefined,
                 timezone: body.timezone,
                 locationId: body.locationId,
+                image: body.image,
                 updatedBy: session.user.id,
             }
         });

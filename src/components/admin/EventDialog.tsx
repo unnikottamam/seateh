@@ -19,6 +19,7 @@ import { Select } from "@/components/ui/select";
 import DateTimePicker from "@/components/ui/date-time-picker";
 import { StatusDialog, type StatusDialogType } from "@/components/ui/StatusDialog";
 import { useSession } from "next-auth/react";
+import CloudinaryUpload from "./CloudinaryUpload";
 
 const CANADIAN_TIMEZONES = [
     { label: "Pacific Time (Vancouver)", value: "America/Vancouver" },
@@ -36,6 +37,7 @@ const eventSchema = z.object({
     startDate: z.string().min(1, "Start date is required"),
     endDate: z.string().min(1, "End date is required"),
     timezone: z.string().min(1, "Timezone is required"),
+    image: z.string().optional().nullable(),
     locationId: z.string().min(1, "Location is required"),
     organizationId: z.string().min(1, "Organization is required"),
 }).refine((data) => {
@@ -56,6 +58,7 @@ interface Event {
     startDate: string
     endDate: string
     timezone: string
+    image?: string | null
     locationId: string
     organizationId: string
 }
@@ -112,6 +115,7 @@ export default function EventDialog({
     const timezoneValue = watch("timezone");
     const locationIdValue = watch("locationId");
     const organizationIdValue = watch("organizationId");
+    const imageValue = watch("image");
     const nameValue = watch("name");
 
     // Auto-generate slug when name changes, if not explicitly editing slug
@@ -139,6 +143,7 @@ export default function EventDialog({
                     startDate: event.startDate,
                     endDate: event.endDate || event.startDate,
                     timezone: event.timezone || "America/Vancouver",
+                    image: event.image || null,
                     locationId: event.locationId,
                     organizationId: event.organizationId || defaultOrgId,
                 });
@@ -149,6 +154,7 @@ export default function EventDialog({
                     startDate: "", 
                     endDate: "",
                     timezone: "America/Vancouver",
+                    image: null,
                     locationId: locations[0]?.id || "", 
                     organizationId: defaultOrgId 
                 });
@@ -203,8 +209,17 @@ export default function EventDialog({
                         </p>
                     </DialogHeader>
 
-                    <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-6">
+                    <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-6 max-h-[80vh] overflow-y-auto custom-scrollbar">
                         <div className="space-y-4">
+                            <div className="space-y-2">
+                                <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-500 ml-1">Event Poster</Label>
+                                <CloudinaryUpload 
+                                    value={imageValue || undefined}
+                                    onChange={(url) => setValue("image", url, { shouldValidate: true })}
+                                    onRemove={() => setValue("image", null, { shouldValidate: true })}
+                                />
+                            </div>
+
                             <div className="space-y-2">
                                 <Label htmlFor="name" className="text-sm font-medium text-gray-300 ml-1">Event Name</Label>
                                 <Input

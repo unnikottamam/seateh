@@ -5,6 +5,7 @@ import TicketTypesPricing from '@/components/TicketTypesPricing';
 import { Calendar, MapPin, Ticket, ShieldCheck, ArrowLeft, Clock } from 'lucide-react';
 import Link from 'next/link';
 import { type Metadata } from 'next';
+import Image from 'next/image';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,6 +30,12 @@ function formatTime(date: Date, timezone: string) {
         minute: '2-digit',
         timeZone: timezone
     }).format(date);
+}
+
+function getOptimizedCloudinaryUrl(url: string) {
+    if (!url || !url.includes('cloudinary.com')) return url;
+    // Insert transformations after /upload/ to optimize format, quality, and width
+    return url.replace('/upload/', '/upload/f_auto,q_auto,w_1200,c_limit/');
 }
 
 export async function generateMetadata({ params }: { params: PageParams }): Promise<Metadata> {
@@ -99,6 +106,21 @@ export default async function EventPage({ params }: { params: PageParams }) {
 
             <main className="max-w-7xl mx-auto px-4 py-8">
                 <div className="flex flex-col gap-12">
+                    {/* Event Poster */}
+                    {event.image && (
+                        <div className="relative w-full aspect-[21/9] sm:aspect-[3/1] rounded-3xl overflow-hidden border border-white/5 shadow-2xl bg-neutral-900 group">
+                            <Image
+                                src={getOptimizedCloudinaryUrl(event.image)}
+                                alt={event.name}
+                                fill
+                                className="object-cover transition-transform duration-700 group-hover:scale-105"
+                                priority
+                            />
+                            {/* Gradient Overlay for depth */}
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60" />
+                        </div>
+                    )}
+
                     {/* Header Section: Info & Pricing */}
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start lg:items-end">
                         <section className="space-y-6 lg:col-span-2">

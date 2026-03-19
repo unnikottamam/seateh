@@ -1,0 +1,58 @@
+import { v2 as cloudinary } from 'cloudinary';
+import { NextResponse } from 'next/server';
+import { getServerSession } from "next-auth/next";
+import { authOptions } from "@/lib/auth";
+
+cloudinary.config({
+  cloud_name: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET,
+});
+
+export async function POST(request: Request) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session || !['ADMIN', 'SUPER_ADMIN', 'ORGANIZATION'].includes(session.user.role)) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const formData = await request.formData();
+    const file = formData.get('file') as File;
+
+    if (!file) {
+      return NextResponse.json({ error: 'No file provided' }, { status: 400 });
+    }
+
+    const bytes = await file.arrayBuffer();
+    const buffer = Buffer.from(bytes);
+
+    // Upload to Cloudinary using upload_stream for reliability with buffers
+    const result = await new Promise((resolve, reject) => {
+      const uploadStream = cloudinary.uploader.upload_stream(
+        {
+          resource_type: 'auto',
+          folder: 'ticket-posters',
+          // We can add more options here like eager transformations if needed
+        },
+        (error, result) => {
+          if (error) {
+            console.error('Cloudinary upload_stream error:', error);
+            reject(error);
+          } else {
+            resolve(result);
+          }
+        }
+      );
+      
+      uploadStream.end(buffer);
+    });
+
+    return NextResponse.json(result);
+  } catch (error: any) {
+    console.error('Detailed upload API error:', error);
+    return NextResponse.json({ 
+      error: 'Failed to upload image to Cloudinary.',
+      details: error.message 
+    }, { status: 500 });
+  }
+}
