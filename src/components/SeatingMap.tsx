@@ -495,32 +495,6 @@ export default function SeatingMap({ eventId, isAdminMode = false }: SeatingMapP
                 </div>
             </div>
 
-            {/* Venue Legend */}
-            <div className="w-full max-w-3xl space-y-6 mt-12 mb-20 px-4">
-                <h4 className="text-sm font-black tracking-[0.2em] text-gray-400 uppercase text-center">TICKET TYPES & PRICING</h4>
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 p-8 bg-neutral-900/30 border border-neutral-800 rounded-3xl backdrop-blur-md">
-                    {event?.sections?.map((section: any) => (
-                        <div key={section.name} className="flex items-center gap-3 group cursor-default">
-                            <div
-                                className="w-4 h-4 rounded-md group-hover:scale-110 transition-transform"
-                                style={{ backgroundColor: section.color }}
-                            ></div>
-                            <span className="text-xs font-black uppercase tracking-tighter text-gray-400">
-                                {section.name} <span className="ml-1 text-emerald-400 opacity-80">${section.price}</span>
-                            </span>
-                        </div>
-                    ))}
-                    <div className="flex items-center gap-3">
-                        <div className="w-4 h-4 rounded-md bg-white shadow-[0_0_10px_rgba(255,255,255,0.5)]"></div>
-                        <span className="text-xs font-black uppercase tracking-tighter text-white">SELECTED</span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                        <div className="w-4 h-4 rounded-md bg-neutral-900 border border-neutral-800 opacity-50"></div>
-                        <span className="text-xs font-black uppercase tracking-tighter text-neutral-500">OCCUPIED</span>
-                    </div>
-                </div>
-            </div>
-
             {/* Floating Selection Bar Container */}
             {
                 mounted && (requiredTickets || (isAdminMode && selectedSeats.length > 0)) && createPortal(

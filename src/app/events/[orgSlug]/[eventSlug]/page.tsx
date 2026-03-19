@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma';
 import { notFound } from 'next/navigation';
 import SeatingMap from '@/components/SeatingMap';
+import TicketTypesPricing from '@/components/TicketTypesPricing';
 import { Calendar, MapPin, Ticket, ShieldCheck, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { type Metadata } from 'next';
@@ -54,6 +55,7 @@ export default async function EventPage({ params }: { params: PageParams }) {
     if (!event) notFound();
 
     const eventDate = new Date(event.date);
+    const sections = (event.location?.sections as any[]) || [];
 
     return (
         <div className="min-h-screen bg-[#060606] text-white">
@@ -67,23 +69,28 @@ export default async function EventPage({ params }: { params: PageParams }) {
             </header>
 
             <main className="max-w-7xl mx-auto px-4 py-8">
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                    <div className="lg:col-span-12 space-y-6">
-                        <section className="space-y-4">
-                            <h1 className="text-4xl sm:text-5xl font-black tracking-tighter leading-none">{event.name}</h1>
+                <div className="flex flex-col gap-12">
+                    {/* Header Section: Info & Pricing */}
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start lg:items-end">
+                        <section className="space-y-6">
+                            <h1 className="text-4xl sm:text-6xl font-black tracking-tighter leading-none">{event.name}</h1>
                             <div className="flex flex-wrap items-center gap-6 text-sm">
-                                <div className="flex items-center gap-2 text-gray-400">
-                                    <Calendar size={16} className="text-emerald-500" />
+                                <div className="flex items-center gap-3 text-gray-400">
+                                    <div className="h-10 w-10 rounded-xl bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20">
+                                        <Calendar size={20} className="text-emerald-500" />
+                                    </div>
                                     <div className="flex flex-col">
-                                        <span className="font-bold text-white">{eventDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</span>
+                                        <span className="font-bold text-white leading-tight">{eventDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</span>
                                         <span className="text-xs text-gray-500">{eventDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</span>
                                     </div>
                                 </div>
                                 {event.location && (
-                                    <div className="flex items-center gap-2 text-gray-400">
-                                        <MapPin size={16} className="text-emerald-500" />
+                                    <div className="flex items-center gap-3 text-gray-400">
+                                        <div className="h-10 w-10 rounded-xl bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20">
+                                            <MapPin size={20} className="text-emerald-500" />
+                                        </div>
                                         <div className="flex flex-col">
-                                            <span className="font-bold text-white">{event.location.name}</span>
+                                            <span className="font-bold text-white leading-tight">{event.location.name}</span>
                                             <span className="text-xs text-gray-500">Venue Capacity: {event.location.rows * event.location.cols} seats</span>
                                         </div>
                                     </div>
@@ -91,9 +98,14 @@ export default async function EventPage({ params }: { params: PageParams }) {
                             </div>
                         </section>
 
-                        <div className="relative rounded-3xl overflow-hidden border border-neutral-800 bg-neutral-900/20 backdrop-blur-sm">
-                            <SeatingMap eventId={event.id} />
+                        <div className="w-full max-w-md lg:ml-auto">
+                            <TicketTypesPricing sections={sections} />
                         </div>
+                    </div>
+
+                    {/* Seating Map Section */}
+                    <div className="relative rounded-3xl overflow-hidden border border-neutral-800 bg-neutral-900/20 backdrop-blur-sm">
+                        <SeatingMap eventId={event.id} />
                     </div>
                 </div>
             </main>
