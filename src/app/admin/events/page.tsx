@@ -15,6 +15,8 @@ interface Event {
     startDate: string
     endDate: string
     timezone: string
+    image?: string | null
+    youtubeVideoUrl?: string | null
     locationId: string
     organizationId: string
     organizationSlug: string

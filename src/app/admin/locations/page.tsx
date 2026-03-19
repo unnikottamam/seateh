@@ -10,6 +10,7 @@ import { StatusDialog, type StatusDialogType } from "@/components/ui/StatusDialo
 interface Location {
     id: string
     name: string
+    address: string
     eventName?: string
     rows: number
     cols: number
@@ -80,6 +81,11 @@ export default function AdminLocationsPage() {
             header: "Venue Name",
             key: "name",
             className: "font-medium text-white"
+        },
+        {
+            header: "Address",
+            key: "address",
+            className: "text-gray-400 text-xs italic"
         },
         {
             header: "Event Name",
