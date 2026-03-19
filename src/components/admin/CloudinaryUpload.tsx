@@ -4,6 +4,7 @@ import React, { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { ImagePlus, X, Loader2 } from 'lucide-react';
 import Image from 'next/image';
+import ImageCropper from './ImageCropper';
 
 interface CloudinaryUploadProps {
     value?: string;
@@ -13,6 +14,7 @@ interface CloudinaryUploadProps {
 
 export default function CloudinaryUpload({ value, onChange, onRemove }: CloudinaryUploadProps) {
     const [isUploading, setIsUploading] = useState(false);
+    const [imageToCrop, setImageToCrop] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const onUploadClick = () => {
@@ -24,17 +26,49 @@ export default function CloudinaryUpload({ value, onChange, onRemove }: Cloudina
         const file = event.target.files?.[0];
         if (!file) return;
 
-        // Check file size (5MB limit)
-        if (file.size > 5 * 1024 * 1024) {
-            alert("File size exceeds 5MB limit.");
+        // Check file size (2MB limit)
+        if (file.size > 2 * 1024 * 1024) {
+            alert("File size exceeds 2MB limit.");
             event.target.value = '';
             return;
         }
 
+        const reader = new FileReader();
+        reader.onload = () => {
+            setImageToCrop(reader.result as string);
+        };
+        reader.readAsDataURL(file);
+    };
+
+    const handleDelete = async (urlToDelete: string) => {
         try {
+            console.log('Attempting to delete image:', urlToDelete);
+            const response = await fetch('/api/upload', {
+                method: 'DELETE',
+                body: JSON.stringify({ url: urlToDelete }),
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                console.error('Delete failed:', errorData.details || errorData.error);
+            } else {
+                console.log('Successfully deleted image from Cloudinary');
+            }
+        } catch (error) {
+            console.error('Error deleting previous image:', error);
+        }
+    };
+
+    const handleCropComplete = async (croppedBlob: Blob) => {
+        const oldUrl = value;
+        try {
+            setImageToCrop(null);
             setIsUploading(true);
             const formData = new FormData();
-            formData.append('file', file);
+            formData.append('file', croppedBlob, 'poster.jpg');
 
             const response = await fetch('/api/upload', {
                 method: 'POST',
@@ -48,21 +82,30 @@ export default function CloudinaryUpload({ value, onChange, onRemove }: Cloudina
 
             const result = await response.json();
             
-            // Result should contain secure_url from Cloudinary
             if (result.secure_url) {
                 onChange(result.secure_url);
+                // If there was an old image, delete it from Cloudinary
+                if (oldUrl) {
+                    await handleDelete(oldUrl);
+                }
             } else {
                 throw new Error("No URL returned from upload");
             }
         } catch (error: any) {
             console.error('Upload component error:', error);
-            alert(`Upload failed: ${error.message}. Make sure CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET are set in .env.local.`);
+            alert(`Upload failed: ${error.message}`);
         } finally {
             setIsUploading(false);
-            // Reset input so the same file can be selected again
             if (fileInputRef.current) {
                 fileInputRef.current.value = '';
             }
+        }
+    };
+
+    const handleRemove = async () => {
+        if (value) {
+            await handleDelete(value);
+            onRemove();
         }
     };
 
@@ -91,7 +134,7 @@ export default function CloudinaryUpload({ value, onChange, onRemove }: Cloudina
                             size="icon" 
                             onClick={(e) => {
                                 e.stopPropagation();
-                                onRemove();
+                                handleRemove();
                             }}
                             className="w-10 h-10 rounded-full shadow-lg"
                         >
@@ -123,11 +166,19 @@ export default function CloudinaryUpload({ value, onChange, onRemove }: Cloudina
                             </div>
                             <div className="text-center">
                                 <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white">Select Event Poster</p>
-                                <p className="text-[10px] font-medium text-gray-500 mt-1 uppercase">PNG, JPG, WebP up to 5MB</p>
+                                <p className="text-[10px] font-medium text-gray-500 mt-1 uppercase">PNG, JPG, WebP up to 2MB</p>
                             </div>
                         </>
                     )}
                 </div>
+            )}
+
+            {imageToCrop && (
+                <ImageCropper
+                    image={imageToCrop}
+                    onCropComplete={handleCropComplete}
+                    onCancel={() => setImageToCrop(null)}
+                />
             )}
         </div>
     );

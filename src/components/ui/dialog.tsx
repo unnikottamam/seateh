@@ -32,7 +32,6 @@ const Dialog: React.FC<DialogProps> = ({ open, onOpenChange, children }) => {
             {/* Backdrop */}
             <div
                 className="fixed inset-0 bg-neutral-950/90 backdrop-blur-xl transition-all duration-300 animate-in fade-in"
-                onClick={() => onOpenChange(false)}
             />
             {/* Content Portal */}
             <div className="z-[201] relative w-full flex justify-center items-center pointer-events-none">

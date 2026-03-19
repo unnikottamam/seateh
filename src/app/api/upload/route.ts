@@ -56,3 +56,37 @@ export async function POST(request: Request) {
     }, { status: 500 });
   }
 }
+
+export async function DELETE(request: Request) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session || !['ADMIN', 'SUPER_ADMIN', 'ORGANIZATION'].includes(session.user.role)) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const { url } = await request.json();
+    if (!url) {
+      return NextResponse.json({ error: 'No URL provided' }, { status: 400 });
+    }
+
+    // Extract public_id from Cloudinary URL
+    // Format: https://res.cloudinary.com/[cloud_name]/image/upload/v[version]/[folder]/[filename].[ext]
+    const parts = url.split('/');
+    const filenameWithExt = parts[parts.length - 1];
+    const folder = parts[parts.length - 2];
+    const publicIdWithExt = `${folder}/${filenameWithExt}`;
+    const publicId = publicIdWithExt.split('.')[0];
+
+    console.log('Deleting from Cloudinary publicId:', publicId);
+
+    const result = await cloudinary.uploader.destroy(publicId);
+
+    return NextResponse.json(result);
+  } catch (error: any) {
+    console.error('Cloudinary delete error:', error);
+    return NextResponse.json({ 
+      error: 'Failed to delete image from Cloudinary.',
+      details: error.message 
+    }, { status: 500 });
+  }
+}
