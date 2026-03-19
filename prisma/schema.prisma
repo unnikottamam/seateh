@@ -28,9 +28,11 @@ model Location {
 
 model Event {
   id         String    @id @default(uuid()) @db.Uuid
-  slug       String    @unique
-  name       String
-  date       DateTime
+  slug           String    @unique
+  name           String
+  startDate      DateTime  @map("start_date")
+  endDate        DateTime  @default(now()) @map("end_date")
+  timezone       String    @default("America/Vancouver")
   locationId     String?   @map("location_id")
   organizationId String?   @default("51b316f1-8392-4b09-ba95-87800330b1af") @map("organization_id") @db.Uuid
   status         String    @default("PENDING")

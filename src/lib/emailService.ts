@@ -13,7 +13,14 @@ export async function sendOrderConfirmationEmail(orderId: string, email: string)
 
     try {
         const order = await prisma.order.findUnique({
-            where: { id: orderId }
+            where: { id: orderId },
+            include: {
+                event: {
+                    include: {
+                        location: true
+                    }
+                }
+            }
         });
 
         if (!order) {
@@ -26,7 +33,7 @@ export async function sendOrderConfirmationEmail(orderId: string, email: string)
 
         const normalizedSeats = selectedSeats.map(s => ({
             id: s.id,
-            eventId: s.eventId!, // Explicitly non-null in this context
+            eventId: s.eventId!,
             row: s.row,
             col: s.col,
             rowLabel: s.rowLabel,
@@ -45,6 +52,11 @@ export async function sendOrderConfirmationEmail(orderId: string, email: string)
                 name: order.name || 'Customer',
                 total: Number(order.total),
                 seats: normalizedSeats as any,
+                eventName: order.event?.name || 'Unknown Event',
+                eventDate: order.event?.startDate,
+                eventEndDate: order.event?.endDate,
+                timezone: order.event?.timezone,
+                locationName: order.event?.location?.name,
             }),
         });
 

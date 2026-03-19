@@ -73,7 +73,9 @@ export async function PUT(
             data: {
                 name: body.name,
                 slug: body.slug,
-                date: body.date ? new Date(body.date) : undefined,
+                startDate: body.startDate ? new Date(body.startDate) : undefined,
+                endDate: body.endDate ? new Date(body.endDate) : undefined,
+                timezone: body.timezone,
                 locationId: body.locationId,
                 updatedBy: session.user.id,
             }

@@ -39,7 +39,9 @@ export async function GET(request: Request, { params }: { params: { id: string }
         const element = React.createElement(TicketPDF as any, {
             order: fullOrder,
             eventName: order.event?.name || 'Unknown Event',
-            eventDate: order.event?.date,
+            eventDate: order.event?.startDate,
+            eventEndDate: order.event?.endDate,
+            timezone: order.event?.timezone,
             locationName: (order.event as any)?.location?.name,
         });
 

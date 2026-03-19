@@ -128,9 +128,42 @@ export interface TicketPDFProps {
     eventName: string;
     locationName?: string;
     eventDate: any;
+    eventEndDate?: any;
+    timezone?: string;
 }
 
-export const TicketPDF: React.FC<TicketPDFProps> = ({ order, eventName, locationName, eventDate }) => (
+export const TicketPDF: React.FC<TicketPDFProps> = ({ order, eventName, locationName, eventDate, eventEndDate, timezone }) => {
+    const tz = timezone || 'America/Vancouver';
+    const s = eventDate ? new Date(eventDate) : null;
+    const e = eventEndDate ? new Date(eventEndDate) : null;
+    
+    let dateDisplay = 'TBA';
+    if (s) {
+        try {
+            const dateOptions: any = { month: 'short', day: 'numeric', year: 'numeric', timeZone: tz };
+            const timeOptions: any = { hour: '2-digit', minute: '2-digit', timeZone: tz };
+            
+            const dateStr = new Intl.DateTimeFormat('en-US', dateOptions).format(s);
+            const startTimeStr = new Intl.DateTimeFormat('en-US', timeOptions).format(s);
+            
+            if (e && s.toDateString() === e.toDateString()) {
+                const endTimeStr = new Intl.DateTimeFormat('en-US', timeOptions).format(e);
+                dateDisplay = `${dateStr}, ${startTimeStr} - ${endTimeStr}`;
+            } else if (e) {
+                const endDateStr = new Intl.DateTimeFormat('en-US', dateOptions).format(e);
+                const endTimeStr = new Intl.DateTimeFormat('en-US', timeOptions).format(e);
+                dateDisplay = `${dateStr} ${startTimeStr} - ${endDateStr} ${endTimeStr}`;
+            } else {
+                dateDisplay = `${dateStr}, ${startTimeStr}`;
+            }
+            // Add timezone short name
+            dateDisplay += ` (${tz.split('/').pop()?.replace('_', ' ')})`;
+        } catch (err) {
+            dateDisplay = s.toLocaleString();
+        }
+    }
+
+    return (
     <Document>
         <Page size="A4" style={styles.page}>
             <View style={styles.headerRow}>
@@ -153,7 +186,7 @@ export const TicketPDF: React.FC<TicketPDFProps> = ({ order, eventName, location
                             <View style={styles.infoRow}>
                                 <View style={styles.infoCol}>
                                     <Text style={styles.label}>Date & Time</Text>
-                                    <Text style={styles.value}>{eventDate ? new Date(eventDate).toLocaleString() : 'TBA'}</Text>
+                                    <Text style={styles.value}>{dateDisplay}</Text>
                                 </View>
                                 <View style={styles.infoCol}>
                                     <Text style={styles.label}>Location</Text>
@@ -184,4 +217,5 @@ export const TicketPDF: React.FC<TicketPDFProps> = ({ order, eventName, location
             })}
         </Page>
     </Document>
-);
+        );
+};

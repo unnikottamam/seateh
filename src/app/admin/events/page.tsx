@@ -12,7 +12,9 @@ interface Event {
     id: string
     name: string
     slug: string
-    date: string
+    startDate: string
+    endDate: string
+    timezone: string
     locationId: string
     organizationId: string
     organizationSlug: string
@@ -105,8 +107,21 @@ export default function AdminEventsPage() {
         },
         {
             header: "Date",
-            key: "date",
-            render: (row) => new Date(row.date).toLocaleDateString() + ' ' + new Date(row.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            key: "startDate",
+            render: (row) => {
+                try {
+                    return new Intl.DateTimeFormat('en-CA', {
+                        year: 'numeric',
+                        month: 'short',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        timeZone: row.timezone || 'America/Vancouver'
+                    }).format(new Date(row.startDate));
+                } catch (e) {
+                    return new Date(row.startDate).toLocaleDateString();
+                }
+            }
         },
         {
             header: "Actions",

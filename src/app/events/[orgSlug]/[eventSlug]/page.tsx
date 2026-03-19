@@ -2,7 +2,7 @@ import prisma from '@/lib/prisma';
 import { notFound } from 'next/navigation';
 import SeatingMap from '@/components/SeatingMap';
 import TicketTypesPricing from '@/components/TicketTypesPricing';
-import { Calendar, MapPin, Ticket, ShieldCheck, ArrowLeft } from 'lucide-react';
+import { Calendar, MapPin, Ticket, ShieldCheck, ArrowLeft, Clock } from 'lucide-react';
 import Link from 'next/link';
 import { type Metadata } from 'next';
 
@@ -11,6 +11,24 @@ export const dynamic = 'force-dynamic';
 interface PageParams {
     orgSlug: string
     eventSlug: string
+}
+
+function formatDate(date: Date, timezone: string) {
+    return new Intl.DateTimeFormat('en-US', {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric',
+        timeZone: timezone
+    }).format(date);
+}
+
+function formatTime(date: Date, timezone: string) {
+    return new Intl.DateTimeFormat('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: timezone
+    }).format(date);
 }
 
 export async function generateMetadata({ params }: { params: PageParams }): Promise<Metadata> {
@@ -24,9 +42,16 @@ export async function generateMetadata({ params }: { params: PageParams }): Prom
         return { title: 'Event Not Found | SeatEh' };
     }
 
+    const eventDateStr = new Intl.DateTimeFormat('en-US', {
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric',
+        timeZone: event.timezone
+    }).format(new Date(event.startDate));
+
     return {
         title: `${event.name} Tickets — ${event.organization.name} | SeatEh`,
-        description: `Book your seats for ${event.name} on ${new Date(event.date).toLocaleDateString()}. Secure checkout and instant PDF tickets.`,
+        description: `Book your seats for ${event.name} on ${eventDateStr}. Secure checkout and instant PDF tickets.`,
         openGraph: {
             title: event.name,
             description: `Join us for ${event.name}. Secure your tickets raw!`,
@@ -54,8 +79,12 @@ export default async function EventPage({ params }: { params: PageParams }) {
 
     if (!event) notFound();
 
-    const eventDate = new Date(event.date);
+    const startDate = new Date(event.startDate);
+    const endDate = new Date(event.endDate);
+    const timezone = event.timezone;
     const sections = (event.location?.sections as any[]) || [];
+
+    const isSameDay = startDate.toDateString() === endDate.toDateString();
 
     return (
         <div className="min-h-screen bg-[#060606] text-white">
@@ -80,8 +109,15 @@ export default async function EventPage({ params }: { params: PageParams }) {
                                         <Calendar size={20} className="text-emerald-500" />
                                     </div>
                                     <div className="flex flex-col">
-                                        <span className="font-bold text-white leading-tight">{eventDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</span>
-                                        <span className="text-xs text-gray-500">{eventDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</span>
+                                        <span className="font-bold text-white leading-tight">
+                                            {formatDate(startDate, timezone)}
+                                            {!isSameDay && ` — ${formatDate(endDate, timezone)}`}
+                                        </span>
+                                        <span className="text-xs text-gray-500 flex items-center gap-1.5 mt-0.5">
+                                            <Clock size={12} className="inline" />
+                                            {formatTime(startDate, timezone)} – {formatTime(endDate, timezone)}
+                                            <span className="px-1.5 py-0.5 rounded bg-white/5 text-[10px] uppercase tracking-wider font-bold">{timezone.split('/').pop()?.replace('_', ' ')}</span>
+                                        </span>
                                     </div>
                                 </div>
                                 {event.location && (

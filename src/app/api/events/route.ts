@@ -26,7 +26,7 @@ export async function GET() {
                 }
             },
             orderBy: {
-                date: 'asc',
+                startDate: 'asc',
             }
         });
 
@@ -47,7 +47,9 @@ export async function GET() {
 interface CreateEventRequest {
     name: string
     slug: string
-    date: string
+    startDate: string
+    endDate: string
+    timezone: string
     locationId: string
     organizationId?: string
 }
@@ -60,9 +62,9 @@ export async function POST(request: Request) {
         }
 
         const body: CreateEventRequest = await request.json();
-        const { name, slug, date, locationId, organizationId } = body;
+        const { name, slug, startDate, endDate, timezone, locationId, organizationId } = body;
 
-        if (!name || !slug || !date || !locationId) {
+        if (!name || !slug || !startDate || !endDate || !timezone || !locationId) {
             return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
         }
 
@@ -98,7 +100,9 @@ export async function POST(request: Request) {
                 data: {
                     name,
                     slug,
-                    date: new Date(date),
+                    startDate: new Date(startDate),
+                    endDate: new Date(endDate),
+                    timezone,
                     locationId,
                     organizationId: resolvedOrgId,
                     createdBy: session.user.id,

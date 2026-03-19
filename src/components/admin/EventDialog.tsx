@@ -20,12 +20,31 @@ import DateTimePicker from "@/components/ui/date-time-picker";
 import { StatusDialog, type StatusDialogType } from "@/components/ui/StatusDialog";
 import { useSession } from "next-auth/react";
 
+const CANADIAN_TIMEZONES = [
+    { label: "Pacific Time (Vancouver)", value: "America/Vancouver" },
+    { label: "Mountain Time (Edmonton)", value: "America/Edmonton" },
+    { label: "Central Time (Winnipeg)", value: "America/Winnipeg" },
+    { label: "Central Time (Regina - no DST)", value: "America/Regina" },
+    { label: "Eastern Time (Toronto)", value: "America/Toronto" },
+    { label: "Atlantic Time (Halifax)", value: "America/Halifax" },
+    { label: "Newfoundland Time (St. John's)", value: "America/St_Johns" },
+];
+
 const eventSchema = z.object({
     name: z.string().min(2, "Name must be at least 2 characters"),
     slug: z.string().min(2, "Slug must be at least 2 characters").regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug can only contain lowercase letters, numbers, and hyphens"),
-    date: z.string().min(1, "Date is required"),
+    startDate: z.string().min(1, "Start date is required"),
+    endDate: z.string().min(1, "End date is required"),
+    timezone: z.string().min(1, "Timezone is required"),
     locationId: z.string().min(1, "Location is required"),
     organizationId: z.string().min(1, "Organization is required"),
+}).refine((data) => {
+    const start = new Date(data.startDate);
+    const end = new Date(data.endDate);
+    return end > start;
+}, {
+    message: "End date must be after start date",
+    path: ["endDate"],
 });
 
 type EventFormValues = z.infer<typeof eventSchema>;
@@ -34,7 +53,9 @@ interface Event {
     id: string
     name: string
     slug: string
-    date: string
+    startDate: string
+    endDate: string
+    timezone: string
     locationId: string
     organizationId: string
 }
@@ -81,9 +102,14 @@ export default function EventDialog({
 
     const { register, handleSubmit, reset, setValue, watch, formState: { errors, isSubmitting } } = useForm<EventFormValues>({
         resolver: zodResolver(eventSchema),
+        defaultValues: {
+            timezone: "America/Vancouver"
+        }
     });
 
-    const dateValue = watch("date");
+    const startDateValue = watch("startDate");
+    const endDateValue = watch("endDate");
+    const timezoneValue = watch("timezone");
     const locationIdValue = watch("locationId");
     const organizationIdValue = watch("organizationId");
     const nameValue = watch("name");
@@ -110,7 +136,9 @@ export default function EventDialog({
                 reset({
                     name: event.name,
                     slug: event.slug || "",
-                    date: event.date,
+                    startDate: event.startDate,
+                    endDate: event.endDate || event.startDate,
+                    timezone: event.timezone || "America/Vancouver",
                     locationId: event.locationId,
                     organizationId: event.organizationId || defaultOrgId,
                 });
@@ -118,7 +146,9 @@ export default function EventDialog({
                 reset({ 
                     name: "", 
                     slug: "", 
-                    date: "", 
+                    startDate: "", 
+                    endDate: "",
+                    timezone: "America/Vancouver",
                     locationId: locations[0]?.id || "", 
                     organizationId: defaultOrgId 
                 });
@@ -197,12 +227,33 @@ export default function EventDialog({
                                 {errors.slug && <p className="text-red-500 text-xs mt-1 ml-1">{errors.slug.message}</p>}
                             </div>
 
-                            <DateTimePicker
-                                label="Date & Time"
-                                value={dateValue}
-                                onChange={(val) => setValue("date", val)}
-                                error={errors.date?.message}
-                            />
+                            <div className="grid grid-cols-2 gap-4">
+                                <DateTimePicker
+                                    label="Start Date & Time"
+                                    value={startDateValue}
+                                    onChange={(val) => setValue("startDate", val, { shouldValidate: true })}
+                                    error={errors.startDate?.message}
+                                />
+
+                                <DateTimePicker
+                                    label="End Date & Time"
+                                    value={endDateValue}
+                                    onChange={(val) => setValue("endDate", val, { shouldValidate: true })}
+                                    error={errors.endDate?.message}
+                                />
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label htmlFor="timezone" className="text-sm font-medium text-gray-300 ml-1">Timezone</Label>
+                                <Select
+                                    value={timezoneValue}
+                                    onValueChange={(val) => setValue("timezone", val)}
+                                    placeholder="Select timezone"
+                                    options={CANADIAN_TIMEZONES}
+                                    className="h-11"
+                                />
+                                {errors.timezone && <p className="text-red-500 text-xs mt-1 ml-1">{errors.timezone.message}</p>}
+                            </div>
 
                             <div className="space-y-2">
                                 <Label htmlFor="locationId" className="text-sm font-medium text-gray-300 ml-1">Location / Venue</Label>

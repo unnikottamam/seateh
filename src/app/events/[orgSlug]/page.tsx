@@ -37,16 +37,35 @@ async function getOrgData(orgSlug: string) {
     const events = await prisma.event.findMany({
         where: { organizationId: org.id },
         include: { location: true },
-        orderBy: { date: 'asc' },
+        orderBy: { startDate: 'asc' },
     });
     return { org, events };
 }
 
-function formatDate(date: Date | string) {
-    return new Date(date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+function formatDate(date: Date | string, timezone: string = 'America/Vancouver') {
+    try {
+        return new Intl.DateTimeFormat('en-US', { 
+            weekday: 'long', 
+            year: 'numeric', 
+            month: 'long', 
+            day: 'numeric',
+            timeZone: timezone 
+        }).format(new Date(date));
+    } catch (e) {
+        return new Date(date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    }
 }
-function formatTime(date: Date | string) {
-    return new Date(date).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+
+function formatTime(date: Date | string, timezone: string = 'America/Vancouver') {
+    try {
+        return new Intl.DateTimeFormat('en-US', { 
+            hour: '2-digit', 
+            minute: '2-digit',
+            timeZone: timezone 
+        }).format(new Date(date));
+    } catch (e) {
+        return new Date(date).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    }
 }
 function getDaysUntil(date: Date | string) {
     const days = Math.ceil((new Date(date).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
@@ -61,8 +80,8 @@ export default async function OrgEventsPage({ params }: { params: PageParams }) 
     const { org, events } = await getOrgData(orgSlug);
     if (!org) notFound();
 
-    const upcomingEvents = events.filter(e => new Date(e.date) >= new Date());
-    const pastEvents = events.filter(e => new Date(e.date) < new Date());
+    const upcomingEvents = events.filter(e => new Date(e.startDate) >= new Date());
+    const pastEvents = events.filter(e => new Date(e.startDate) < new Date());
     const baseUrl = `/events/${orgSlug}`;
 
     return (
@@ -106,16 +125,16 @@ export default async function OrgEventsPage({ params }: { params: PageParams }) 
                         </div>
                         <div className="flex flex-col gap-4">
                             {upcomingEvents.map((event) => {
-                                const daysUntil = getDaysUntil(event.date);
+                                const daysUntil = getDaysUntil(event.startDate);
                                 return (
                                     <Link key={event.id} href={`${baseUrl}/${event.slug}`} className="group block" aria-label={`View tickets for ${event.name}`}>
                                         <article className="relative flex flex-col sm:flex-row items-stretch bg-neutral-900/40 border border-neutral-800 rounded-2xl overflow-hidden transition-all duration-300 hover:border-emerald-500/40 hover:bg-neutral-900/70 hover:shadow-[0_0_40px_-10px_rgba(16,185,129,0.2)]">
                                             <div className="w-full sm:w-1.5 h-1.5 sm:h-auto bg-gradient-to-b from-emerald-400 to-teal-600 shrink-0" />
                                             <div className="flex sm:flex-col items-center justify-center gap-2 sm:gap-0 px-6 py-4 sm:py-6 sm:w-32 shrink-0 border-b sm:border-b-0 sm:border-r border-neutral-800/60">
-                                                <span className="text-3xl sm:text-4xl font-black text-white tabular-nums leading-none">{new Date(event.date).getDate()}</span>
+                                                <span className="text-3xl sm:text-4xl font-black text-white tabular-nums leading-none">{new Date(event.startDate).getDate()}</span>
                                                 <div className="sm:text-center">
-                                                    <div className="text-[10px] font-black uppercase tracking-widest text-emerald-500">{new Date(event.date).toLocaleString('en-US', { month: 'short' })}</div>
-                                                    <div className="text-[10px] font-bold text-gray-500">{new Date(event.date).getFullYear()}</div>
+                                                    <div className="text-[10px] font-black uppercase tracking-widest text-emerald-500">{new Date(event.startDate).toLocaleString('en-US', { month: 'short' })}</div>
+                                                    <div className="text-[10px] font-bold text-gray-500">{new Date(event.startDate).getFullYear()}</div>
                                                 </div>
                                             </div>
                                             <div className="flex-1 flex flex-col sm:flex-row items-start sm:items-center gap-4 p-6">
@@ -124,7 +143,7 @@ export default async function OrgEventsPage({ params }: { params: PageParams }) 
                                                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2">
                                                         <span className="flex items-center gap-1.5 text-xs text-gray-400">
                                                             <Calendar size={12} className="text-gray-500 shrink-0" />
-                                                            {formatDate(event.date)} · {formatTime(event.date)}
+                                                            {formatDate(event.startDate, event.timezone)} · {formatTime(event.startDate, event.timezone)}
                                                         </span>
                                                         {event.location?.name && (
                                                             <span className="flex items-center gap-1.5 text-xs text-gray-400">
@@ -173,7 +192,7 @@ export default async function OrgEventsPage({ params }: { params: PageParams }) 
                                     <div className="flex-1 min-w-0">
                                         <h3 className="text-base font-bold text-gray-500 truncate line-through decoration-neutral-700">{event.name}</h3>
                                         <span className="text-xs text-gray-600 flex items-center gap-1.5 mt-1">
-                                            <Calendar size={11} /> {formatDate(event.date)}
+                                            <Calendar size={11} /> {formatDate(event.startDate, event.timezone)}
                                             {event.location?.name && <><MapPin size={11} className="ml-2" />{event.location.name}</>}
                                         </span>
                                     </div>

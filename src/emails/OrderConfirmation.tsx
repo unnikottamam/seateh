@@ -15,9 +15,42 @@ export interface OrderConfirmationProps {
         type: string;
         price: number;
     }[];
+    eventName: string;
+    eventDate: any;
+    eventEndDate?: any;
+    timezone?: string;
+    locationName?: string;
 }
 
-const OrderConfirmationEmail: React.FC<OrderConfirmationProps> = ({ orderId, name, total, seats }) => (
+const OrderConfirmationEmail: React.FC<OrderConfirmationProps> = ({ orderId, name, total, seats, eventName, eventDate, eventEndDate, timezone, locationName }) => {
+    const tz = timezone || 'America/Vancouver';
+    const s = eventDate ? new Date(eventDate) : null;
+    const e = eventEndDate ? new Date(eventEndDate) : null;
+    
+    let dateDisplay = 'TBA';
+    if (s) {
+        try {
+            const dateOptions: any = { month: 'short', day: 'numeric', year: 'numeric', timeZone: tz };
+            const timeOptions: any = { hour: '2-digit', minute: '2-digit', timeZone: tz };
+            const dateStr = new Intl.DateTimeFormat('en-US', dateOptions).format(s);
+            const startTimeStr = new Intl.DateTimeFormat('en-US', timeOptions).format(s);
+            if (e && s.toDateString() === e.toDateString()) {
+                const endTimeStr = new Intl.DateTimeFormat('en-US', timeOptions).format(e);
+                dateDisplay = `${dateStr}, ${startTimeStr} - ${endTimeStr}`;
+            } else if (e) {
+                const endDateStr = new Intl.DateTimeFormat('en-US', dateOptions).format(e);
+                const endTimeStr = new Intl.DateTimeFormat('en-US', timeOptions).format(e);
+                dateDisplay = `${dateStr} ${startTimeStr} - ${endDateStr} ${endTimeStr}`;
+            } else {
+                dateDisplay = `${dateStr}, ${startTimeStr}`;
+            }
+            dateDisplay += ` (${tz.split('/').pop()?.replace('_', ' ')})`;
+        } catch (err) {
+            dateDisplay = s.toLocaleString();
+        }
+    }
+
+    return (
     <div style={{
         fontFamily: 'system-ui, -apple-system, sans-serif',
         backgroundColor: '#0a0a0a',
@@ -41,6 +74,11 @@ const OrderConfirmationEmail: React.FC<OrderConfirmationProps> = ({ orderId, nam
                 <h1 style={{ fontSize: '32px', fontWeight: '900', margin: 0, color: '#000000', letterSpacing: '-0.04em' }}>
                     Enjoy the Show!
                 </h1>
+                <div style={{ marginTop: '20px', color: '#000000' }}>
+                    <div style={{ fontSize: '20px', fontWeight: '800' }}>{eventName}</div>
+                    <div style={{ fontSize: '14px', fontWeight: '600', opacity: 0.8 }}>{dateDisplay}</div>
+                    {locationName && <div style={{ fontSize: '14px', fontWeight: '600', opacity: 0.8 }}>{locationName}</div>}
+                </div>
             </div>
 
             {/* Content Section */}
@@ -148,6 +186,7 @@ const OrderConfirmationEmail: React.FC<OrderConfirmationProps> = ({ orderId, nam
             © 2026 Ticket Seating System. All rights reserved.
         </div>
     </div>
-);
+    );
+};
 
 export default OrderConfirmationEmail;
