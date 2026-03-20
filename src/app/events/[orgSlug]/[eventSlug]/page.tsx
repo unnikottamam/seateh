@@ -8,6 +8,7 @@ import { type Metadata } from 'next';
 import Image from 'next/image';
 import VideoPlayerModal from '@/components/VideoPlayerModal';
 import { Button } from '@/components/ui/button';
+import Footer from '@/components/Footer';
 
 export const dynamic = 'force-dynamic';
 
@@ -217,6 +218,9 @@ export default async function EventPage({ params }: { params: PageParams }) {
                     </div>
                 </div>
             </main>
+
+            {/* Brand Footer */}
+            <Footer />
         </div>
     );
 }

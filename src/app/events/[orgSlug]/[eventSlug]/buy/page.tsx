@@ -2,6 +2,7 @@ import prisma from '@/lib/prisma';
 import { notFound } from 'next/navigation';
 import SeatingMap from '@/components/SeatingMap';
 import TicketTypesPricing from '@/components/TicketTypesPricing';
+import Footer from '@/components/Footer';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -58,6 +59,9 @@ export default async function BuyPage({ params }: { params: PageParams }) {
                     </div>
                 </div>
             </main>
+
+            {/* Brand Footer */}
+            <Footer />
         </div>
     );
 }

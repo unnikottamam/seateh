@@ -1,8 +1,11 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import prisma from '@/lib/prisma';
-import { Calendar, MapPin, ArrowRight, Ticket, Globe } from 'lucide-react';
+import { Calendar, MapPin, ArrowRight, Ticket, Users, Music, Star, Clock, Globe } from 'lucide-react';
+
 import { type Metadata } from 'next';
+import Image from 'next/image';
+import Footer from '@/components/Footer';
 
 export const dynamic = 'force-dynamic';
 
@@ -204,11 +207,8 @@ export default async function OrgEventsPage({ params }: { params: PageParams }) 
                 )}
             </main>
 
-            <footer className="border-t border-neutral-900 py-10 text-center">
-                <p className="text-[11px] text-gray-700 uppercase tracking-widest">
-                    {org.name} · Powered by <span className="text-gray-500">SeatEh</span>
-                </p>
-            </footer>
+            <Footer />
+
         </div>
     );
 }

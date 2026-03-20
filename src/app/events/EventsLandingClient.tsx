@@ -3,7 +3,9 @@
 import Link from 'next/link';
 import { Ticket, MapPin, Users, Zap, Shield, BarChart3, ArrowRight, Check, Star, type LucideIcon } from 'lucide-react';
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion';
+import Footer from '@/components/Footer';
 import { useEffect } from 'react';
+
 
 interface Feature {
     icon: LucideIcon
@@ -251,16 +253,8 @@ export default function EventsLandingClient() {
                 </div>
             </section>
 
-            {/* Footer */}
-            <footer className="border-t border-white/5 py-12 px-6">
-                <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <Link href="/" className="text-xl font-black tracking-tight hover:opacity-80 transition-opacity">
-                        Seat<span className="text-emerald-400">Eh</span>
-                    </Link>
-                    <p className="text-xs text-gray-600 uppercase tracking-widest">© {new Date().getFullYear()} SeatEh · Smarter Ticketing for Live Events</p>
-                    <Link href="/admin" className="text-xs text-gray-600 hover:text-gray-400 transition-colors">Admin Dashboard</Link>
-                </div>
-            </footer>
+            <Footer />
         </div>
     );
 }
+
