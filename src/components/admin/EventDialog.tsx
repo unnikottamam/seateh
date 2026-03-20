@@ -17,7 +17,9 @@ import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Select } from "@/components/ui/select";
 import DateTimePicker from "@/components/ui/date-time-picker";
+import RichTextEditor from "@/components/ui/RichTextEditor";
 import { StatusDialog, type StatusDialogType } from "@/components/ui/StatusDialog";
+
 import { useSession } from "next-auth/react";
 import CloudinaryUpload from "./CloudinaryUpload";
 
@@ -38,9 +40,12 @@ const eventSchema = z.object({
     endDate: z.string().min(1, "End date is required"),
     timezone: z.string().min(1, "Timezone is required"),
     image: z.string().optional().nullable(),
+    description: z.string().optional().nullable(),
+    refundable: z.boolean().optional(),
     youtubeVideoUrl: z.string().optional().nullable(),
     locationId: z.string().min(1, "Location is required"),
     organizationId: z.string().min(1, "Organization is required"),
+
 }).refine((data) => {
     const start = new Date(data.startDate);
     const end = new Date(data.endDate);
@@ -60,10 +65,13 @@ interface Event {
     endDate: string
     timezone: string
     image?: string | null
+    description?: string | null
+    refundable?: boolean
     youtubeVideoUrl?: string | null
     locationId: string
     organizationId: string
 }
+
 
 interface Location {
     id: string
@@ -118,7 +126,10 @@ export default function EventDialog({
     const locationIdValue = watch("locationId");
     const organizationIdValue = watch("organizationId");
     const imageValue = watch("image");
+    const descriptionValue = watch("description");
+    const refundableValue = watch("refundable");
     const nameValue = watch("name");
+
 
     // Auto-generate slug when name changes, if not explicitly editing slug
     useEffect(() => {
@@ -132,8 +143,13 @@ export default function EventDialog({
         }
     }, [nameValue, isEdit, setValue]);
 
+    // Tracking last reset to avoid unnecessary form clears on re-render
+    const [lastResetKey, setLastResetKey] = useState<string | null>(null);
+
     useEffect(() => {
-        if (open) {
+        const currentKey = open ? `${open}-${event?.id || 'new'}` : null;
+        
+        if (open && currentKey !== lastResetKey) {
             const defaultOrgId = isOrgUser
                 ? (session?.user?.id as string)
                 : (event?.organizationId || organizations[0]?.id || "");
@@ -146,6 +162,8 @@ export default function EventDialog({
                     endDate: event.endDate || event.startDate,
                     timezone: event.timezone || "America/Vancouver",
                     image: event.image || null,
+                    description: event.description || "",
+                    refundable: !!event.refundable,
                     youtubeVideoUrl: event.youtubeVideoUrl || null,
                     locationId: event.locationId,
                     organizationId: event.organizationId || defaultOrgId,
@@ -158,30 +176,39 @@ export default function EventDialog({
                     endDate: "",
                     timezone: "America/Vancouver",
                     image: null,
+                    description: "",
+                    refundable: false,
                     youtubeVideoUrl: null,
                     locationId: locations[0]?.id || "", 
                     organizationId: defaultOrgId 
                 });
             }
+            setLastResetKey(currentKey);
+        } else if (!open && lastResetKey !== null) {
+            // Clear the key when closing so next open always triggers a reset
+            setLastResetKey(null);
         }
-    }, [open, event, reset, locations, organizations, isOrgUser, session]);
+    }, [open, event, reset, locations, organizations, isOrgUser, session, lastResetKey]);
+
+
 
     const onSubmit = async (data: EventFormValues) => {
         try {
             const url = isEdit ? `/api/events/${event?.id}` : '/api/events';
             const method = isEdit ? 'PUT' : 'POST';
 
-            const res = await fetch(url, {
+            const response = await fetch(url, {
                 method,
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(data),
             });
 
-            if (res.ok) {
+            if (response.ok) {
                 onSuccess();
                 onOpenChange(false);
             } else {
-                const err = await res.json();
+
+                const err = await response.json();
                 setStatusConfig({
                     open: true,
                     type: "error",
@@ -203,7 +230,9 @@ export default function EventDialog({
     return (
         <>
             <Dialog open={open} onOpenChange={onOpenChange}>
-                <DialogContent onOpenChange={onOpenChange} className="sm:max-w-[480px] p-0 overflow-hidden border-neutral-800 bg-neutral-950">
+                <DialogContent onOpenChange={onOpenChange} className="sm:max-w-4xl p-0 overflow-hidden border-neutral-800 bg-neutral-950">
+
+
                     <DialogHeader className="p-6 pb-0 pr-12">
                         <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
                             {isEdit ? 'Edit Event Details' : 'Create New Event'}
@@ -256,6 +285,40 @@ export default function EventDialog({
                                 />
                                 {errors.youtubeVideoUrl && <p className="text-red-500 text-xs mt-1 ml-1">{errors.youtubeVideoUrl.message}</p>}
                             </div>
+
+                            <div className="space-y-2">
+                                <Label className="text-sm font-medium text-gray-300 ml-1">Event Description</Label>
+                                <RichTextEditor
+                                    id={event?.id || 'new'}
+                                    value={descriptionValue || ""}
+                                    onChange={(val) => setValue("description", val, { shouldValidate: true })}
+                                    placeholder="Tell people more about your event..."
+                                />
+
+                                {errors.description && <p className="text-red-500 text-xs mt-1 ml-1">{errors.description.message}</p>}
+                            </div>
+
+                            <div className="flex items-center gap-3 p-4 bg-neutral-900/50 border border-neutral-800 rounded-2xl group hover:border-emerald-500/30 transition-colors cursor-pointer" onClick={() => setValue("refundable", !refundableValue, { shouldValidate: true })}>
+                                <div className="relative flex items-center">
+                                    <input
+                                        type="checkbox"
+                                        id="refundable-dialog"
+                                        checked={!!refundableValue}
+                                        onChange={(e) => setValue("refundable", e.target.checked, { shouldValidate: true })}
+                                        className="w-5 h-5 rounded border-neutral-700 bg-neutral-800 text-emerald-500 focus:ring-emerald-500/20 transition-all cursor-pointer accent-emerald-500"
+                                        onClick={(e) => e.stopPropagation()}
+                                    />
+                                </div>
+                                <div className="flex flex-col">
+                                    <Label htmlFor="refundable-dialog" className="text-sm font-bold text-gray-200 cursor-pointer select-none">
+                                        Refundable Tickets
+                                    </Label>
+                                    <p className="text-[10px] text-gray-500 uppercase tracking-widest font-black leading-none mt-1">
+                                        Allow refunds up to 24h before
+                                    </p>
+                                </div>
+                            </div>
+
 
                             <div className="grid grid-cols-2 gap-4">
                                 <DateTimePicker

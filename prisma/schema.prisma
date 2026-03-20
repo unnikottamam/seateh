@@ -36,7 +36,10 @@ model Event {
   timezone       String    @default("America/Vancouver")
   image          String?
   youtubeVideoUrl String?  @map("youtube_video_url")
+  description     String?
+  refundable      Boolean   @default(false)
   locationId     String?   @map("location_id")
+
   organizationId String?   @map("organization_id") @db.Uuid
   status         String    @default("PENDING")
   createdAt  DateTime  @default(now()) @map("created_at")

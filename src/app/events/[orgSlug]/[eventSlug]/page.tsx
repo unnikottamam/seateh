@@ -6,6 +6,8 @@ import { Calendar, MapPin, Ticket, ShieldCheck, ArrowLeft, Clock } from 'lucide-
 import Link from 'next/link';
 import { type Metadata } from 'next';
 import Image from 'next/image';
+import { cn } from '@/lib/utils';
+
 import VideoPlayerModal from '@/components/VideoPlayerModal';
 import { Button } from '@/components/ui/button';
 import Footer from '@/components/Footer';
@@ -151,7 +153,7 @@ export default async function EventPage({ params }: { params: PageParams }) {
                                 <h1 className="text-4xl sm:text-6xl font-black tracking-tighter leading-none">{event.name}</h1>
 
                                 <div className="flex flex-wrap items-center gap-4 pt-4">
-                                    <Button 
+                                    <Button
                                         asChild
                                         className="p-0 h-auto overflow-hidden rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white transition-all duration-300 shadow-xl shadow-emerald-600/20 border-none group"
                                     >
@@ -209,6 +211,24 @@ export default async function EventPage({ params }: { params: PageParams }) {
                                         </div>
                                     </div>
                                 )}
+
+                                <div className="flex items-start gap-4 text-gray-400 group">
+
+                                    <div className="h-12 w-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20 group-hover:bg-emerald-500/20 transition-colors duration-300 shadow-lg shadow-emerald-500/5">
+                                        <ShieldCheck size={24} className={cn(typedEvent.refundable ? "text-emerald-500" : "text-gray-600")} />
+                                    </div>
+                                    <div className="flex flex-col gap-1">
+                                        <span className="text-[10px] font-black uppercase tracking-widest text-emerald-500/50">Policy</span>
+                                        <span className={cn("font-bold text-lg leading-tight", typedEvent.refundable ? "text-white" : "text-gray-500")}>
+                                            {typedEvent.refundable ? "Refundable" : "Non-refundable"}
+                                        </span>
+                                        <span className="text-xs text-gray-500 mt-0.5">
+                                            {typedEvent.refundable
+                                                ? "Refunds available up to 24h before."
+                                                : "All sales are final for this event."}
+                                        </span>
+                                    </div>
+                                </div>
                             </div>
                         </section>
 
@@ -216,7 +236,30 @@ export default async function EventPage({ params }: { params: PageParams }) {
                             <TicketTypesPricing sections={sections} showLegend={false} />
                         </div>
                     </div>
+
+                    {/* Event Description */}
+                    {typedEvent.description && (
+                        <section>
+                            <div className="flex items-center gap-4 mb-8">
+                                <h2 className="text-xs font-black uppercase tracking-[0.3em] text-emerald-500">About this event</h2>
+                                <div className="flex-1 h-px bg-white/5" />
+                            </div>
+                            <div
+                                className="prose prose-invert prose-emerald max-w-none text-gray-400 leading-relaxed
+                                    prose-h2:text-3xl prose-h2:font-black prose-h2:tracking-tighter prose-h2:text-white prose-h2:mb-6
+                                    prose-h3:text-2xl prose-h3:font-extrabold prose-h3:tracking-tight prose-h3:text-white prose-h3:mb-4
+                                    prose-h4:text-xl prose-h4:font-bold prose-h4:tracking-tight prose-h4:text-white prose-h4:mb-3
+                                    prose-h5:text-lg prose-h5:font-semibold prose-h5:text-white prose-h5:mb-2
+                                    prose-p:mb-6 prose-p:text-lg
+
+                                    prose-ul:list-disc prose-ul:pl-6 prose-ul:mb-6
+                                    prose-strong:text-white prose-strong:font-bold"
+                                dangerouslySetInnerHTML={{ __html: typedEvent.description }}
+                            />
+                        </section>
+                    )}
                 </div>
+
             </main>
 
             {/* Brand Footer */}

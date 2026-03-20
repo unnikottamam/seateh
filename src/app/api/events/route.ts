@@ -51,8 +51,11 @@ interface CreateEventRequest {
     endDate: string
     timezone: string
     image?: string
+    description?: string
+    refundable?: boolean
     locationId: string
     organizationId?: string
+
 }
 
 export async function POST(request: Request) {
@@ -63,7 +66,8 @@ export async function POST(request: Request) {
         }
 
         const body: CreateEventRequest = await request.json();
-        const { name, slug, startDate, endDate, timezone, image, locationId, organizationId } = body;
+        const { name, slug, startDate, endDate, timezone, image, description, refundable, locationId, organizationId } = body;
+
 
         if (!name || !slug || !startDate || !endDate || !timezone || !locationId) {
             return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
@@ -105,8 +109,11 @@ export async function POST(request: Request) {
                     endDate: new Date(endDate),
                     timezone,
                     image,
+                    description,
+                    refundable: !!refundable,
                     locationId,
                     organizationId: resolvedOrgId,
+
                     createdBy: session.user.id,
                     updatedBy: session.user.id,
                 }

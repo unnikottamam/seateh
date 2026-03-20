@@ -78,8 +78,11 @@ export async function PUT(
                 timezone: body.timezone,
                 locationId: body.locationId,
                 image: body.image,
+                description: body.description,
+                refundable: body.refundable !== undefined ? !!body.refundable : undefined,
                 youtubeVideoUrl: body.youtubeVideoUrl,
                 updatedBy: session.user.id,
+
             }
         });
 
