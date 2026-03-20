@@ -133,9 +133,9 @@ export default async function EventPage({ params }: { params: PageParams }) {
                                 <div className="flex flex-wrap items-center gap-4 pt-4">
                                     <Button 
                                         asChild
-                                        className="h-12 px-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white transition-all duration-300 shadow-xl shadow-emerald-600/20 border-none group"
+                                        className="p-0 h-auto overflow-hidden rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white transition-all duration-300 shadow-xl shadow-emerald-600/20 border-none group"
                                     >
-                                        <Link href={`/events/${orgSlug}/${eventSlug}/buy`} className="flex items-center gap-3">
+                                        <Link href={`/events/${orgSlug}/${eventSlug}/buy`} className="flex items-center gap-3 px-4 h-12 w-full">
                                             <div className="flex items-center justify-center w-8 h-8 rounded-full bg-white text-emerald-600 group-hover:scale-110 transition-transform duration-300 shadow-lg shadow-black/10">
                                                 <Ticket size={14} fill="currentColor" />
                                             </div>
@@ -193,7 +193,7 @@ export default async function EventPage({ params }: { params: PageParams }) {
                         </section>
 
                         <div className="w-full lg:col-span-1">
-                            <TicketTypesPricing sections={sections} />
+                            <TicketTypesPricing sections={sections} showLegend={false} />
                         </div>
                     </div>
                 </div>

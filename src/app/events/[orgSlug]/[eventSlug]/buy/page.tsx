@@ -4,6 +4,7 @@ import SeatingMap from '@/components/SeatingMap';
 import TicketTypesPricing from '@/components/TicketTypesPricing';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 interface PageParams {
     orgSlug: string;
@@ -15,7 +16,7 @@ export default async function BuyPage({ params }: { params: PageParams }) {
 
     const event = await prisma.event.findFirst({
         where: { slug: eventSlug },
-        include: { 
+        include: {
             organization: true,
             location: true,
         },
@@ -29,20 +30,26 @@ export default async function BuyPage({ params }: { params: PageParams }) {
 
     return (
         <div className="min-h-screen bg-black text-white">
-            <header className="border-b border-white/5 bg-black/40 backdrop-blur-md sticky top-0 z-50">
-                <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
-                    <Link
-                        href={`/events/${orgSlug}/${eventSlug}`}
-                        className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors group"
-                    >
-                        <ArrowLeft size={16} className="group-hover:-translate-x-0.5 transition-transform" />
-                        <span className="text-xs font-bold uppercase tracking-widest">Back to {event.name}</span>
-                    </Link>
-                </div>
-            </header>
-
             <main className="max-w-7xl mx-auto px-4 py-8">
                 <div className="flex flex-col items-center gap-12">
+                    <div className="w-full max-w-2xl flex flex-col items-center gap-8">
+                        <h1 className="text-3xl sm:text-5xl font-black tracking-tighter text-center leading-none">
+                            {event.name}
+                        </h1>
+                        <Button
+                            asChild
+                            variant="outline"
+                            className="group relative p-0 h-auto overflow-hidden bg-white/5 border-white/10 hover:bg-white/10 hover:border-white/20 rounded-2xl transition-all duration-300 shadow-xl shadow-emerald-500/5"
+                        >
+                            <Link href={`/events/${orgSlug}/${eventSlug}`} className="flex items-center gap-3 px-4 h-10 w-full">
+                                <div className="flex items-center justify-center w-6 h-6 rounded-full bg-emerald-500 text-black group-hover:scale-110 transition-transform duration-300">
+                                    <ArrowLeft size={12} />
+                                </div>
+                                <span className="text-[10px] font-black uppercase tracking-widest text-white italic">More Details</span>
+                            </Link>
+                        </Button>
+                    </div>
+
                     <div className="w-full max-w-md">
                         <TicketTypesPricing sections={sections} />
                     </div>

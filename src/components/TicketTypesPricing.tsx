@@ -8,9 +8,10 @@ interface Section {
 
 interface TicketTypesPricingProps {
     sections: Section[];
+    showLegend?: boolean;
 }
 
-export default function TicketTypesPricing({ sections }: TicketTypesPricingProps) {
+export default function TicketTypesPricing({ sections, showLegend = true }: TicketTypesPricingProps) {
     return (
         <div className="w-full space-y-4">
             <h4 className="text-[10px] font-black tracking-[0.2em] text-gray-500 uppercase">TICKET TYPES & PRICING</h4>
@@ -26,14 +27,18 @@ export default function TicketTypesPricing({ sections }: TicketTypesPricingProps
                         </span>
                     </div>
                 ))}
-                <div className="flex items-center gap-2.5">
-                    <div className="w-3.5 h-3.5 rounded-md bg-white shadow-[0_0_8px_rgba(255,255,255,0.4)]"></div>
-                    <span className="text-[11px] font-black uppercase tracking-tight text-white">SELECTED</span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                    <div className="w-3.5 h-3.5 rounded-md bg-neutral-900 border border-neutral-800/50 opacity-60"></div>
-                    <span className="text-[11px] font-black uppercase tracking-tight text-neutral-500/80">OCCUPIED</span>
-                </div>
+                {showLegend && (
+                    <>
+                        <div className="flex items-center gap-2.5">
+                            <div className="w-3.5 h-3.5 rounded-md bg-white shadow-[0_0_8px_rgba(255,255,255,0.4)]"></div>
+                            <span className="text-[11px] font-black uppercase tracking-tight text-white">SELECTED</span>
+                        </div>
+                        <div className="flex items-center gap-2.5">
+                            <div className="w-3.5 h-3.5 rounded-md bg-neutral-900 border border-neutral-800/50 opacity-60"></div>
+                            <span className="text-[11px] font-black uppercase tracking-tight text-neutral-500/80">OCCUPIED</span>
+                        </div>
+                    </>
+                )}
             </div>
         </div>
     );
