@@ -7,10 +7,10 @@ import Link from 'next/link';
 import { type Metadata } from 'next';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
-
 import VideoPlayerModal from '@/components/VideoPlayerModal';
 import { Button } from '@/components/ui/button';
 import Footer from '@/components/Footer';
+import { marked } from 'marked';
 
 export const dynamic = 'force-dynamic';
 
@@ -254,7 +254,9 @@ export default async function EventPage({ params }: { params: PageParams }) {
 
                                     prose-ul:list-disc prose-ul:pl-6 prose-ul:mb-6
                                     prose-strong:text-white prose-strong:font-bold"
-                                dangerouslySetInnerHTML={{ __html: typedEvent.description }}
+                                dangerouslySetInnerHTML={{ __html: marked.parse(typedEvent.description) as string }}
+
+
                             />
                         </section>
                     )}

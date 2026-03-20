@@ -13,6 +13,29 @@ import {
     RotateCcw
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import TurndownService from 'turndown';
+import { marked } from 'marked';
+import DOMPurify from 'dompurify';
+
+const turndownService = new TurndownService({
+    headingStyle: 'atx',
+    bulletListMarker: '-',
+    strongDelimiter: '**',
+    emDelimiter: '*'
+});
+
+// Configure turndown to be strict
+turndownService.addRule('ignore-tags', {
+    filter: ['img', 'video', 'audio', 'iframe', 'script', 'style'],
+    replacement: () => ''
+});
+
+// Configure marked to be safe
+marked.setOptions({
+    gfm: true,
+    breaks: true,
+});
+
 
 interface RichTextEditorProps {
     value: string;
@@ -91,17 +114,19 @@ export default function RichTextEditor({ value, onChange, placeholder, className
     useEffect(() => {
         if (!editorRef.current) return;
         
-        // If the value is the same as what we have, do nothing
-        if (value === editorRef.current.innerHTML || value === lastValueRef.current) return;
+        // Incoming 'value' is Markdown. Convert it to HTML for the editor.
+        const htmlValue = value ? DOMPurify.sanitize(marked.parse(value) as string) : '';
+        
+        // If the HTML is already what we have, skip
+        if (htmlValue === editorRef.current.innerHTML) return;
 
-        // CRITICAL FIX: If the parent sends an empty value (""), but we already have content (from typing),
-        // we should ignore this empty value UNLESS we are in an explicitly 'clean' state.
-        // This prevents the parent's initial reset("") from wiping our active content on re-render.
-        if (value === "" && editorRef.current.innerHTML !== "" && editorRef.current.innerHTML !== '<p><br></p>') {
-            if (!hasInitializedRef.current) return; 
+        // If we are typing, don't overwrite with stale value from parent
+        // Unless it's an explicit cleanup or first initialization
+        if (htmlValue === "" && editorRef.current.innerHTML !== "" && !isEffectivelyEmpty(editorRef.current.innerHTML)) {
+            if (!hasInitializedRef.current) return;
         }
 
-        editorRef.current.innerHTML = value || '';
+        editorRef.current.innerHTML = htmlValue;
         lastValueRef.current = value;
         updateActiveFormats();
     }, [value]);
@@ -110,34 +135,94 @@ export default function RichTextEditor({ value, onChange, placeholder, className
     useEffect(() => {
         if (!editorRef.current || hasInitializedRef.current) return;
 
-        editorRef.current.innerHTML = value || '';
+        const htmlValue = value ? DOMPurify.sanitize(marked.parse(value) as string) : '';
+        editorRef.current.innerHTML = htmlValue;
         lastValueRef.current = value;
         hasInitializedRef.current = true;
         updateActiveFormats();
     }, [id, value]);
+
 
     const isEffectivelyEmpty = (html: string) => {
         const trimmed = html.trim();
         return !trimmed || trimmed === '<br>' || trimmed === '<p><br></p>' || trimmed === '<div><br></div>';
     };
 
-    const handleInput = () => {
-        if (editorRef.current) {
-            let content = editorRef.current.innerHTML;
-            
-            // If the content is effectively empty (e.g., just an empty paragraph), 
-            // clear it to an empty string so the CSS placeholder can show.
-            if (isEffectivelyEmpty(content)) {
-                content = '';
-                // Don't force innerHTML = '' here to avoid cursor issues while typing, 
-                // but send '' to the parent.
+    const sanitizeHtml = (html: string): string => {
+        if (!html) return '';
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, 'text/html');
+        
+        const cleanNode = (node: Node): string => {
+            if (node.nodeType === Node.TEXT_NODE) {
+                // Normalize multiple spaces/newlines to a single space
+                return node.textContent?.replace(/\s+/g, ' ') || '';
             }
 
-            lastValueRef.current = content;
-            onChange(content);
+            if (node.nodeType !== Node.ELEMENT_NODE) return '';
+
+            const el = node as HTMLElement;
+            const tag = el.tagName.toLowerCase();
+            const children = Array.from(el.childNodes).map(cleanNode).join('');
+
+            // Explicitly ignore restricted tags (img, iframe, a, scripts, etc.)
+            if (['img', 'iframe', 'video', 'audio', 'object', 'embed', 'script', 'style', 'a'].includes(tag)) {
+                if (tag === 'a') return children;
+                return '';
+            }
+
+            // Map tags to our supported set
+            if (tag === 'h1') return `<h2>${children}</h2>`;
+            if (tag === 'h2') return `<h3>${children}</h3>`;
+            if (tag === 'h3') return `<h4>${children}</h4>`;
+            if (['h4', 'h5', 'h6'].includes(tag)) return `<h5>${children}</h5>`;
+
+            if (['strong', 'b'].includes(tag)) {
+                if (children.startsWith('<strong>') && children.endsWith('</strong>')) return children;
+                return children ? `<strong>${children}</strong>` : '';
+            }
+            if (['em', 'i'].includes(tag)) {
+                if (children.startsWith('<em>') && children.endsWith('</em>')) return children;
+                return children ? `<em>${children}</em>` : '';
+            }
+            if (tag === 'ul' || tag === 'ol') return children ? `<ul>${children}</ul>` : '';
+            if (tag === 'li') return children ? `<li>${children}</li>` : '';
+            if (tag === 'p' || tag === 'div' || tag === 'br') {
+                // Avoid nested paragraphs
+                if (children.startsWith('<p>') && children.endsWith('</p>')) return children;
+                return children ? `<p>${children}</p>` : '';
+            }
+
+            // If it's a span or any unknown tag, unwrap it (keep text/children)
+            return children;
+        };
+
+        return Array.from(doc.body.childNodes)
+            .map(cleanNode)
+            .filter(Boolean)
+            .join('')
+            .trim();
+    };
+
+    const handleInput = () => {
+        if (editorRef.current) {
+            // First, sanitize the HTML to fix any browser-induced mess
+            const sanitizedHtml = sanitizeHtml(editorRef.current.innerHTML);
+            
+            // Convert refined HTML to Markdown for storage
+            let markdownContent = turndownService.turndown(sanitizedHtml);
+            
+            if (isEffectivelyEmpty(sanitizedHtml)) {
+                markdownContent = '';
+            }
+
+            lastValueRef.current = markdownContent;
+            onChange(markdownContent);
             updateActiveFormats();
         }
     };
+
+
 
     const handleBlur = () => {
         if (editorRef.current && isEffectivelyEmpty(editorRef.current.innerHTML)) {
@@ -153,50 +238,13 @@ export default function RichTextEditor({ value, onChange, placeholder, className
         const html = e.clipboardData.getData('text/html');
         const text = e.clipboardData.getData('text/plain');
 
-        let cleanHtml = '';
+        let cleanHtmlStr = '';
 
         if (html) {
-            const parser = new DOMParser();
-            const doc = parser.parseFromString(html, 'text/html');
-            
-            const cleanNode = (node: Node): string => {
-                if (node.nodeType === Node.TEXT_NODE) {
-                    const textContent = node.textContent?.trim();
-                    // If it's just whitespace and has a sibling, we can skip it
-                    if (!textContent && (node.nextSibling || node.previousSibling)) return '';
-                    return node.textContent || '';
-                }
-
-                if (node.nodeType !== Node.ELEMENT_NODE) return '';
-
-                const el = node as HTMLElement;
-                const tag = el.tagName.toLowerCase();
-                const children = Array.from(el.childNodes).map(cleanNode).join('').trim();
-
-                // Map tags to our supported set
-                if (tag === 'h1') return `<h2>${children}</h2>`;
-                if (tag === 'h2') return `<h3>${children}</h3>`;
-                if (tag === 'h3') return `<h4>${children}</h4>`;
-                if (['h4', 'h5', 'h6'].includes(tag)) return `<h5>${children}</h5>`;
-                if (['strong', 'b'].includes(tag)) return children ? `<strong>${children}</strong>` : '';
-                if (['em', 'i'].includes(tag)) return children ? `<em>${children}</em>` : '';
-                if (tag === 'ul' || tag === 'ol') return children ? `<ul>${children}</ul>` : '';
-                if (tag === 'li') return children ? `<li>${children}</li>` : '';
-                if (tag === 'p' || tag === 'div' || tag === 'br') {
-                    return children ? `<p>${children}</p>` : '';
-                }
-
-                return children;
-            };
-
-            cleanHtml = Array.from(doc.body.childNodes)
-                .map(cleanNode)
-                .filter(Boolean)
-                .join('')
-                .trim();
+            cleanHtmlStr = sanitizeHtml(html);
         } else {
             // Fallback to plain text wrapped in paragraphs
-            cleanHtml = text.split('\n')
+            cleanHtmlStr = text.split('\n')
                 .map(line => line.trim())
                 .filter(Boolean)
                 .map(line => `<p>${line}</p>`)
@@ -208,7 +256,7 @@ export default function RichTextEditor({ value, onChange, placeholder, className
             const range = selection.getRangeAt(0);
             range.deleteContents();
             
-            const fragment = range.createContextualFragment(cleanHtml);
+            const fragment = range.createContextualFragment(cleanHtmlStr);
             
             // Aggressively clean the fragment nodes before insertion
             const isNodeEmpty = (node: Node): boolean => {
@@ -238,6 +286,7 @@ export default function RichTextEditor({ value, onChange, placeholder, className
 
         handleInput();
     };
+
 
 
 
