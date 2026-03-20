@@ -34,6 +34,15 @@ function formatTime(date: Date, timezone: string) {
     }).format(date);
 }
 
+function formatTimezone(date: Date, timezone: string) {
+    // Get the short timezone name (e.g., "PST", "PDT", "EST")
+    const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: timezone,
+        timeZoneName: 'short'
+    }).formatToParts(date);
+    return parts.find(p => p.type === 'timeZoneName')?.value || timezone;
+}
+
 function getOptimizedCloudinaryUrl(url: string) {
     if (!url || !url.includes('cloudinary.com')) return url;
     // Insert transformations after /upload/ to optimize format, quality, and width
@@ -93,7 +102,17 @@ export default async function EventPage({ params }: { params: PageParams }) {
     const timezone = event.timezone;
     const sections = (event.location?.sections as any[]) || [];
 
-    const isSameDay = startDate.toDateString() === endDate.toDateString();
+    // Correctly check if same day in the target timezone
+    const getYearMonthDay = (date: Date, tz: string) => {
+        return new Intl.DateTimeFormat('en-US', {
+            year: 'numeric',
+            month: 'numeric',
+            day: 'numeric',
+            timeZone: tz
+        }).format(date);
+    };
+
+    const isSameDay = getYearMonthDay(startDate, timezone) === getYearMonthDay(endDate, timezone);
     const typedEvent = event as any;
 
     return (
@@ -162,7 +181,7 @@ export default async function EventPage({ params }: { params: PageParams }) {
                                         <span className="text-xs text-gray-500 flex items-center gap-1.5 mt-0.5">
                                             <Clock size={12} className="inline" />
                                             {formatTime(startDate, timezone)} – {formatTime(endDate, timezone)}
-                                            <span className="px-2 py-0.5 rounded-full bg-white/5 text-[9px] uppercase tracking-widest font-black text-white/40">{timezone.split('/').pop()?.replace('_', ' ')}</span>
+                                            <span className="px-2 py-0.5 rounded-full bg-white/5 text-[9px] uppercase tracking-widest font-black text-white/40">{formatTimezone(startDate, timezone)}</span>
                                         </span>
                                     </div>
                                 </div>
