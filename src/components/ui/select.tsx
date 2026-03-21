@@ -17,6 +17,7 @@ export interface SelectProps {
     options: SelectOption[]
     className?: string
     disabled?: boolean
+    portal?: boolean
 }
 
 const Select: React.FC<SelectProps> = ({
@@ -25,7 +26,8 @@ const Select: React.FC<SelectProps> = ({
     placeholder,
     options,
     className,
-    disabled
+    disabled,
+    portal = true,
 }) => {
     const [open, setOpen] = React.useState(false)
     const selectedOption = options.find(opt => opt.value === value)
@@ -50,11 +52,11 @@ const Select: React.FC<SelectProps> = ({
 
     return (
         <div className="relative w-full">
-            <Popover trigger={trigger} open={open} onOpenChange={setOpen} matchWidth>
+            <Popover trigger={trigger} open={open} onOpenChange={setOpen} matchWidth portal={portal}>
                 <div
                     onMouseDown={(e) => e.stopPropagation()}
                     style={{ backgroundColor: '#171717', color: '#ffffff' }}
-                    className="w-full max-h-60 overflow-auto p-1 rounded-xl"
+                    className="w-full max-h-60 overflow-y-auto overflow-x-hidden p-1 rounded-xl"
                 >
                     {options.map((opt) => {
                         const isSelected = value === opt.value
