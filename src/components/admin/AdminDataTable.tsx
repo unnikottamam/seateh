@@ -75,8 +75,8 @@ export default function AdminDataTable<T extends { id?: string | number }>({
     return (
         <div className="space-y-6">
             <div className="flex flex-col md:flex-row gap-4 items-center justify-between bg-neutral-900/50 p-4 rounded-2xl border border-neutral-800">
-                <div className="relative w-full md:w-96 pl-10 pr-4 py-2.5 bg-neutral-900 border border-neutral-800 rounded-xl group focus-within:border-blue-500/50 transition-all">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-blue-500 transition-colors" size={18} />
+                <div className="relative w-full md:w-96 pl-10 pr-4 py-2.5 bg-neutral-900 border border-neutral-800 rounded-xl group focus-within:border-emerald-500/50 transition-all">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-emerald-400 transition-colors" size={18} />
                     <input
                         placeholder={`Search by ${String(searchKey)}...`}
                         className="bg-transparent border-none text-sm outline-none w-full text-gray-300 placeholder:text-gray-600"

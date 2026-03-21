@@ -95,12 +95,12 @@ export default function ProfilePage() {
 
             <div className="bg-neutral-900 border border-neutral-800 rounded-3xl overflow-hidden shadow-2xl">
                 <div className="p-8 border-b border-neutral-800 bg-neutral-800/30 flex items-center gap-4">
-                    <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-blue-600 to-purple-600 flex items-center justify-center text-2xl font-black text-white shadow-lg shadow-blue-500/20">
+                    <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-emerald-700 to-teal-600 flex items-center justify-center text-2xl font-black text-white shadow-lg shadow-emerald-700/30">
                         {(session?.user?.name || "U").charAt(0)}
                     </div>
                     <div>
                         <h2 className="text-xl font-bold text-white leading-tight">{session?.user?.name}</h2>
-                        <div className="flex items-center gap-2 text-blue-500 mt-1">
+                        <div className="flex items-center gap-2 text-emerald-400 mt-1">
                             <ShieldCheck size={14} />
                             <span className="text-[10px] font-bold uppercase tracking-widest">{session?.user?.role}</span>
                         </div>
@@ -126,7 +126,7 @@ export default function ProfilePage() {
                             <Input
                                 id="name"
                                 placeholder="Your full name"
-                                className="h-12 bg-neutral-950 border-neutral-800 rounded-xl focus:ring-2 focus:ring-blue-500/20 transition-all px-4"
+                                className="h-12 bg-neutral-950 border-neutral-800 rounded-xl focus:ring-2 focus:ring-emerald-500/20 transition-all px-4"
                                 {...register("name")}
                             />
                             {errors.name && <p className="text-red-500 text-xs mt-1 ml-1">{errors.name.message}</p>}
@@ -142,7 +142,7 @@ export default function ProfilePage() {
                                 type="email"
                                 disabled
                                 placeholder="name@example.com"
-                                className="h-12 bg-neutral-950 border-neutral-800 rounded-xl focus:ring-2 focus:ring-blue-500/20 transition-all px-4 opacity-50 cursor-not-allowed"
+                                className="h-12 bg-neutral-950 border-neutral-800 rounded-xl focus:ring-2 focus:ring-emerald-500/20 transition-all px-4 opacity-50 cursor-not-allowed"
                                 {...register("email")}
                             />
                             {errors.email && <p className="text-red-500 text-xs mt-1 ml-1">{errors.email.message}</p>}
@@ -159,7 +159,7 @@ export default function ProfilePage() {
                                         id="phone"
                                         type="tel"
                                         placeholder="+1 (555) 000-0000"
-                                        className="h-12 bg-neutral-950 border-neutral-800 rounded-xl focus:ring-2 focus:ring-blue-500/20 transition-all px-4"
+                                        className="h-12 bg-neutral-950 border-neutral-800 rounded-xl focus:ring-2 focus:ring-emerald-500/20 transition-all px-4"
                                         {...register("phone")}
                                     />
                                     {errors.phone && <p className="text-red-500 text-xs mt-1 ml-1">{errors.phone.message}</p>}
@@ -171,7 +171,7 @@ export default function ProfilePage() {
                                     <Input
                                         id="address"
                                         placeholder="123 Event District, NY"
-                                        className="h-12 bg-neutral-950 border-neutral-800 rounded-xl focus:ring-2 focus:ring-blue-500/20 transition-all px-4"
+                                        className="h-12 bg-neutral-950 border-neutral-800 rounded-xl focus:ring-2 focus:ring-emerald-500/20 transition-all px-4"
                                         {...register("address")}
                                     />
                                     {errors.address && <p className="text-red-500 text-xs mt-1 ml-1">{errors.address.message}</p>}
@@ -184,7 +184,7 @@ export default function ProfilePage() {
                         <Button
                             type="submit"
                             disabled={loading}
-                            className="w-full h-12 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold transition-all shadow-lg shadow-blue-500/20"
+                            className="w-full h-12 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold transition-all shadow-lg shadow-emerald-700/30"
                         >
                             {loading ? (
                                 <>
@@ -202,8 +202,8 @@ export default function ProfilePage() {
                 </form>
             </div>
 
-            <div className="p-6 bg-blue-500/5 border border-blue-500/10 rounded-2xl flex items-start gap-4">
-                <div className="p-2 bg-blue-500/10 rounded-lg text-blue-500">
+            <div className="p-6 bg-emerald-500/5 border border-emerald-500/10 rounded-2xl flex items-start gap-4">
+                <div className="p-2 bg-emerald-500/10 rounded-lg text-emerald-400">
                     <ShieldCheck size={20} />
                 </div>
                 <div>

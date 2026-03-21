@@ -150,7 +150,7 @@ export default function AdminReservationDialog({
                                 <Input
                                     id="attendeeName"
                                     placeholder="John Doe"
-                                    className="h-12 bg-neutral-900 border-neutral-800 rounded-xl focus:ring-2 focus:ring-blue-500/20 font-bold"
+                                    className="h-12 bg-neutral-900 border-neutral-800 rounded-xl focus:ring-2 focus:ring-emerald-500/20 font-bold"
                                     {...register("attendeeName")}
                                 />
                                 {errors.attendeeName && <p className="text-red-500 text-xs mt-1 ml-1 font-bold">{errors.attendeeName.message}</p>}
@@ -162,7 +162,7 @@ export default function AdminReservationDialog({
                                     id="attendeeEmail"
                                     type="email"
                                     placeholder="john@example.com"
-                                    className="h-12 bg-neutral-900 border-neutral-800 rounded-xl focus:ring-2 focus:ring-blue-500/20 font-bold"
+                                    className="h-12 bg-neutral-900 border-neutral-800 rounded-xl focus:ring-2 focus:ring-emerald-500/20 font-bold"
                                     {...register("attendeeEmail")}
                                 />
                                 {errors.attendeeEmail && <p className="text-red-500 text-xs mt-1 ml-1 font-bold">{errors.attendeeEmail.message}</p>}
@@ -174,7 +174,7 @@ export default function AdminReservationDialog({
                                     id="notes"
                                     rows={3}
                                     placeholder="VIP guest / special accessibility needs"
-                                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl p-4 text-sm text-white focus:ring-2 focus:ring-blue-500/20 outline-none transition-all resize-none"
+                                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl p-4 text-sm text-white focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all resize-none"
                                     {...register("notes")}
                                 />
                             </div>

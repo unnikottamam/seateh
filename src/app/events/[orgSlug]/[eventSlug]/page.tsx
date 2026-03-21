@@ -48,8 +48,7 @@ function formatTimezone(date: Date, timezone: string) {
 
 function getOptimizedCloudinaryUrl(url: string) {
     if (!url || !url.includes('cloudinary.com')) return url;
-    // Insert transformations after /upload/ to optimize format, quality, and width
-    return url.replace('/upload/', '/upload/f_auto,q_auto,w_1200,c_limit/');
+    return url;
 }
 
 export async function generateMetadata({ params }: { params: PageParams }): Promise<Metadata> {
@@ -146,9 +145,10 @@ export default async function EventPage({ params }: { params: PageParams }) {
                     {event.image && (
                         <div className="relative w-full aspect-[21/9] sm:aspect-[3/1] rounded-3xl overflow-hidden border border-white/5 shadow-2xl bg-neutral-900 group">
                             <Image
-                                src={getOptimizedCloudinaryUrl(event.image)}
+                                src={event.image}
                                 alt={event.name}
                                 fill
+                                sizes="100vw"
                                 className="object-cover transition-transform duration-700 group-hover:scale-105"
                                 priority
                             />

@@ -97,7 +97,7 @@ export default function AdminEventsPage() {
             key: "name",
             className: "font-medium text-white",
             render: (row) => (
-                <Link href={`/events/${row.organizationSlug}/${row.slug}`} target="_blank" className="hover:text-blue-400 transition-colors">
+                <Link href={`/events/${row.organizationSlug}/${row.slug}`} target="_blank" className="hover:text-emerald-400 transition-colors">
                     {row.name}
                 </Link>
             )

@@ -66,7 +66,7 @@ export default function AdminUsersPage() {
             header: "Role",
             key: "role",
             render: (row) => (
-                <Badge variant={row.role === 'ADMIN' ? 'default' : 'secondary'} className={row.role === 'ADMIN' ? 'bg-purple-500/10 text-purple-500 hover:bg-purple-500/20' : ''}>
+                <Badge variant={row.role === 'ADMIN' ? 'default' : 'secondary'} className={row.role === 'ADMIN' ? 'bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20' : ''}>
                     {row.role}
                 </Badge>
             )
@@ -96,7 +96,7 @@ export default function AdminUsersPage() {
                     <h1 className="text-3xl font-bold tracking-tight">Users</h1>
                     <p className="text-muted-foreground">Manage system users and their roles.</p>
                 </div>
-                <Button onClick={() => setIsDialogOpen(true)} className="bg-blue-600 hover:bg-blue-700 text-white">
+                <Button onClick={() => setIsDialogOpen(true)} className="bg-emerald-700 hover:bg-emerald-600 text-white">
                     <Plus className="mr-2 h-4 w-4" />
                     Create User
                 </Button>

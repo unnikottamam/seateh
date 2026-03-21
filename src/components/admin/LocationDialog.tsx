@@ -230,7 +230,7 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                                             {errors.eventName && <p className="text-red-500 text-xs mt-1">{errors.eventName.message}</p>}
                                         </div>
 
-                                        <div className="grid grid-cols-2 gap-6">
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                                             <div className="space-y-3">
                                                 <Label htmlFor="rows" className="text-xs font-black text-gray-400 uppercase tracking-widest">Max Rows</Label>
                                                 <Controller

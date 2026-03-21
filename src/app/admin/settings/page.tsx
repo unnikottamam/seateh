@@ -22,8 +22,8 @@ export default function SettingsPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {sections.map((section) => (
-                    <div key={section.title} className="group p-8 bg-neutral-900 border border-neutral-800 rounded-3xl hover:border-blue-500/50 hover:bg-neutral-800/50 transition-all duration-300 cursor-pointer">
-                        <div className="p-3 bg-blue-500/10 rounded-xl text-blue-500 w-fit mb-6 group-hover:scale-110 transition-transform">
+                    <div key={section.title} className="group p-8 bg-neutral-900 border border-neutral-800 rounded-3xl hover:border-emerald-500/40 hover:bg-neutral-800/50 transition-all duration-300 cursor-pointer">
+                        <div className="p-3 bg-emerald-500/10 rounded-xl text-emerald-400 w-fit mb-6 group-hover:scale-110 transition-transform">
                             <section.icon size={24} />
                         </div>
                         <h3 className="text-xl font-bold text-white mb-2">{section.title}</h3>

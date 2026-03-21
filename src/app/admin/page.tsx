@@ -61,7 +61,7 @@ export default function AdminOverviewPage() {
         { label: "Total Revenue", value: `$${stats.totalRevenue}`, icon: DollarSign, color: "text-green-500", bg: "bg-green-500/10" },
         { label: "Tickets Sold", value: stats.ticketsSold, icon: Ticket, color: "text-teal-400", bg: "bg-teal-400/10" },
         { label: "Total Orders", value: stats.totalOrders, icon: ShoppingCart, color: "text-orange-500", bg: "bg-orange-500/10" },
-        { label: "Active Events", value: stats.totalEvents, icon: Calendar, color: "text-purple-500", bg: "bg-purple-500/10" },
+        { label: "Active Events", value: stats.totalEvents, icon: Calendar, color: "text-emerald-400", bg: "bg-emerald-400/10" },
         { label: "Total Users", value: stats.totalUsers, icon: Users, color: "text-pink-500", bg: "bg-pink-500/10" },
         { label: "Growth", value: "+12.5%", icon: TrendingUp, color: "text-cyan-500", bg: "bg-cyan-500/10" },
     ];
@@ -101,8 +101,8 @@ export default function AdminOverviewPage() {
                     <p className="text-gray-600 text-sm z-10 mt-2 italic">Chart visualization coming in next update</p>
                 </div>
                 <div className="relative group p-8 bg-neutral-900 border border-neutral-800 rounded-3xl h-80 flex flex-col items-center justify-center overflow-hidden">
-                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-purple-500 to-pink-500 opacity-50"></div>
-                    <Ticket className="text-purple-500/20 absolute -bottom-10 -right-10" size={200} />
+                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-teal-500 to-emerald-400 opacity-50"></div>
+                    <Ticket className="text-emerald-500/10 absolute -bottom-10 -right-10" size={200} />
                     <p className="text-gray-400 font-medium z-10">Distribution by Category</p>
                     <p className="text-gray-600 text-sm z-10 mt-2 italic">Map visualization coming in next update</p>
                 </div>

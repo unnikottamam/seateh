@@ -202,7 +202,7 @@ export default function UserDialog({ open, onOpenChange, onSuccess }: UserDialog
                         <Button type="button" variant="ghost" className="hover:bg-neutral-800 hover:text-white" onClick={() => onOpenChange(false)}>
                             Cancel
                         </Button>
-                        <Button type="submit" disabled={loading} className="bg-blue-600 hover:bg-blue-700 text-white">
+                        <Button type="submit" disabled={loading} className="bg-emerald-700 hover:bg-emerald-600 text-white">
                             {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                             Create User
                         </Button>

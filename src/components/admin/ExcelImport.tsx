@@ -88,7 +88,7 @@ export default function ExcelImport({ onImport }: ExcelImportProps) {
                     "flex items-center gap-3 p-3 rounded-xl text-xs font-medium border",
                     status.type === 'error' ? "bg-red-500/10 border-red-500/20 text-red-400" :
                         status.type === 'success' ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400" :
-                            "bg-blue-500/10 border-blue-500/20 text-blue-400"
+                            "bg-emerald-500/10 border-emerald-500/20 text-emerald-400"
                 )}>
                     {status.type === 'error' ? <AlertCircle size={16} /> : <CheckCircle2 size={16} />}
                     {status.message}

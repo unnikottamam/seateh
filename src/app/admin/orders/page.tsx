@@ -167,7 +167,7 @@ export default function AdminOrdersPage() {
                         </DialogHeader>
 
                         <div className="space-y-4 text-sm text-gray-300">
-                            <div className="grid grid-cols-2 gap-4 bg-neutral-900/50 p-4 rounded-xl border border-neutral-800">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-neutral-900/50 p-4 rounded-xl border border-neutral-800">
                                 <div>
                                     <p className="text-gray-500 text-xs uppercase mb-1">Customer Name</p>
                                     <p className="font-medium text-white">{selectedOrder.name || 'N/A'}</p>
@@ -242,7 +242,7 @@ export default function AdminOrdersPage() {
                                 target="_blank"
                                 className="inline-flex"
                             >
-                                <Button className="bg-blue-600 hover:bg-blue-700 font-bold border-none shadow-lg shadow-blue-600/20 mr-2 sm:mr-0">
+                                <Button className="bg-emerald-700 hover:bg-emerald-600 font-bold border-none shadow-lg shadow-emerald-700/20 mr-2 sm:mr-0">
                                     <Download size={16} className="mr-2" />
                                     Download PDF
                                 </Button>

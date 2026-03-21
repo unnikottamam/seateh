@@ -326,7 +326,7 @@ export default function EventDialog({
                             </div>
 
 
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <DateTimePicker
                                     label="Start Date & Time"
                                     value={startDateValue}
