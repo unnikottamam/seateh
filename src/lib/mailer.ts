@@ -104,5 +104,24 @@ export const mailer = {
         } catch (error) {
             console.error('Failed to send password reset email:', error);
         }
-    }
+    },
+
+    async sendReservationOTP(email: string, code: string, eventName: string, seatCount: number) {
+        if (!resend) {
+            console.log(`[MOCK EMAIL] Free reservation OTP for ${email}: ${code} (event: ${eventName})`)
+            return
+        }
+        try {
+            const ReservationOTPEmail = require('@/emails/ReservationOTP').default
+            const html = await render(React.createElement(ReservationOTPEmail, { code, eventName, seatCount }))
+            await resend.emails.send({
+                from: FROM_EMAIL,
+                to: email,
+                subject: `${code} — Confirm your free reservation for ${eventName}`,
+                html,
+            })
+        } catch (error) {
+            console.error('Failed to send reservation OTP email:', error)
+        }
+    },
 };

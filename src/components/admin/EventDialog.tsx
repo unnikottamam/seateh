@@ -43,6 +43,8 @@ const eventSchema = z.object({
     image: z.string().optional().nullable(),
     description: z.string().optional().nullable(),
     refundable: z.boolean().optional(),
+    isFree: z.boolean().optional(),
+    paymentGatewayId: z.string().optional().nullable(),
     youtubeVideoUrl: z.string().optional().nullable(),
     locationId: z.string().min(1, "Location is required"),
     organizationId: z.string().min(1, "Organization is required"),
@@ -68,6 +70,8 @@ interface Event {
     image?: string | null
     description?: string | null
     refundable?: boolean
+    isFree?: boolean
+    paymentGatewayId?: string | null
     youtubeVideoUrl?: string | null
     locationId: string
     organizationId: string
@@ -132,6 +136,7 @@ export default function EventDialog({
     const imageValue = watch("image");
     const descriptionValue = watch("description");
     const refundableValue = watch("refundable");
+    const isFreeValue = watch("isFree");
     const nameValue = watch("name");
 
 
@@ -168,6 +173,8 @@ export default function EventDialog({
                     image: event.image || null,
                     description: event.description || "",
                     refundable: !!event.refundable,
+                    isFree: event.isFree ?? false,
+                    paymentGatewayId: event.paymentGatewayId ?? null,
                     youtubeVideoUrl: event.youtubeVideoUrl || null,
                     locationId: event.locationId,
                     organizationId: event.organizationId || defaultOrgId,
@@ -183,6 +190,8 @@ export default function EventDialog({
                     image: null,
                     description: "",
                     refundable: false,
+                    isFree: false,
+                    paymentGatewayId: null,
                     youtubeVideoUrl: null,
                     locationId: locations[0]?.id || "",
                     organizationId: defaultOrgId
@@ -206,7 +215,7 @@ export default function EventDialog({
             const response = await fetch(url, {
                 method,
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ ...data, faqItems }),
+                body: JSON.stringify({ ...data, faqItems, isFree: data.isFree ?? false }),
             });
 
             if (response.ok) {
@@ -325,6 +334,24 @@ export default function EventDialog({
                                 </div>
                             </div>
 
+                            <div className="flex items-center gap-3 p-4 bg-neutral-900/50 border border-neutral-800 rounded-2xl group hover:border-emerald-500/30 transition-colors cursor-pointer" onClick={() => setValue("isFree", !isFreeValue, { shouldValidate: true })}>
+                                <input
+                                    type="checkbox"
+                                    id="is-free-dialog"
+                                    checked={!!isFreeValue}
+                                    onChange={e => setValue("isFree", e.target.checked)}
+                                    className="w-5 h-5 rounded border-neutral-700 bg-neutral-800 text-emerald-500 accent-emerald-500 cursor-pointer"
+                                    onClick={e => e.stopPropagation()}
+                                />
+                                <div className="flex flex-col">
+                                    <Label htmlFor="is-free-dialog" className="text-sm font-bold text-gray-200 cursor-pointer select-none">
+                                        Free Event
+                                    </Label>
+                                    <p className="text-[10px] text-gray-500 uppercase tracking-widest font-black leading-none mt-1">
+                                        No payment required — OTP verification only
+                                    </p>
+                                </div>
+                            </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <DateTimePicker

@@ -56,6 +56,8 @@ interface CreateEventRequest {
     faqItems?: { question: string; answer: string }[]
     locationId: string
     organizationId?: string
+    isFree?: boolean
+    paymentGatewayId?: string
 }
 
 export async function POST(request: Request) {
@@ -66,7 +68,7 @@ export async function POST(request: Request) {
         }
 
         const body: CreateEventRequest = await request.json();
-        const { name, slug, startDate, endDate, timezone, image, description, refundable, faqItems, locationId, organizationId } = body;
+        const { name, slug, startDate, endDate, timezone, image, description, refundable, faqItems, locationId, organizationId, isFree, paymentGatewayId } = body;
 
 
         if (!name || !slug || !startDate || !endDate || !timezone || !locationId) {
@@ -112,6 +114,8 @@ export async function POST(request: Request) {
                     description,
                     refundable: !!refundable,
                     faqItems: faqItems ?? null,
+                    isFree: !!isFree,
+                    paymentGatewayId: paymentGatewayId || null,
                     locationId,
                     organizationId: resolvedOrgId,
 

@@ -15,20 +15,35 @@ export async function GET(
             include: {
                 location: true,
                 organization: {
-                    select: { slug: true }
-                }
-            }
+                    select: {
+                        slug: true,
+                        paymentGateways: {
+                            where: { isDefault: true },
+                            select: { id: true },
+                            take: 1,
+                        },
+                    },
+                },
+                paymentGateway: { select: { id: true } },
+            },
         });
 
         if (!event) return NextResponse.json({ error: 'Event not found' }, { status: 404 });
+
+        const hasGateway = event.isFree
+            ? true // free events don't need a gateway
+            : !!(event.paymentGateway ?? event.organization?.paymentGateways?.[0]);
 
         return NextResponse.json({
             ...event,
             sections: (event.location?.sections as any) || [],
             locationName: event.location?.name,
             organizationSlug: event.organization?.slug || null,
+            isFree: event.isFree,
+            hasGateway,
             location: undefined,
             organization: undefined,
+            paymentGateway: undefined,
         });
     } catch (error: any) {
         console.error('Error fetching event:', error);
@@ -82,6 +97,8 @@ export async function PUT(
                 refundable: body.refundable !== undefined ? !!body.refundable : undefined,
                 youtubeVideoUrl: body.youtubeVideoUrl,
                 faqItems: body.faqItems !== undefined ? body.faqItems : undefined,
+                isFree: body.isFree !== undefined ? !!body.isFree : undefined,
+                paymentGatewayId: body.paymentGatewayId !== undefined ? body.paymentGatewayId : undefined,
                 updatedBy: session.user.id,
 
             }

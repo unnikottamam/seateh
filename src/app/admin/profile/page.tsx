@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, User, Mail, Save, ShieldCheck } from "lucide-react";
+import { StatusDialog } from "@/components/ui/StatusDialog";
 
 const profileSchema = z.object({
     name: z.string().min(2, "Name must be at least 2 characters"),
@@ -18,6 +19,163 @@ const profileSchema = z.object({
 });
 
 type ProfileFormValues = z.infer<typeof profileSchema>;
+
+function PaymentGatewaySection({ userId }: { userId: string }) {
+    const [gateways, setGateways] = useState<any[]>([])
+    const [loading, setLoading] = useState(true)
+    const [showAdd, setShowAdd] = useState(false)
+    const [saving, setSaving] = useState(false)
+    const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null)
+    const [form, setForm] = useState({ label: '', publishableKey: '', secretKey: '', webhookSecret: '', isDefault: true })
+    const [formError, setFormError] = useState('')
+
+    useEffect(() => {
+        fetch(`/api/organizations/${userId}/gateways`)
+            .then(r => r.json())
+            .then(data => { if (Array.isArray(data)) setGateways(data) })
+            .finally(() => setLoading(false))
+    }, [userId])
+
+    const handleAdd = async (e: React.FormEvent) => {
+        e.preventDefault()
+        setFormError('')
+        setSaving(true)
+        try {
+            const res = await fetch(`/api/organizations/${userId}/gateways`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(form),
+            })
+            const data = await res.json()
+            if (!res.ok) { setFormError(data.error || 'Failed to save'); return }
+            setGateways(prev => {
+                const updated = form.isDefault ? prev.map(g => ({ ...g, isDefault: false })) : prev
+                return [...updated, data]
+            })
+            setShowAdd(false)
+            setForm({ label: '', publishableKey: '', secretKey: '', webhookSecret: '', isDefault: true })
+        } finally {
+            setSaving(false)
+        }
+    }
+
+    const handleDelete = async (id: string) => {
+        const res = await fetch(`/api/organizations/${userId}/gateways/${id}`, { method: 'DELETE' })
+        if (res.ok) setGateways(prev => prev.filter(g => g.id !== id))
+        setDeleteConfirm(null)
+    }
+
+    const handleSetDefault = async (id: string) => {
+        const res = await fetch(`/api/organizations/${userId}/gateways/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ isDefault: true }),
+        })
+        if (res.ok) setGateways(prev => prev.map(g => ({ ...g, isDefault: g.id === id })))
+    }
+
+    return (
+        <div className="bg-neutral-900 border border-neutral-800 rounded-3xl overflow-hidden shadow-2xl">
+            <div className="p-6 border-b border-neutral-800 flex items-center justify-between">
+                <div>
+                    <h3 className="text-lg font-bold text-white">Payment Gateway</h3>
+                    <p className="text-xs text-gray-500 mt-1">Stripe credentials used to process ticket payments for your events.</p>
+                </div>
+                {!showAdd && (
+                    <Button onClick={() => setShowAdd(true)} className="bg-emerald-700 hover:bg-emerald-600 text-white text-xs">
+                        + Add Gateway
+                    </Button>
+                )}
+            </div>
+
+            {loading ? (
+                <div className="p-6 text-center text-gray-500 text-sm">Loading...</div>
+            ) : (
+                <div className="p-6 space-y-4">
+                    {gateways.length === 0 && !showAdd && (
+                        <div className="text-center py-8 text-gray-600">
+                            <p className="text-sm">No payment gateway configured.</p>
+                            <p className="text-xs mt-1">Add your Stripe credentials to enable ticket sales.</p>
+                        </div>
+                    )}
+
+                    {gateways.map(gw => (
+                        <div key={gw.id} className={`p-4 rounded-2xl border ${gw.isDefault ? 'border-emerald-500/30 bg-emerald-500/5' : 'border-neutral-800 bg-neutral-800/30'}`}>
+                            <div className="flex items-start justify-between gap-4">
+                                <div className="space-y-1 min-w-0">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                        <span className="font-bold text-white text-sm">{gw.label}</span>
+                                        {gw.isDefault && <span className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">Default</span>}
+                                    </div>
+                                    <p className="text-xs text-gray-500 font-mono truncate">{gw.publishableKey}</p>
+                                    <p className="text-[10px] text-gray-600">Secret key: ••••••••••••••••</p>
+                                    {gw.hasWebhookSecret && <p className="text-[10px] text-gray-600">Webhook secret: ••••••••••••••••</p>}
+                                </div>
+                                <div className="flex gap-2 flex-shrink-0">
+                                    {!gw.isDefault && (
+                                        <button onClick={() => handleSetDefault(gw.id)} className="text-[10px] font-bold uppercase tracking-widest text-gray-500 hover:text-emerald-400 transition-colors px-2 py-1 rounded-lg hover:bg-emerald-500/10">
+                                            Set Default
+                                        </button>
+                                    )}
+                                    <button onClick={() => setDeleteConfirm(gw.id)} className="text-[10px] font-bold uppercase tracking-widest text-gray-500 hover:text-red-400 transition-colors px-2 py-1 rounded-lg hover:bg-red-500/10">
+                                        Delete
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    ))}
+
+                    {showAdd && (
+                        <form onSubmit={handleAdd} className="p-5 border border-neutral-700 rounded-2xl space-y-4 bg-neutral-800/30">
+                            <h4 className="text-sm font-bold text-white">Add Stripe Gateway</h4>
+                            {formError && <p className="text-red-400 text-xs">{formError}</p>}
+                            <div className="space-y-2">
+                                <Label className="text-xs text-gray-400 uppercase tracking-widest">Label</Label>
+                                <Input value={form.label} onChange={e => setForm(p => ({ ...p, label: e.target.value }))} placeholder="Primary Stripe" className="h-10 bg-neutral-900 border-neutral-800 text-white" required />
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-xs text-gray-400 uppercase tracking-widest">Publishable Key</Label>
+                                <Input value={form.publishableKey} onChange={e => setForm(p => ({ ...p, publishableKey: e.target.value }))} placeholder="pk_live_..." className="h-10 bg-neutral-900 border-neutral-800 text-white font-mono text-xs" required />
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-xs text-gray-400 uppercase tracking-widest">Secret Key <span className="text-red-400 ml-1 normal-case tracking-normal font-normal">Never shared — encrypted at rest</span></Label>
+                                <Input type="password" value={form.secretKey} onChange={e => setForm(p => ({ ...p, secretKey: e.target.value }))} placeholder="sk_live_..." className="h-10 bg-neutral-900 border-neutral-800 text-white font-mono text-xs" required />
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-xs text-gray-400 uppercase tracking-widest">Webhook Secret <span className="text-gray-600 ml-1 normal-case tracking-normal font-normal">(optional)</span></Label>
+                                <Input type="password" value={form.webhookSecret} onChange={e => setForm(p => ({ ...p, webhookSecret: e.target.value }))} placeholder="whsec_..." className="h-10 bg-neutral-900 border-neutral-800 text-white font-mono text-xs" />
+                            </div>
+                            <div className="flex items-center gap-3 cursor-pointer" onClick={() => setForm(p => ({ ...p, isDefault: !p.isDefault }))}>
+                                <input type="checkbox" checked={form.isDefault} onChange={e => setForm(p => ({ ...p, isDefault: e.target.checked }))} className="w-4 h-4 accent-emerald-500" onClick={e => e.stopPropagation()} />
+                                <span className="text-sm text-gray-300">Set as default gateway for all events</span>
+                            </div>
+                            <div className="flex gap-3 pt-2">
+                                <Button type="button" variant="ghost" onClick={() => { setShowAdd(false); setFormError('') }} className="text-gray-400 hover:text-white">
+                                    Cancel
+                                </Button>
+                                <Button type="submit" disabled={saving} className="bg-emerald-700 hover:bg-emerald-600 text-white">
+                                    {saving ? <><Loader2 className="animate-spin w-4 h-4 mr-2" />Saving...</> : 'Save Gateway'}
+                                </Button>
+                            </div>
+                        </form>
+                    )}
+                </div>
+            )}
+
+            <StatusDialog
+                open={!!deleteConfirm}
+                onOpenChange={(o: boolean) => { if (!o) setDeleteConfirm(null) }}
+                type="confirm"
+                title="Delete Gateway?"
+                description="This will remove the payment gateway. Events using it as an override will fall back to the organization default."
+                confirmLabel="Delete"
+                cancelLabel="Keep"
+                onConfirm={() => deleteConfirm && handleDelete(deleteConfirm)}
+                onCancelClick={() => setDeleteConfirm(null)}
+            />
+        </div>
+    )
+}
 
 export default function ProfilePage() {
     const { data: session, update } = useSession();
@@ -213,6 +371,10 @@ export default function ProfilePage() {
                     </p>
                 </div>
             </div>
+
+            {session?.user?.role === 'ORGANIZATION' && session.user.id && (
+                <PaymentGatewaySection userId={session.user.id} />
+            )}
         </div>
     );
 }

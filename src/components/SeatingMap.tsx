@@ -363,6 +363,8 @@ export default function SeatingMap({ eventId, isAdminMode = false }: SeatingMapP
                         selectedSeats={selectedSeats}
                         total={calculateTotal()}
                         lockToken={lockToken}
+                        isFree={!!event?.isFree}
+                        hasGateway={event?.hasGateway !== false}
                         onCancel={() => {
                             setShowCheckout(false);
                             if (lockToken) {
@@ -576,13 +578,13 @@ export default function SeatingMap({ eventId, isAdminMode = false }: SeatingMapP
                             </div>
                             <Button
                                 onClick={() => isAdminMode ? setShowCheckout(true) : handleLockAndSecure()}
-                                disabled={(!isAdminMode && selectedSeats.length !== requiredTickets) || isLocking || selectedSeats.length === 0}
+                                disabled={(!isAdminMode && selectedSeats.length !== requiredTickets) || isLocking || selectedSeats.length === 0 || (!isAdminMode && !event?.isFree && event?.hasGateway === false)}
                                 className="h-12 w-full sm:w-auto px-10 rounded-2xl sm:rounded-full bg-black text-white hover:bg-neutral-900 font-black text-xs uppercase tracking-widest disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 {isLocking ? (
                                     <Loader2 className="h-4 w-4 animate-spin mx-auto text-emerald-500" />
                                 ) : (
-                                    isAdminMode ? "RESERVE SEATS" : "PAY & SECURE TICKETS"
+                                    isAdminMode ? "RESERVE SEATS" : event?.isFree ? "RESERVE FREE TICKETS" : "PAY & SECURE TICKETS"
                                 )}
                             </Button>
                         </div>

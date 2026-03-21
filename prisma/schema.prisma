@@ -22,6 +22,44 @@ model FaqTemplate {
   @@map("faq_templates")
 }
 
+model PaymentGateway {
+  id                     String   @id @default(uuid()) @db.Uuid
+  organizationId         String   @map("organization_id") @db.Uuid
+  label                  String
+  provider               String   @default("STRIPE")
+  publishableKey         String   @map("publishable_key")
+  secretKeyEncrypted     String   @map("secret_key_encrypted")
+  webhookSecretEncrypted String?  @map("webhook_secret_encrypted")
+  isDefault              Boolean  @default(false) @map("is_default")
+  createdAt              DateTime @default(now()) @map("created_at")
+  updatedAt              DateTime @default(now()) @updatedAt @map("updated_at")
+  createdBy              String?  @db.Uuid @map("created_by")
+  updatedBy              String?  @db.Uuid @map("updated_by")
+
+  organization User    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  events       Event[] @relation("EventPaymentGateway")
+
+  @@map("payment_gateways")
+}
+
+model ReservationOtp {
+  id        String   @id @default(uuid()) @db.Uuid
+  email     String
+  code      String
+  seatIds   String[] @map("seat_ids")
+  eventId   String   @map("event_id") @db.Uuid
+  lockToken String   @map("lock_token")
+  expiresAt DateTime @map("expires_at")
+  verified  Boolean  @default(false)
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([email, eventId])
+  @@map("reservation_otps")
+}
+
 model Location {
   id         String   @id
   name       String
@@ -42,29 +80,33 @@ model Location {
 }
 
 model Event {
-  id         String    @id @default(uuid()) @db.Uuid
-  slug           String    @unique
-  name           String
-  startDate      DateTime  @map("start_date")
-  endDate        DateTime  @default(now()) @map("end_date")
-  timezone       String    @default("America/Vancouver")
-  image          String?
-  youtubeVideoUrl String?  @map("youtube_video_url")
+  id              String    @id @default(uuid()) @db.Uuid
+  slug            String    @unique
+  name            String
+  startDate       DateTime  @map("start_date")
+  endDate         DateTime  @default(now()) @map("end_date")
+  timezone        String    @default("America/Vancouver")
+  image           String?
+  youtubeVideoUrl String?   @map("youtube_video_url")
   description     String?
   refundable      Boolean   @default(false)
   faqItems        Json?     @map("faq_items")
-  locationId     String?   @map("location_id")
+  isFree          Boolean   @default(false) @map("is_free")
+  locationId      String?   @map("location_id")
+  organizationId  String?   @map("organization_id") @db.Uuid
+  paymentGatewayId String?  @map("payment_gateway_id") @db.Uuid
+  status          String    @default("PENDING")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at")
+  createdBy       String?   @db.Uuid @map("created_by")
+  updatedBy       String?   @db.Uuid @map("updated_by")
 
-  organizationId String?   @map("organization_id") @db.Uuid
-  status         String    @default("PENDING")
-  createdAt  DateTime  @default(now()) @map("created_at")
-  updatedAt  DateTime  @default(now()) @updatedAt @map("updated_at")
-  createdBy  String?   @db.Uuid @map("created_by")
-  updatedBy  String?   @db.Uuid @map("updated_by")
-  location   Location? @relation(fields: [locationId], references: [id])
-  seats      Seat[]
-  orders     Order[]
-  organization   User?     @relation(fields: [organizationId], references: [id])
+  location        Location?       @relation(fields: [locationId], references: [id])
+  seats           Seat[]
+  orders          Order[]
+  organization    User?           @relation(fields: [organizationId], references: [id])
+  paymentGateway  PaymentGateway? @relation("EventPaymentGateway", fields: [paymentGatewayId], references: [id], onDelete: SetNull)
+  reservationOtps ReservationOtp[]
 
   @@map("events")
 }
@@ -100,6 +142,7 @@ model Order {
   event     Event?   @relation(fields: [eventId], references: [id])
   total     Float
   status    String
+  isFree    Boolean  @default(false) @map("is_free")
   itemCount Int?     @map("item_count")
   seatIds   String[] @map("seat_ids")
   createdAt DateTime @default(now()) @map("created_at")
@@ -111,25 +154,27 @@ model Order {
 }
 
 model User {
-  id                 String    @id @default(uuid()) @db.Uuid
+  id                 String           @id @default(uuid()) @db.Uuid
   name               String?
-  email              String    @unique
+  email              String           @unique
   password           String?
-  role               String    @default("ORGANIZATION")
-  slug               String?   @unique
+  role               String           @default("ORGANIZATION")
+  slug               String?          @unique
   phone              String?
   address            String?
-  verificationToken  String?   @map("verification_token")
-  emailVerified      DateTime? @map("email_verified")
-  twoFactorCode      String?   @map("two_factor_code")
-  twoFactorExpiry    String?   @map("two_factor_expiry")
-  resetToken         String?   @map("reset_token")
-  resetTokenExpiry   DateTime? @map("reset_token_expiry")
-  createdAt          DateTime  @default(now()) @map("created_at")
-  updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at")
-  createdBy          String?   @db.Uuid @map("created_by")
-  updatedBy          String?   @db.Uuid @map("updated_by")
+  verificationToken  String?          @map("verification_token")
+  emailVerified      DateTime?        @map("email_verified")
+  twoFactorCode      String?          @map("two_factor_code")
+  twoFactorExpiry    String?          @map("two_factor_expiry")
+  resetToken         String?          @map("reset_token")
+  resetTokenExpiry   DateTime?        @map("reset_token_expiry")
+  createdAt          DateTime         @default(now()) @map("created_at")
+  updatedAt          DateTime         @default(now()) @updatedAt @map("updated_at")
+  createdBy          String?          @db.Uuid @map("created_by")
+  updatedBy          String?          @db.Uuid @map("updated_by")
+
   events             Event[]
+  paymentGateways    PaymentGateway[]
 
   @@map("users")
 }

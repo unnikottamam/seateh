@@ -1,55 +1,45 @@
-import Stripe from 'stripe';
-import { PaymentProvider, type PaymentIntentData, type PaymentIntentResult } from './interface';
-
-const stripe = process.env.STRIPE_SECRET_KEY
-    ? new Stripe(process.env.STRIPE_SECRET_KEY)
-    : null;
+import Stripe from 'stripe'
+import { PaymentProvider, type PaymentIntentData, type PaymentIntentResult } from './interface'
 
 export class StripeProvider extends PaymentProvider {
-    constructor() {
-        super();
-        if (!stripe) {
-            console.warn("Stripe secret key is missing. Stripe provider will be in inactive mode.");
+    private stripe: Stripe | null
+    private webhookSecret: string | undefined
+
+    constructor(secretKey?: string, webhookSecret?: string) {
+        super()
+        const key = secretKey ?? process.env.STRIPE_SECRET_KEY
+        this.stripe = key ? new Stripe(key) : null
+        this.webhookSecret = webhookSecret ?? process.env.STRIPE_WEBHOOK_SECRET
+        if (!this.stripe) {
+            console.warn('StripeProvider: no secret key provided — running in mock mode.')
         }
     }
 
-    async createIntent({ amount, currency = 'cad', orderId, items, customer }: PaymentIntentData): Promise<PaymentIntentResult> {
-        if (!stripe) {
-            // Mock response for development without keys
-            return { id: `mock_${Date.now()}`, clientSecret: 'mock_secret' };
+    async createIntent({ amount, currency = 'cad', orderId, customer }: PaymentIntentData): Promise<PaymentIntentResult> {
+        if (!this.stripe) {
+            return { id: `mock_${Date.now()}`, clientSecret: 'mock_secret' }
         }
-
-        const paymentIntent = await stripe.paymentIntents.create({
+        const paymentIntent = await this.stripe.paymentIntents.create({
             amount: this.formatAmount(amount),
-            currency: currency,
-            automatic_payment_methods: {
-                enabled: true,
-            },
+            currency,
+            automatic_payment_methods: { enabled: true },
             receipt_email: customer?.email,
-            metadata: {
-                orderId
-            }
-        });
-
-        return { 
-            id: paymentIntent.id, 
+            metadata: { orderId },
+        })
+        return {
+            id: paymentIntent.id,
             clientSecret: paymentIntent.client_secret || undefined,
-            url: undefined // Explicitly set as undefined if not used for Intents
-        } as PaymentIntentResult;
+            url: undefined,
+        } as PaymentIntentResult
     }
 
     async verifyWebhook(payload: string, signature: string): Promise<any> {
-        if (!stripe || !process.env.STRIPE_WEBHOOK_SECRET) {
-            throw new Error("Stripe or Webhook secret is not configured.");
+        if (!this.stripe || !this.webhookSecret) {
+            throw new Error('Stripe or webhook secret is not configured.')
         }
-
-        return stripe.webhooks.constructEvent(
-            payload,
-            signature,
-            process.env.STRIPE_WEBHOOK_SECRET
-        );
+        return this.stripe.webhooks.constructEvent(payload, signature, this.webhookSecret)
     }
 }
 
-// Singleton instance
-export const stripeProvider = new StripeProvider();
+// Default singleton using env vars (backward-compatible)
+export const stripeProvider = new StripeProvider()
