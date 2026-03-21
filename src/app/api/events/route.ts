@@ -113,7 +113,7 @@ export async function POST(request: Request) {
                     image,
                     description,
                     refundable: !!refundable,
-                    faqItems: faqItems ?? null,
+                    faqItems: faqItems ?? undefined,
                     isFree: !!isFree,
                     paymentGatewayId: paymentGatewayId || null,
                     locationId,
