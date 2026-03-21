@@ -82,23 +82,27 @@ export async function generateMetadata({ params }: { params: PageParams }): Prom
 }
 
 async function getEventData(orgSlug: string, eventSlug: string) {
-    const event = await prisma.event.findFirst({
-        where: { slug: eventSlug },
-        include: {
-            organization: true,
-            location: true,
-        },
-    });
+    const [event, requiredFaqs] = await Promise.all([
+        prisma.event.findFirst({
+            where: { slug: eventSlug },
+            include: { organization: true, location: true },
+        }),
+        prisma.faqTemplate.findMany({
+            where: { required: true },
+            orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+        }),
+    ]);
 
     if (!event || event.organization?.slug !== orgSlug) return null;
-    return event;
+    return { event, requiredFaqs };
 }
 
 export default async function EventPage({ params }: { params: PageParams }) {
     const { orgSlug, eventSlug } = params;
-    const event = await getEventData(orgSlug, eventSlug);
+    const result = await getEventData(orgSlug, eventSlug);
 
-    if (!event) notFound();
+    if (!result) notFound();
+    const { event, requiredFaqs } = result;
 
     const startDate = new Date(event.startDate);
     const endDate = new Date(event.endDate);
@@ -117,6 +121,13 @@ export default async function EventPage({ params }: { params: PageParams }) {
 
     const isSameDay = getYearMonthDay(startDate, timezone) === getYearMonthDay(endDate, timezone);
     const typedEvent = event as any;
+
+    // Merge required FAQ templates + event-specific FAQ items (dedup by question)
+    const eventFaqItems = (typedEvent.faqItems as { question: string; answer: string }[]) || [];
+    const requiredFaqItems = requiredFaqs.map(f => ({ question: f.question, answer: f.answer }));
+    const requiredQuestions = new Set(requiredFaqItems.map(f => f.question.toLowerCase()));
+    const extraEventFaqs = eventFaqItems.filter(f => !requiredQuestions.has(f.question.toLowerCase()));
+    const mergedFaqItems = [...requiredFaqItems, ...extraEventFaqs];
 
     return (
         <div className="min-h-screen bg-[#060606] text-white">
@@ -157,7 +168,7 @@ export default async function EventPage({ params }: { params: PageParams }) {
                                         asChild
                                         className="p-0 h-auto overflow-hidden rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white transition-all duration-300 shadow-xl shadow-emerald-600/20 border-none group"
                                     >
-                                        <Link href={`/events/${orgSlug}/${eventSlug}/buy`} className="flex items-center gap-3 px-4 h-12 w-full">
+                                        <Link href={`/events/${orgSlug}/${eventSlug}/reserve`} className="flex items-center gap-3 px-4 h-12 w-full">
                                             <div className="flex items-center justify-center w-8 h-8 rounded-full bg-white text-emerald-600 group-hover:scale-110 transition-transform duration-300 shadow-lg shadow-black/10">
                                                 <Ticket size={14} fill="currentColor" />
                                             </div>
@@ -255,9 +266,25 @@ export default async function EventPage({ params }: { params: PageParams }) {
                                     prose-ul:list-disc prose-ul:pl-6 prose-ul:mb-6
                                     prose-strong:text-white prose-strong:font-bold"
                                 dangerouslySetInnerHTML={{ __html: marked.parse(typedEvent.description) as string }}
-
-
                             />
+                        </section>
+                    )}
+
+                    {/* Event FAQ / Info */}
+                    {mergedFaqItems.length > 0 && (
+                        <section>
+                            <div className="flex items-center gap-4 mb-8">
+                                <h2 className="text-xs font-black uppercase tracking-[0.3em] text-emerald-500">Event Info</h2>
+                                <div className="flex-1 h-px bg-white/5" />
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                {mergedFaqItems.map((item, i) => (
+                                    <div key={i} className="rounded-2xl border border-white/5 bg-white/[0.02] p-5 space-y-2">
+                                        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-500">{item.question}</p>
+                                        <p className="text-sm text-gray-300 leading-relaxed">{item.answer}</p>
+                                    </div>
+                                ))}
+                            </div>
                         </section>
                     )}
                 </div>

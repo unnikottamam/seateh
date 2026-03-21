@@ -328,7 +328,7 @@ export default function SeatingMap({ eventId, isAdminMode = false }: SeatingMapP
                     // @ts-ignore
                     onOpenChange={setShowCheckout}
                     hideCloseButton={true}
-                    className="sm:max-w-[700px] w-[95vw] max-h-[90vh] overflow-y-auto bg-neutral-950 border-neutral-800 p-8 shadow-2xl"
+                    className="sm:max-w-[700px] w-[95vw] bg-neutral-950 border-neutral-800 p-8 shadow-2xl"
                 >
                     <DialogHeader className="mb-6">
                         <div className="flex justify-between items-start">

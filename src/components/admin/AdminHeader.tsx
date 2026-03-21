@@ -26,14 +26,14 @@ export default function AdminHeader() {
                     <DropdownMenuTrigger asChild>
                         <button type="button" className="flex items-center gap-3 group outline-none">
                             <div className="text-right hidden sm:block">
-                                <p className="text-sm font-medium text-white group-hover:text-blue-400 transition-colors">
+                                <p className="text-sm font-medium text-white group-hover:text-emerald-400 transition-colors">
                                     {userName}
                                 </p>
                                 <p className="text-[10px] text-gray-500 uppercase tracking-tighter">
                                     {userRole}
                                 </p>
                             </div>
-                            <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-500/20 to-purple-500/20 border border-neutral-800 flex items-center justify-center text-blue-500 font-bold group-hover:border-blue-500/50 transition-all">
+                            <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-emerald-500/20 to-teal-500/20 border border-neutral-800 flex items-center justify-center text-emerald-400 font-bold group-hover:border-emerald-500/50 transition-all">
                                 {userName.charAt(0).toUpperCase()}
                             </div>
                         </button>

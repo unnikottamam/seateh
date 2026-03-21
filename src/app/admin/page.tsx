@@ -59,7 +59,7 @@ export default function AdminOverviewPage() {
 
     const cards = [
         { label: "Total Revenue", value: `$${stats.totalRevenue}`, icon: DollarSign, color: "text-green-500", bg: "bg-green-500/10" },
-        { label: "Tickets Sold", value: stats.ticketsSold, icon: Ticket, color: "text-blue-500", bg: "bg-blue-500/10" },
+        { label: "Tickets Sold", value: stats.ticketsSold, icon: Ticket, color: "text-teal-400", bg: "bg-teal-400/10" },
         { label: "Total Orders", value: stats.totalOrders, icon: ShoppingCart, color: "text-orange-500", bg: "bg-orange-500/10" },
         { label: "Active Events", value: stats.totalEvents, icon: Calendar, color: "text-purple-500", bg: "bg-purple-500/10" },
         { label: "Total Users", value: stats.totalUsers, icon: Users, color: "text-pink-500", bg: "bg-pink-500/10" },
@@ -75,13 +75,13 @@ export default function AdminOverviewPage() {
                     Dashboard Overview
                 </h1>
                 <p className="text-gray-500 font-medium">
-                    Welcome to the <span className="text-blue-500">SeatEh</span> administration hub.
+                    Welcome to the <span className="text-emerald-500">SeatEh</span> administration hub.
                 </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {cards.map((card) => (
-                    <div key={card.label} className="group p-6 bg-neutral-900 border border-neutral-800 rounded-2xl flex items-center gap-5 hover:border-blue-500/50 hover:bg-neutral-800/50 transition-all duration-300 cursor-default">
+                    <div key={card.label} className="group p-6 bg-neutral-900 border border-neutral-800 rounded-2xl flex items-center gap-5 hover:border-emerald-500/40 hover:bg-neutral-800/50 transition-all duration-300 cursor-default">
                         <div className={`p-4 rounded-xl ${card.bg} ${card.color} group-hover:scale-110 transition-transform duration-300`}>
                             <card.icon size={28} />
                         </div>
@@ -95,8 +95,8 @@ export default function AdminOverviewPage() {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-10">
                 <div className="relative group p-8 bg-neutral-900 border border-neutral-800 rounded-3xl h-80 flex flex-col items-center justify-center overflow-hidden">
-                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 to-purple-500 opacity-50"></div>
-                    <TrendingUp className="text-blue-500/20 absolute -bottom-10 -right-10" size={200} />
+                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-500 to-teal-400 opacity-50"></div>
+                    <TrendingUp className="text-emerald-500/15 absolute -bottom-10 -right-10" size={200} />
                     <p className="text-gray-400 font-medium z-10">Revenue Analytics</p>
                     <p className="text-gray-600 text-sm z-10 mt-2 italic">Chart visualization coming in next update</p>
                 </div>

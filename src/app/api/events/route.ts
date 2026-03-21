@@ -53,9 +53,9 @@ interface CreateEventRequest {
     image?: string
     description?: string
     refundable?: boolean
+    faqItems?: { question: string; answer: string }[]
     locationId: string
     organizationId?: string
-
 }
 
 export async function POST(request: Request) {
@@ -66,7 +66,7 @@ export async function POST(request: Request) {
         }
 
         const body: CreateEventRequest = await request.json();
-        const { name, slug, startDate, endDate, timezone, image, description, refundable, locationId, organizationId } = body;
+        const { name, slug, startDate, endDate, timezone, image, description, refundable, faqItems, locationId, organizationId } = body;
 
 
         if (!name || !slug || !startDate || !endDate || !timezone || !locationId) {
@@ -111,6 +111,7 @@ export async function POST(request: Request) {
                     image,
                     description,
                     refundable: !!refundable,
+                    faqItems: faqItems ?? null,
                     locationId,
                     organizationId: resolvedOrgId,
 

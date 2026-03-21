@@ -19,13 +19,13 @@ export interface SelectProps {
     disabled?: boolean
 }
 
-const Select: React.FC<SelectProps> = ({ 
-    value, 
-    onValueChange, 
-    placeholder, 
-    options, 
-    className, 
-    disabled 
+const Select: React.FC<SelectProps> = ({
+    value,
+    onValueChange,
+    placeholder,
+    options,
+    className,
+    disabled
 }) => {
     const [open, setOpen] = React.useState(false)
     const selectedOption = options.find(opt => opt.value === value)
@@ -33,50 +33,77 @@ const Select: React.FC<SelectProps> = ({
     const trigger = (
         <button
             type="button"
+            style={{ color: value ? '#ffffff' : '#6b7280' }}
             className={cn(
-                "flex h-10 w-full items-center justify-between rounded-xl border border-neutral-800 bg-neutral-950 px-4 py-2 text-sm text-white transition-all hover:border-neutral-700 focus:outline-none focus:ring-1 focus:ring-emerald-500/50 focus:border-emerald-500/50 disabled:cursor-not-allowed disabled:opacity-50",
-                !value && "text-gray-600",
+                "flex h-10 w-full items-center justify-between rounded-xl border border-neutral-800 bg-neutral-950 px-4 py-2 text-sm transition-all hover:border-neutral-700 focus:outline-none focus:ring-1 focus:ring-emerald-500/50 focus:border-emerald-500/50 disabled:cursor-not-allowed disabled:opacity-50",
                 className
             )}
             disabled={disabled}
         >
             <span className="truncate">{selectedOption ? selectedOption.label : placeholder}</span>
-            <ChevronDown className="h-4 w-4 opacity-50 transition-transform duration-200" style={{ transform: open ? 'rotate(180deg)' : 'none' }} />
+            <ChevronDown
+                className="h-4 w-4 opacity-50 shrink-0 ml-2"
+                style={{ transform: open ? 'rotate(180deg)' : 'none' }}
+            />
         </button>
     )
 
     return (
-        <div className={cn("relative w-full", className)}>
-            <Popover
-                trigger={trigger}
-                open={open}
-                onOpenChange={setOpen}
-            >
+        <div className="relative w-full">
+            <Popover trigger={trigger} open={open} onOpenChange={setOpen} matchWidth>
                 <div
                     onMouseDown={(e) => e.stopPropagation()}
-                    className="w-full min-w-[var(--radix-popover-trigger-width)] max-h-60 overflow-auto p-1 bg-neutral-950 border border-neutral-800 shadow-2xl rounded-xl"
+                    style={{ backgroundColor: '#171717', color: '#ffffff' }}
+                    className="w-full max-h-60 overflow-auto p-1 rounded-xl"
                 >
-                    <div className="space-y-1">
-                        {options.map((opt) => (
+                    {options.map((opt) => {
+                        const isSelected = value === opt.value
+                        return (
                             <button
                                 key={opt.value}
                                 type="button"
-                                className={cn(
-                                    "relative flex w-full cursor-default select-none items-center rounded-lg py-2 pl-8 pr-4 text-sm outline-none transition-colors text-gray-400 hover:bg-white/5 hover:text-white text-left",
-                                    value === opt.value && "bg-emerald-500/10 text-emerald-400 font-bold"
-                                )}
+                                style={{
+                                    color: isSelected ? '#34d399' : '#e5e7eb',
+                                    backgroundColor: isSelected ? 'rgba(16,185,129,0.12)' : 'transparent',
+                                    display: 'flex',
+                                    width: '100%',
+                                    alignItems: 'center',
+                                    textAlign: 'left',
+                                    fontSize: '0.875rem',
+                                    fontWeight: isSelected ? 700 : 400,
+                                    padding: '0.5rem 1rem 0.5rem 2rem',
+                                    borderRadius: '0.5rem',
+                                    position: 'relative',
+                                    cursor: 'pointer',
+                                    border: 'none',
+                                    outline: 'none',
+                                }}
+                                onMouseEnter={e => {
+                                    if (!isSelected) {
+                                        (e.currentTarget as HTMLButtonElement).style.backgroundColor = 'rgba(255,255,255,0.07)'
+                                        ;(e.currentTarget as HTMLButtonElement).style.color = '#ffffff'
+                                    }
+                                }}
+                                onMouseLeave={e => {
+                                    if (!isSelected) {
+                                        (e.currentTarget as HTMLButtonElement).style.backgroundColor = 'transparent'
+                                        ;(e.currentTarget as HTMLButtonElement).style.color = '#e5e7eb'
+                                    }
+                                }}
                                 onClick={() => {
                                     onValueChange(opt.value)
                                     setOpen(false)
                                 }}
                             >
-                                <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
-                                    {value === opt.value && <Check className="h-4 w-4" />}
+                                <span style={{ position: 'absolute', left: '0.5rem', width: '1rem', display: 'flex', justifyContent: 'center' }}>
+                                    {isSelected && <Check size={14} />}
                                 </span>
-                                <span className="truncate">{opt.label}</span>
+                                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                    {opt.label}
+                                </span>
                             </button>
-                        ))}
-                    </div>
+                        )
+                    })}
                 </div>
             </Popover>
         </div>

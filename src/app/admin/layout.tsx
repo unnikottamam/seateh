@@ -6,7 +6,8 @@ import {
     Home,
     Calendar,
     MapPin,
-    Settings
+    Settings,
+    MessageCircleQuestion
 } from "lucide-react";
 
 import AdminHeader from "@/components/admin/AdminHeader";
@@ -66,6 +67,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                         >
                             <Users size={18} className="group-hover:text-pink-500 transition-colors" />
                             <span className="font-medium">Users</span>
+                        </Link>
+                    )}
+                    {['ADMIN', 'SUPER_ADMIN'].includes(session?.user?.role ?? '') && (
+                        <Link
+                            href="/admin/faq"
+                            className="flex items-center gap-3 px-4 py-3 text-gray-400 hover:text-white hover:bg-neutral-800 rounded-xl transition-all group"
+                        >
+                            <MessageCircleQuestion size={18} className="group-hover:text-yellow-400 transition-colors" />
+                            <span className="font-medium">FAQ Templates</span>
                         </Link>
                     )}
 

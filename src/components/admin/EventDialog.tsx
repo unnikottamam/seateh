@@ -22,6 +22,7 @@ import { StatusDialog, type StatusDialogType } from "@/components/ui/StatusDialo
 
 import { useSession } from "next-auth/react";
 import CloudinaryUpload from "./CloudinaryUpload";
+import EventFaqEditor, { type FaqItem } from "./EventFaqEditor";
 
 const CANADIAN_TIMEZONES = [
     { label: "Pacific Time (Vancouver)", value: "America/Vancouver" },
@@ -70,6 +71,7 @@ interface Event {
     youtubeVideoUrl?: string | null
     locationId: string
     organizationId: string
+    faqItems?: FaqItem[] | null
 }
 
 
@@ -104,6 +106,8 @@ export default function EventDialog({
     const isEdit = !!event;
     const { data: session } = useSession();
     const isOrgUser = session?.user?.role === 'ORGANIZATION';
+
+    const [faqItems, setFaqItems] = useState<FaqItem[]>([]);
 
     // Status Dialog State
     const [statusConfig, setStatusConfig] = useState<{
@@ -168,20 +172,22 @@ export default function EventDialog({
                     locationId: event.locationId,
                     organizationId: event.organizationId || defaultOrgId,
                 });
+                setFaqItems(Array.isArray(event.faqItems) ? event.faqItems : []);
             } else {
-                reset({ 
-                    name: "", 
-                    slug: "", 
-                    startDate: "", 
+                reset({
+                    name: "",
+                    slug: "",
+                    startDate: "",
                     endDate: "",
                     timezone: "America/Vancouver",
                     image: null,
                     description: "",
                     refundable: false,
                     youtubeVideoUrl: null,
-                    locationId: locations[0]?.id || "", 
-                    organizationId: defaultOrgId 
+                    locationId: locations[0]?.id || "",
+                    organizationId: defaultOrgId
                 });
+                setFaqItems([]);
             }
             setLastResetKey(currentKey);
         } else if (!open && lastResetKey !== null) {
@@ -200,7 +206,7 @@ export default function EventDialog({
             const response = await fetch(url, {
                 method,
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(data),
+                body: JSON.stringify({ ...data, faqItems }),
             });
 
             if (response.ok) {
@@ -230,11 +236,11 @@ export default function EventDialog({
     return (
         <>
             <Dialog open={open} onOpenChange={onOpenChange}>
-                <DialogContent onOpenChange={onOpenChange} className="sm:max-w-4xl p-0 overflow-hidden border-neutral-800 bg-neutral-950">
+                <DialogContent onOpenChange={onOpenChange} className="sm:max-w-4xl p-0 border-neutral-800 bg-neutral-950">
 
 
                     <DialogHeader className="p-6 pb-0 pr-12">
-                        <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
+                        <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-emerald-400 to-teal-300 bg-clip-text text-transparent">
                             {isEdit ? 'Edit Event Details' : 'Create New Event'}
                         </DialogTitle>
                         <p className="text-sm text-gray-400 mt-1">
@@ -242,7 +248,7 @@ export default function EventDialog({
                         </p>
                     </DialogHeader>
 
-                    <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-6 max-h-[80vh] overflow-y-auto custom-scrollbar">
+                    <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-6">
                         <div className="space-y-4">
                             <div className="space-y-2">
                                 <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-500 ml-1">Event Poster</Label>
@@ -258,7 +264,7 @@ export default function EventDialog({
                                 <Input
                                     id="name"
                                     placeholder="Summer Music Festival"
-                                    className="h-11 bg-neutral-900 border-neutral-800 rounded-xl focus:ring-2 focus:ring-blue-500/20"
+                                    className="h-11 bg-neutral-900 border-neutral-800 rounded-xl focus:ring-2 focus:ring-emerald-500/20"
                                     {...register("name")}
                                 />
                                 {errors.name && <p className="text-red-500 text-xs mt-1 ml-1">{errors.name.message}</p>}
@@ -269,7 +275,7 @@ export default function EventDialog({
                                 <Input
                                     id="slug"
                                     placeholder="summer-music-festival"
-                                    className="h-11 bg-neutral-900 border-neutral-800 rounded-xl focus:ring-2 focus:ring-blue-500/20 font-mono text-sm"
+                                    className="h-11 bg-neutral-900 border-neutral-800 rounded-xl focus:ring-2 focus:ring-emerald-500/20 font-mono text-sm"
                                     {...register("slug")}
                                 />
                                 {errors.slug && <p className="text-red-500 text-xs mt-1 ml-1">{errors.slug.message}</p>}
@@ -280,7 +286,7 @@ export default function EventDialog({
                                 <Input
                                     id="youtubeVideoUrl"
                                     placeholder="https://www.youtube.com/watch?v=..."
-                                    className="h-11 bg-neutral-900 border-neutral-800 rounded-xl focus:ring-2 focus:ring-blue-500/20"
+                                    className="h-11 bg-neutral-900 border-neutral-800 rounded-xl focus:ring-2 focus:ring-emerald-500/20"
                                     {...register("youtubeVideoUrl")}
                                 />
                                 {errors.youtubeVideoUrl && <p className="text-red-500 text-xs mt-1 ml-1">{errors.youtubeVideoUrl.message}</p>}
@@ -377,6 +383,15 @@ export default function EventDialog({
                                     {errors.organizationId && <p className="text-red-500 text-xs mt-1 ml-1">{errors.organizationId.message}</p>}
                                 </div>
                             )}
+
+                            <div className="space-y-2 pt-2">
+                                <div className="flex items-center gap-3 mb-1">
+                                    <span className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-500 ml-1">Event Info & FAQ</span>
+                                    <div className="flex-1 h-px bg-white/5" />
+                                </div>
+                                <p className="text-xs text-gray-500 ml-1">Add Q&amp;A items that will be displayed on the event page (e.g. age requirements, dress code).</p>
+                                <EventFaqEditor value={faqItems} onChange={setFaqItems} />
+                            </div>
                         </div>
 
                         <DialogFooter className="pt-4 border-t border-neutral-800">
@@ -391,7 +406,7 @@ export default function EventDialog({
                             <Button
                                 type="submit"
                                 disabled={isSubmitting}
-                                className="h-11 px-8 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-medium transition-all shadow-lg shadow-blue-600/20"
+                                className="h-11 px-8 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-medium transition-all shadow-lg shadow-emerald-600/20"
                             >
                                 {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                 {isEdit ? 'Save Changes' : 'Create Event'}

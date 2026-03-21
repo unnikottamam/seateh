@@ -12,7 +12,17 @@ interface PageParams {
     eventSlug: string;
 }
 
-export default async function BuyPage({ params }: { params: PageParams }) {
+function formatDate(date: Date, timezone: string) {
+    return new Intl.DateTimeFormat('en-US', {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric',
+        timeZone: timezone
+    }).format(date);
+}
+
+export default async function ReservePage({ params }: { params: PageParams }) {
     const { orgSlug, eventSlug } = params;
 
     const event = await prisma.event.findFirst({
@@ -28,15 +38,21 @@ export default async function BuyPage({ params }: { params: PageParams }) {
     }
 
     const sections = (event.location?.sections as any[]) || [];
+    const startDate = new Date(event.startDate);
 
     return (
         <div className="min-h-screen bg-black text-white">
             <main className="max-w-7xl mx-auto px-4 py-8">
                 <div className="flex flex-col items-center gap-12">
                     <div className="w-full max-w-2xl flex flex-col items-center gap-8">
-                        <h1 className="text-3xl sm:text-5xl font-black tracking-tighter text-center leading-none">
-                            {event.name}
-                        </h1>
+                        <div className="flex flex-col items-center gap-2 text-center">
+                            <h1 className="text-3xl sm:text-5xl font-black tracking-tighter leading-none">
+                                {event.name}
+                            </h1>
+                            <p className="text-sm text-gray-400 font-medium">
+                                {formatDate(startDate, event.timezone)}
+                            </p>
+                        </div>
                         <Button
                             asChild
                             variant="outline"

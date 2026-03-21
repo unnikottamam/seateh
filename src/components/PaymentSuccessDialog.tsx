@@ -69,7 +69,7 @@ export default function PaymentSuccessDialog({
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent 
-                className="sm:max-w-[550px] w-[95vw] max-h-[95vh] overflow-y-auto bg-neutral-950 border-neutral-800 p-0 shadow-2xl custom-scrollbar"
+                className="sm:max-w-[550px] w-[95vw] bg-neutral-950 border-neutral-800 p-0 shadow-2xl"
                 hideCloseButton={true}
             >
                 <div className="relative overflow-hidden pt-12 pb-8 px-8 flex flex-col items-center text-center">

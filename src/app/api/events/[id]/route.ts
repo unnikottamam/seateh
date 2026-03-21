@@ -81,6 +81,7 @@ export async function PUT(
                 description: body.description,
                 refundable: body.refundable !== undefined ? !!body.refundable : undefined,
                 youtubeVideoUrl: body.youtubeVideoUrl,
+                faqItems: body.faqItems !== undefined ? body.faqItems : undefined,
                 updatedBy: session.user.id,
 
             }

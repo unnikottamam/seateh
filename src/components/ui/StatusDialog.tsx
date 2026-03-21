@@ -51,19 +51,19 @@ export function StatusDialog({
     action = null
 }: StatusDialogProps) {
     const Icons: Record<StatusDialogType, React.ReactNode> = {
-        info: <Info className="h-6 w-6 text-blue-500" />,
+        info: <Info className="h-6 w-6 text-emerald-400" />,
         success: <CheckCircle2 className="h-6 w-6 text-emerald-500" />,
         warning: <AlertTriangle className="h-6 w-6 text-amber-500" />,
         error: <XCircle className="h-6 w-6 text-red-500" />,
-        confirm: <AlertTriangle className="h-6 w-6 text-blue-500" />
+        confirm: <AlertTriangle className="h-6 w-6 text-emerald-400" />
     }
 
     const Colors: Record<StatusDialogType, string> = {
-        info: "border-blue-500/20 bg-blue-500/5",
+        info: "border-emerald-500/20 bg-emerald-500/5",
         success: "border-emerald-500/20 bg-emerald-500/5",
         warning: "border-amber-500/20 bg-amber-500/5",
         error: "border-red-500/20 bg-red-500/5",
-        confirm: "border-blue-500/20 bg-blue-500/5"
+        confirm: "border-emerald-500/20 bg-emerald-500/5"
     }
 
     const handleConfirm = () => {
@@ -90,7 +90,7 @@ export function StatusDialog({
                     {showInput && (
                         <input
                             autoFocus
-                            className="w-full h-12 bg-neutral-900 border border-neutral-800 rounded-xl px-4 text-white focus:ring-2 focus:ring-blue-500/20 outline-none transition-all"
+                            className="w-full h-12 bg-neutral-900 border border-neutral-800 rounded-xl px-4 text-white focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all"
                             placeholder={inputPlaceholder}
                             value={inputValue}
                             onChange={(e) => onInputChange?.(e.target.value)}
@@ -116,7 +116,7 @@ export function StatusDialog({
                                     className={cn(
                                         "min-h-[3rem] h-auto py-3 w-full px-4 rounded-xl font-bold transition-all shadow-lg text-sm whitespace-normal break-words leading-tight",
                                         type === "error" ? "bg-red-600 hover:bg-red-700 shadow-red-600/20" :
-                                            "bg-blue-600 hover:bg-blue-700 shadow-blue-600/20"
+                                            "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20"
                                     )}
                                 >
                                     {confirmLabel}
