@@ -5,7 +5,9 @@
       "Bash(grep -r \"SeatEh\\\\|Seateh\\\\|logo\" /c/Users/12502/Documents/Projects/Playground/ticket-seating-system/src --include=*.tsx --include=*.ts)",
       "Bash(node -e \":*)",
       "Bash(ls:*)",
-      "Bash(node -e \"console.log\\(require\\(''crypto''\\).randomBytes\\(32\\).toString\\(''hex''\\)\\)\")"
+      "Bash(node -e \"console.log\\(require\\(''crypto''\\).randomBytes\\(32\\).toString\\(''hex''\\)\\)\")",
+      "Bash(xargs grep:*)",
+      "Bash(find src/app/admin -name *.tsx)"
     ]
   }
 }

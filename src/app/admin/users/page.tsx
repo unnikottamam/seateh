@@ -3,9 +3,11 @@
 import { useState, useEffect } from 'react';
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Plus } from "lucide-react";
+import { Plus, Eye, ShieldCheck, ShieldOff } from "lucide-react";
 import AdminDataTable, { type Column } from "@/components/admin/AdminDataTable";
 import UserDialog from "@/components/admin/UserDialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { StatusDialog, type StatusDialogType } from "@/components/ui/StatusDialog";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 
@@ -14,8 +16,17 @@ interface User {
     name: string
     email: string
     role: string
+    slug?: string
+    phone?: string
+    address?: string
     emailVerified: string | null
     createdAt: string
+}
+
+const roleBadgeClass: Record<string, string> = {
+    SUPER_ADMIN: 'bg-purple-500/10 text-purple-400 hover:bg-purple-500/20',
+    ADMIN: 'bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20',
+    ORGANIZATION: 'bg-blue-500/10 text-blue-400 hover:bg-blue-500/20',
 }
 
 export default function AdminUsersPage() {
@@ -23,7 +34,13 @@ export default function AdminUsersPage() {
     const router = useRouter();
     const [users, setUsers] = useState<User[]>([]);
     const [loading, setLoading] = useState(true);
-    const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [createDialogOpen, setCreateDialogOpen] = useState(false);
+    const [viewUser, setViewUser] = useState<User | null>(null);
+    const [verifying, setVerifying] = useState(false);
+
+    const [statusConfig, setStatusConfig] = useState<{
+        open: boolean; type: StatusDialogType; title: string; description: string; onConfirm?: () => void
+    }>({ open: false, type: 'info', title: '', description: '' });
 
     useEffect(() => {
         if (status === "authenticated" && session?.user?.role === "ORGANIZATION") {
@@ -43,31 +60,43 @@ export default function AdminUsersPage() {
         }
     };
 
-    useEffect(() => {
-        fetchData();
-    }, []);
+    useEffect(() => { fetchData(); }, []);
+
+    const handleView = async (user: User) => {
+        const res = await fetch(`/api/users/${user.id}`);
+        if (res.ok) setViewUser(await res.json());
+    };
+
+    const handleVerify = async (verify: boolean) => {
+        if (!viewUser) return;
+        setVerifying(true);
+        try {
+            const res = await fetch(`/api/users/${viewUser.id}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ verify }),
+            });
+            if (res.ok) {
+                const updated = await res.json();
+                setViewUser(prev => prev ? { ...prev, emailVerified: updated.emailVerified } : prev);
+                fetchData();
+            } else {
+                setStatusConfig({ open: true, type: 'error', title: 'Failed', description: 'Could not update verification status.' });
+            }
+        } finally {
+            setVerifying(false);
+        }
+    };
 
     const columns: Column<User>[] = [
-        {
-            header: "User ID",
-            key: "id",
-            className: "font-mono text-xs text-gray-400"
-        },
-        {
-            header: "Name",
-            key: "name",
-            className: "font-medium text-white"
-        },
-        {
-            header: "Email",
-            key: "email"
-        },
+        { header: "Name", key: "name", className: "font-medium text-white" },
+        { header: "Email", key: "email" },
         {
             header: "Role",
             key: "role",
             render: (row) => (
-                <Badge variant={row.role === 'ADMIN' ? 'default' : 'secondary'} className={row.role === 'ADMIN' ? 'bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20' : ''}>
-                    {row.role}
+                <Badge variant="secondary" className={roleBadgeClass[row.role] ?? ''}>
+                    {row.role.replace('_', ' ')}
                 </Badge>
             )
         },
@@ -75,8 +104,8 @@ export default function AdminUsersPage() {
             header: "Verified",
             key: "emailVerified",
             render: (row) => (
-                <Badge variant="outline" className={row.emailVerified ? 'text-green-500 border-green-500/20' : 'text-gray-500 border-gray-500/20'}>
-                    {row.emailVerified ? 'Yes' : 'No'}
+                <Badge variant="outline" className={row.emailVerified ? 'text-emerald-400 border-emerald-500/20' : 'text-gray-500 border-gray-500/20'}>
+                    {row.emailVerified ? 'Verified' : 'Unverified'}
                 </Badge>
             )
         },
@@ -84,6 +113,18 @@ export default function AdminUsersPage() {
             header: "Joined",
             key: "createdAt",
             render: (row) => new Date(row.createdAt).toLocaleDateString()
+        },
+        {
+            header: "Actions",
+            key: "actions",
+            className: "text-right",
+            render: (row) => (
+                <div className="flex justify-end">
+                    <Button variant="ghost" size="icon" title="View & Verify" onClick={() => handleView(row)}>
+                        <Eye size={16} />
+                    </Button>
+                </div>
+            )
         }
     ];
 
@@ -96,7 +137,7 @@ export default function AdminUsersPage() {
                     <h1 className="text-3xl font-bold tracking-tight">Users</h1>
                     <p className="text-muted-foreground">Manage system users and their roles.</p>
                 </div>
-                <Button onClick={() => setIsDialogOpen(true)} className="bg-emerald-700 hover:bg-emerald-600 text-white">
+                <Button onClick={() => setCreateDialogOpen(true)}>
                     <Plus className="mr-2 h-4 w-4" />
                     Create User
                 </Button>
@@ -109,10 +150,117 @@ export default function AdminUsersPage() {
                 pageSize={10}
             />
 
-            <UserDialog 
-                open={isDialogOpen} 
-                onOpenChange={setIsDialogOpen} 
-                onSuccess={fetchData} 
+            <UserDialog
+                open={createDialogOpen}
+                onOpenChange={setCreateDialogOpen}
+                onSuccess={fetchData}
+            />
+
+            {/* View & Verify Modal */}
+            <Dialog open={!!viewUser} onOpenChange={(open) => { if (!open) setViewUser(null); }}>
+                {viewUser && (
+                    <DialogContent
+                        onOpenChange={() => setViewUser(null)}
+                        className="sm:max-w-[480px] p-0 overflow-hidden border-neutral-800 bg-neutral-950"
+                    >
+                        <DialogHeader className="p-6 pb-0 pr-12">
+                            <DialogTitle className="text-2xl font-bold text-white">
+                                User Profile
+                            </DialogTitle>
+                            <p className="text-sm font-bold mt-1 uppercase tracking-tight" style={{ color: viewUser.emailVerified ? '#34d399' : '#f87171' }}>
+                                {viewUser.emailVerified ? 'Verified' : 'Not Verified'}
+                            </p>
+                        </DialogHeader>
+
+                        <div className="p-6 space-y-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-neutral-900/50 p-4 rounded-xl border border-neutral-800">
+                                <div className="space-y-1">
+                                    <p className="text-xs font-black uppercase tracking-widest text-gray-500">Name</p>
+                                    <p className="font-bold text-white">{viewUser.name || '—'}</p>
+                                </div>
+                                <div className="space-y-1">
+                                    <p className="text-xs font-black uppercase tracking-widest text-gray-500">Email</p>
+                                    <p className="font-bold text-white">{viewUser.email}</p>
+                                </div>
+                                <div className="space-y-1">
+                                    <p className="text-xs font-black uppercase tracking-widest text-gray-500">Role</p>
+                                    <Badge variant="secondary" className={roleBadgeClass[viewUser.role] ?? ''}>
+                                        {viewUser.role.replace('_', ' ')}
+                                    </Badge>
+                                </div>
+                                <div className="space-y-1">
+                                    <p className="text-xs font-black uppercase tracking-widest text-gray-500">Joined</p>
+                                    <p className="font-bold text-white">{new Date(viewUser.createdAt).toLocaleDateString()}</p>
+                                </div>
+                                {viewUser.phone && (
+                                    <div className="space-y-1">
+                                        <p className="text-xs font-black uppercase tracking-widest text-gray-500">Phone</p>
+                                        <p className="font-bold text-white">{viewUser.phone}</p>
+                                    </div>
+                                )}
+                                {viewUser.slug && (
+                                    <div className="space-y-1">
+                                        <p className="text-xs font-black uppercase tracking-widest text-gray-500">Slug</p>
+                                        <p className="font-bold text-white font-mono">{viewUser.slug}</p>
+                                    </div>
+                                )}
+                                {viewUser.address && (
+                                    <div className="col-span-2 space-y-1">
+                                        <p className="text-xs font-black uppercase tracking-widest text-gray-500">Address</p>
+                                        <p className="font-bold text-white">{viewUser.address}</p>
+                                    </div>
+                                )}
+                                {viewUser.emailVerified && (
+                                    <div className="col-span-2 space-y-1">
+                                        <p className="text-xs font-black uppercase tracking-widest text-gray-500">Verified On</p>
+                                        <p className="font-bold text-white">{new Date(viewUser.emailVerified).toLocaleString()}</p>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                        <DialogFooter className="px-6 pb-6 pt-4 border-t border-neutral-800 flex items-center">
+                            <Button
+                                variant="ghost"
+                                className="mr-auto h-12 px-6 rounded-xl hover:bg-neutral-900 text-gray-400 hover:text-white transition-colors font-bold"
+                                onClick={() => setViewUser(null)}
+                            >
+                                Close
+                            </Button>
+                            {viewUser.emailVerified ? (
+                                <Button
+                                    variant="ghost"
+                                    disabled={verifying}
+                                    onClick={() => setStatusConfig({
+                                        open: true,
+                                        type: 'confirm',
+                                        title: 'Revoke Verification?',
+                                        description: `This will mark ${viewUser.name || viewUser.email} as unverified.`,
+                                        onConfirm: () => handleVerify(false),
+                                    })}
+                                    className="h-12 px-8 rounded-xl text-red-400 hover:text-red-300 hover:bg-red-500/10 font-bold"
+                                >
+                                    <ShieldOff size={16} className="mr-2" />
+                                    Revoke Verification
+                                </Button>
+                            ) : (
+                                <Button
+                                    disabled={verifying}
+                                    onClick={() => handleVerify(true)}
+                                    className="h-12 px-8 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold shadow-lg shadow-emerald-700/20"
+                                >
+                                    <ShieldCheck size={16} className="mr-2" />
+                                    {verifying ? 'Verifying…' : 'Verify User'}
+                                </Button>
+                            )}
+                        </DialogFooter>
+                    </DialogContent>
+                )}
+            </Dialog>
+
+            <StatusDialog
+                onOpenChange={(open) => setStatusConfig(prev => ({ ...prev, open }))}
+                {...statusConfig}
             />
         </div>
     );
