@@ -252,7 +252,7 @@ export default function ProfilePage() {
                         <h2 className="text-xl font-bold text-white leading-tight">{session?.user?.name as string}</h2>
                         <div className="flex items-center gap-2 text-emerald-400 mt-1">
                             <ShieldCheck size={14} />
-                            <span className="text-[10px] font-bold uppercase tracking-widest">{(session?.user as any)?.role}</span>
+                            <span className="text-[10px] font-bold uppercase tracking-widest">{((session?.user as any)?.role as string)?.replace(/_/g, ' ')}</span>
                         </div>
                     </div>
                 </div>

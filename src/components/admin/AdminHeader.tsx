@@ -17,7 +17,7 @@ export default function AdminHeader() {
 
     const user = session?.user as any;
     const userName = user?.name || (user?.email ? user.email.split('@')[0] : "Admin");
-    const userRole = user?.role || "Administrator";
+    const userRole = (user?.role || "Administrator").replace(/_/g, ' ');
 
     return (
         <header className="h-16 border-b border-neutral-800 bg-neutral-950/50 backdrop-blur-md sticky top-0 z-30 px-8 flex items-center justify-end">

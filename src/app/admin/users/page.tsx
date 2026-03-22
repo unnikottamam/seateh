@@ -96,7 +96,7 @@ export default function AdminUsersPage() {
             key: "role",
             render: (row) => (
                 <Badge variant="secondary" className={roleBadgeClass[row.role] ?? ''}>
-                    {row.role.replace('_', ' ')}
+                    {row.role.replace(/_/g, ' ')}
                 </Badge>
             )
         },
@@ -172,57 +172,57 @@ export default function AdminUsersPage() {
                             </p>
                         </DialogHeader>
 
-                        <div className="p-6 space-y-4">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-neutral-900/50 p-4 rounded-xl border border-neutral-800">
-                                <div className="space-y-1">
-                                    <p className="text-xs font-black uppercase tracking-widest text-gray-500">Name</p>
-                                    <p className="font-bold text-white">{viewUser.name || '—'}</p>
+                        <div className="p-6">
+                            <div className="bg-neutral-900/50 rounded-xl border border-neutral-800 divide-y divide-neutral-800">
+                                <div className="flex items-center justify-between px-4 py-3">
+                                    <p className="text-xs font-black uppercase tracking-widest text-gray-500 shrink-0 w-24">Name</p>
+                                    <p className="font-bold text-white text-right">{viewUser.name || '—'}</p>
                                 </div>
-                                <div className="space-y-1">
-                                    <p className="text-xs font-black uppercase tracking-widest text-gray-500">Email</p>
-                                    <p className="font-bold text-white">{viewUser.email}</p>
+                                <div className="flex items-center justify-between px-4 py-3">
+                                    <p className="text-xs font-black uppercase tracking-widest text-gray-500 shrink-0 w-24">Email</p>
+                                    <p className="font-bold text-white text-right break-all">{viewUser.email}</p>
                                 </div>
-                                <div className="space-y-1">
-                                    <p className="text-xs font-black uppercase tracking-widest text-gray-500">Role</p>
+                                <div className="flex items-center justify-between px-4 py-3">
+                                    <p className="text-xs font-black uppercase tracking-widest text-gray-500 shrink-0 w-24">Role</p>
                                     <Badge variant="secondary" className={roleBadgeClass[viewUser.role] ?? ''}>
-                                        {viewUser.role.replace('_', ' ')}
+                                        {viewUser.role.replace(/_/g, ' ')}
                                     </Badge>
                                 </div>
-                                <div className="space-y-1">
-                                    <p className="text-xs font-black uppercase tracking-widest text-gray-500">Joined</p>
-                                    <p className="font-bold text-white">{new Date(viewUser.createdAt).toLocaleDateString()}</p>
+                                <div className="flex items-center justify-between px-4 py-3">
+                                    <p className="text-xs font-black uppercase tracking-widest text-gray-500 shrink-0 w-24">Joined</p>
+                                    <p className="font-bold text-white text-right">{new Date(viewUser.createdAt).toLocaleDateString()}</p>
                                 </div>
                                 {viewUser.phone && (
-                                    <div className="space-y-1">
-                                        <p className="text-xs font-black uppercase tracking-widest text-gray-500">Phone</p>
-                                        <p className="font-bold text-white">{viewUser.phone}</p>
+                                    <div className="flex items-center justify-between px-4 py-3">
+                                        <p className="text-xs font-black uppercase tracking-widest text-gray-500 shrink-0 w-24">Phone</p>
+                                        <p className="font-bold text-white text-right">{viewUser.phone}</p>
                                     </div>
                                 )}
                                 {viewUser.slug && (
-                                    <div className="space-y-1">
-                                        <p className="text-xs font-black uppercase tracking-widest text-gray-500">Slug</p>
-                                        <p className="font-bold text-white font-mono">{viewUser.slug}</p>
+                                    <div className="flex items-center justify-between px-4 py-3">
+                                        <p className="text-xs font-black uppercase tracking-widest text-gray-500 shrink-0 w-24">Slug</p>
+                                        <p className="font-bold text-white text-right font-mono">{viewUser.slug}</p>
                                     </div>
                                 )}
                                 {viewUser.address && (
-                                    <div className="col-span-2 space-y-1">
-                                        <p className="text-xs font-black uppercase tracking-widest text-gray-500">Address</p>
-                                        <p className="font-bold text-white">{viewUser.address}</p>
+                                    <div className="flex items-center justify-between px-4 py-3">
+                                        <p className="text-xs font-black uppercase tracking-widest text-gray-500 shrink-0 w-24">Address</p>
+                                        <p className="font-bold text-white text-right">{viewUser.address}</p>
                                     </div>
                                 )}
                                 {viewUser.emailVerified && (
-                                    <div className="col-span-2 space-y-1">
-                                        <p className="text-xs font-black uppercase tracking-widest text-gray-500">Verified On</p>
-                                        <p className="font-bold text-white">{new Date(viewUser.emailVerified).toLocaleString()}</p>
+                                    <div className="flex items-center justify-between px-4 py-3">
+                                        <p className="text-xs font-black uppercase tracking-widest text-gray-500 shrink-0 w-24">Verified On</p>
+                                        <p className="font-bold text-white text-right">{new Date(viewUser.emailVerified).toLocaleString()}</p>
                                     </div>
                                 )}
                             </div>
                         </div>
 
-                        <DialogFooter className="px-6 pb-6 pt-4 border-t border-neutral-800 flex items-center">
+                        <DialogFooter className="px-6 pb-6 pt-4 border-t border-neutral-800 flex flex-col-reverse sm:flex-row sm:items-center gap-2">
                             <Button
                                 variant="ghost"
-                                className="mr-auto h-12 px-6 rounded-xl hover:bg-neutral-900 text-gray-400 hover:text-white transition-colors font-bold"
+                                className="w-full sm:w-auto sm:mr-auto h-12 px-6 rounded-xl hover:bg-neutral-900 text-gray-400 hover:text-white transition-colors font-bold"
                                 onClick={() => setViewUser(null)}
                             >
                                 Close
@@ -238,7 +238,7 @@ export default function AdminUsersPage() {
                                         description: `This will mark ${viewUser.name || viewUser.email} as unverified.`,
                                         onConfirm: () => handleVerify(false),
                                     })}
-                                    className="h-12 px-8 rounded-xl text-red-400 hover:text-red-300 hover:bg-red-500/10 font-bold"
+                                    className="w-full sm:w-auto h-12 px-8 rounded-xl text-red-400 hover:text-red-300 hover:bg-red-500/10 font-bold"
                                 >
                                     <ShieldOff size={16} className="mr-2" />
                                     Revoke Verification
@@ -247,7 +247,7 @@ export default function AdminUsersPage() {
                                 <Button
                                     disabled={verifying}
                                     onClick={() => handleVerify(true)}
-                                    className="h-12 px-8 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold shadow-lg shadow-emerald-700/20"
+                                    className="w-full sm:w-auto h-12 px-8 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold shadow-lg shadow-emerald-700/20"
                                 >
                                     <ShieldCheck size={16} className="mr-2" />
                                     {verifying ? 'Verifying…' : 'Verify User'}

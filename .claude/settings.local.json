@@ -27,7 +27,11 @@
       "Bash(find /c/Users/12502/Documents/Projects/Playground/ticket-seating-system/node_modules/@better-auth -name *.mjs)",
       "Bash(find /c/Users/12502/Documents/Projects/Playground/ticket-seating-system/node_modules -path */prisma-adapter/dist* -name *.mjs)",
       "Bash(find /c/Users/12502/Documents/Projects/Playground/ticket-seating-system/node_modules -path *better-auth* -name adapter*)",
-      "Bash(find /c/Users/12502/Documents/Projects/Playground/ticket-seating-system/node_modules -path *@better-auth/core* -name *.mjs)"
+      "Bash(find /c/Users/12502/Documents/Projects/Playground/ticket-seating-system/node_modules -path *@better-auth/core* -name *.mjs)",
+      "Bash(find C:Users12502DocumentsProjectsPlaygroundticket-seating-systemsrcappapiauth[...nextauth] -type f)",
+      "Bash(find C:Users12502DocumentsProjectsPlaygroundticket-seating-systemsrcappapiauth[...all] -type f)",
+      "Bash(for dir:*)",
+      "Read(//c/Users/12502/Documents/Projects/Playground/ticket-seating-system/**)"
     ]
   }
 }

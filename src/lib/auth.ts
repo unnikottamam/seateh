@@ -89,12 +89,19 @@ export const auth = betterAuth({
                                 .trim()
                                 .replace(/[\s\W-]+/g, "-")
                                 .replace(/^-+|-+$/g, "");
-                            // Ensure uniqueness
-                            const candidate = `${base}-${Math.random().toString(36).substring(2, 6)}`;
-                            const existing = await prisma.user.findFirst({ where: { slug: candidate } });
-                            slug = existing
-                                ? `${base}-${Math.random().toString(36).substring(2, 8)}`
-                                : candidate;
+                            // Try base slug first, then base-1, base-2, ...
+                            const baseExists = await prisma.user.findFirst({ where: { slug: base } });
+                            if (!baseExists) {
+                                slug = base;
+                            } else {
+                                let counter = 1;
+                                while (true) {
+                                    const candidate = `${base}-${counter}`;
+                                    const exists = await prisma.user.findFirst({ where: { slug: candidate } });
+                                    if (!exists) { slug = candidate; break; }
+                                    counter++;
+                                }
+                            }
                         }
 
                         await prisma.user.update({
