@@ -1,7 +1,7 @@
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
-import { useSession } from "next-auth/react"
+import { authClient } from "@/lib/auth-client"
 import { Loader2, Mail, ShieldCheck, RefreshCw } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -202,7 +202,7 @@ export interface CheckoutFormProps {
 }
 
 export default function CheckoutForm({ selectedSeats, total, lockToken, isFree = false, hasGateway = true, onCancel, onSuccess }: CheckoutFormProps) {
-    const { data: session } = useSession()
+    const { data: session } = authClient.useSession()
     const [step, setStep] = useState<'contact' | 'otp' | 'stripe'>('contact')
     const [otpData, setOtpData] = useState<{ otpId: string; expiresAt: string } | null>(null)
     const [stripeData, setStripeData] = useState<{ clientSecret: string; orderId: string; publishableKey: string } | null>(null)

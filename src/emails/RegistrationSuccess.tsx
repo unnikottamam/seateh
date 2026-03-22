@@ -46,7 +46,7 @@ const RegistrationSuccessEmail: React.FC<RegistrationSuccessProps> = ({ name }) 
             </p>
 
             <a
-                href={`${process.env.NEXTAUTH_URL}/`}
+                href={`${process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/`}
                 style={{
                     display: 'inline-block',
                     backgroundColor: '#10b981',
@@ -66,7 +66,7 @@ const RegistrationSuccessEmail: React.FC<RegistrationSuccessProps> = ({ name }) 
         </div>
 
         <div style={{ textAlign: 'center', marginTop: '32px', color: '#525252', fontSize: '12px' }}>
-            © 2026 Ticket Seating System. All rights reserved.
+            © {new Date().getFullYear()} SeatEh. All rights reserved.
         </div>
     </div>
 );

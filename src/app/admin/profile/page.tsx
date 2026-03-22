@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react";
-import { useSession } from "next-auth/react";
+import { authClient } from "@/lib/auth-client";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -178,7 +178,7 @@ function PaymentGatewaySection({ userId }: { userId: string }) {
 }
 
 export default function ProfilePage() {
-    const { data: session, update } = useSession();
+    const { data: session } = authClient.useSession();
     const [loading, setLoading] = useState(false);
     const [message, setMessage] = useState({ type: '', text: '' });
 
@@ -219,14 +219,6 @@ export default function ProfilePage() {
             });
 
             if (res.ok) {
-                // Update navigation/header by updating the session
-                await update({
-                    ...session,
-                    user: {
-                        ...session?.user,
-                        name: data.name
-                    }
-                });
                 setMessage({ type: 'success', text: 'Profile updated successfully!' });
             } else {
                 const err = await res.json();
@@ -254,13 +246,13 @@ export default function ProfilePage() {
             <div className="bg-neutral-900 border border-neutral-800 rounded-3xl overflow-hidden shadow-2xl">
                 <div className="p-8 border-b border-neutral-800 bg-neutral-800/30 flex items-center gap-4">
                     <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-emerald-700 to-teal-600 flex items-center justify-center text-2xl font-black text-white shadow-lg shadow-emerald-700/30">
-                        {(session?.user?.name || "U").charAt(0)}
+                        {(session?.user?.name as string || "U").charAt(0)}
                     </div>
                     <div>
-                        <h2 className="text-xl font-bold text-white leading-tight">{session?.user?.name}</h2>
+                        <h2 className="text-xl font-bold text-white leading-tight">{session?.user?.name as string}</h2>
                         <div className="flex items-center gap-2 text-emerald-400 mt-1">
                             <ShieldCheck size={14} />
-                            <span className="text-[10px] font-bold uppercase tracking-widest">{session?.user?.role}</span>
+                            <span className="text-[10px] font-bold uppercase tracking-widest">{(session?.user as any)?.role}</span>
                         </div>
                     </div>
                 </div>
@@ -307,7 +299,7 @@ export default function ProfilePage() {
                             <p className="text-xs text-gray-500 mt-1 ml-1">Email address cannot be changed.</p>
                         </div>
 
-                        {session?.user?.role === 'ORGANIZATION' && (
+                        {(session?.user as any)?.role === 'ORGANIZATION' && (
                             <>
                                 <div className="space-y-2">
                                     <Label htmlFor="phone" className="text-sm font-medium text-gray-400 ml-1">
@@ -372,7 +364,7 @@ export default function ProfilePage() {
                 </div>
             </div>
 
-            {session?.user?.role === 'ORGANIZATION' && session.user.id && (
+            {(session?.user as any)?.role === 'ORGANIZATION' && session?.user?.id && (
                 <PaymentGatewaySection userId={session.user.id} />
             )}
         </div>

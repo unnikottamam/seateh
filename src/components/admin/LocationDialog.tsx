@@ -13,18 +13,64 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, LayoutGrid, FileSpreadsheet, MapIcon, Trash2 } from "lucide-react";
+import { Loader2, LayoutGrid, FileSpreadsheet, MapIcon, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import SeatingBuilder, { type Seat, type SeatingSection, type BookedSeat } from "./SeatingBuilder";
 import ExcelImport from "./ExcelImport";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select } from "@/components/ui/select";
 import { StatusDialog, type StatusDialogType } from "@/components/ui/StatusDialog";
 import { NumericInput } from "@/components/ui/NumericInput";
 import { ColorPicker } from "@/components/ui/ColorPicker";
 
+const CANADIAN_PROVINCES = [
+    { value: 'Alberta', label: 'Alberta' },
+    { value: 'British Columbia', label: 'British Columbia' },
+    { value: 'Manitoba', label: 'Manitoba' },
+    { value: 'New Brunswick', label: 'New Brunswick' },
+    { value: 'Newfoundland and Labrador', label: 'Newfoundland and Labrador' },
+    { value: 'Nova Scotia', label: 'Nova Scotia' },
+    { value: 'Northwest Territories', label: 'Northwest Territories' },
+    { value: 'Nunavut', label: 'Nunavut' },
+    { value: 'Ontario', label: 'Ontario' },
+    { value: 'Prince Edward Island', label: 'Prince Edward Island' },
+    { value: 'Quebec', label: 'Quebec' },
+    { value: 'Saskatchewan', label: 'Saskatchewan' },
+    { value: 'Yukon', label: 'Yukon' },
+];
+
+const CITIES_BY_PROVINCE: { province: string; cities: string[] }[] = [
+    { province: 'Alberta', cities: ['Calgary', 'Edmonton', 'Red Deer', 'Lethbridge', 'St. Albert', 'Medicine Hat', 'Grande Prairie', 'Airdrie', 'Spruce Grove', 'Leduc'] },
+    { province: 'British Columbia', cities: ['Vancouver', 'Surrey', 'Burnaby', 'Richmond', 'Kelowna', 'Abbotsford', 'Coquitlam', 'Victoria', 'Kamloops', 'Nanaimo', 'Langley', 'Chilliwack'] },
+    { province: 'Manitoba', cities: ['Winnipeg', 'Brandon', 'Steinbach', 'Thompson', 'Portage la Prairie'] },
+    { province: 'New Brunswick', cities: ['Moncton', 'Saint John', 'Fredericton', 'Dieppe', 'Riverview'] },
+    { province: 'Newfoundland and Labrador', cities: ["St. John's", 'Corner Brook', 'Conception Bay South', 'Mount Pearl'] },
+    { province: 'Nova Scotia', cities: ['Halifax', 'Dartmouth', 'Sydney', 'Truro', 'New Glasgow'] },
+    { province: 'Northwest Territories', cities: ['Yellowknife', 'Hay River', 'Inuvik'] },
+    { province: 'Nunavut', cities: ['Iqaluit', 'Rankin Inlet', 'Arviat'] },
+    { province: 'Ontario', cities: ['Toronto', 'Ottawa', 'Mississauga', 'Brampton', 'Hamilton', 'London', 'Markham', 'Vaughan', 'Kitchener', 'Windsor', 'Richmond Hill', 'Oakville', 'Burlington', 'Greater Sudbury', 'Oshawa', 'Barrie', 'Thunder Bay', 'Waterloo', 'Cambridge', 'Guelph'] },
+    { province: 'Prince Edward Island', cities: ['Charlottetown', 'Summerside', 'Stratford'] },
+    { province: 'Quebec', cities: ['Montreal', 'Quebec City', 'Laval', 'Gatineau', 'Longueuil', 'Sherbrooke', 'Saguenay', 'Lévis', 'Trois-Rivières', 'Terrebonne', 'Repentigny', 'Brossard'] },
+    { province: 'Saskatchewan', cities: ['Saskatoon', 'Regina', 'Prince Albert', 'Moose Jaw', 'Lloydminster'] },
+    { province: 'Yukon', cities: ['Whitehorse', 'Dawson City', 'Watson Lake'] },
+];
+
+const KNOWN_CITIES = new Set(CITIES_BY_PROVINCE.flatMap(g => g.cities));
+
+const CITY_OPTIONS = [
+    ...CITIES_BY_PROVINCE.flatMap(group => [
+        { label: group.province, value: `__group_${group.province}`, isGroup: true },
+        ...group.cities.map(city => ({ label: city, value: city })),
+    ]),
+    { label: '✎ Enter custom city...', value: '__custom__' },
+];
+
 const locationSchema = z.object({
     name: z.string().min(2, "Name must be at least 2 characters"),
     address: z.string().min(2, "Address is required"),
+    city: z.string().min(1, "City is required"),
+    province: z.string().min(1, "Province is required"),
+    postCode: z.string().min(1, "Post code is required"),
     eventName: z.string().min(2, "Event name must be at least 2 characters"),
     rows: z.coerce.number().min(1).max(50),
     cols: z.coerce.number().min(1).max(50),
@@ -36,6 +82,9 @@ interface Location {
     id: string
     name: string
     address: string
+    city?: string | null
+    province?: string | null
+    postCode?: string | null
     eventName?: string
     rows: number
     cols: number
@@ -59,6 +108,7 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
         { name: 'Regular', price: 50, color: '#2563eb' }
     ]);
     const [activeTab, setActiveTab] = useState("general");
+    const [customCityMode, setCustomCityMode] = useState(false);
 
     // Status Dialog State
     const [statusConfig, setStatusConfig] = useState<{
@@ -68,19 +118,26 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
         description: string
     }>({ open: false, type: "error", title: "", description: "" });
 
-    const { register, handleSubmit, reset, watch, control, formState: { errors, isSubmitting } } = useForm<LocationFormValues>({
+    const { register, handleSubmit, reset, watch, setValue, control, formState: { errors, isSubmitting } } = useForm<LocationFormValues>({
         resolver: zodResolver(locationSchema) as any,
     });
 
     const watchRows = watch("rows", 10);
     const watchCols = watch("cols", 15);
+    const provinceValue = watch("province");
+    const cityValue = watch("city");
 
     useEffect(() => {
         if (open) {
             if (location) {
+                const loadedCity = location.city || "";
+                setCustomCityMode(!!loadedCity && !KNOWN_CITIES.has(loadedCity));
                 reset({
                     name: location.name,
                     address: location.address || "",
+                    city: loadedCity,
+                    province: location.province || "",
+                    postCode: location.postCode || "",
                     eventName: location.eventName || "",
                     rows: location.rows,
                     cols: location.cols
@@ -96,7 +153,8 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                     .then(data => setBookedSeats(data.bookedSeats || []))
                     .catch(() => setBookedSeats([]));
             } else {
-                reset({ name: "", address: "", eventName: "", rows: 10, cols: 15 });
+                setCustomCityMode(false);
+                reset({ name: "", address: "", city: "", province: "", postCode: "", eventName: "", rows: 10, cols: 15 });
                 setSeatingMap([]);
                 setBookedSeats([]);
                 setSections([
@@ -209,14 +267,78 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                                         </div>
 
                                         <div className="space-y-3">
-                                            <Label htmlFor="address" className="text-xs font-black text-gray-400 uppercase tracking-widest leading-none">Venue Address</Label>
+                                            <Label htmlFor="address" className="text-xs font-black text-gray-400 uppercase tracking-widest leading-none">Address <span className="text-red-400">*</span></Label>
                                             <Input
                                                 id="address"
-                                                placeholder="123 Ticket St, Vancouver, BC"
+                                                placeholder="123 Ticket St"
                                                 className="h-14 bg-neutral-900 border-neutral-800 rounded-2xl focus:ring-emerald-500/20 text-lg font-bold"
                                                 {...register("address")}
                                             />
                                             {errors.address && <p className="text-red-500 text-xs mt-1">{errors.address.message}</p>}
+                                        </div>
+
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                                            <div className="space-y-3">
+                                                <Label className="text-xs font-black text-gray-400 uppercase tracking-widest leading-none">City <span className="text-red-400">*</span></Label>
+                                                {customCityMode ? (
+                                                    <div className="flex items-center gap-2">
+                                                        <Input
+                                                            placeholder="Enter city name"
+                                                            value={cityValue || ''}
+                                                            onChange={(e) => setValue("city", e.target.value, { shouldValidate: true })}
+                                                            className="h-14 bg-neutral-900 border-neutral-800 rounded-2xl focus:ring-emerald-500/20 text-lg font-bold"
+                                                            autoFocus
+                                                        />
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => { setCustomCityMode(false); setValue("city", "", { shouldValidate: false }); }}
+                                                            className="shrink-0 text-gray-500 hover:text-white transition-colors"
+                                                            title="Back to list"
+                                                        >
+                                                            <X size={18} />
+                                                        </button>
+                                                    </div>
+                                                ) : (
+                                                    <Select
+                                                        value={cityValue || ''}
+                                                        onValueChange={(val) => {
+                                                            if (val === '__custom__') {
+                                                                setCustomCityMode(true);
+                                                                setValue("city", "", { shouldValidate: false });
+                                                            } else {
+                                                                setValue("city", val, { shouldValidate: true });
+                                                            }
+                                                        }}
+                                                        placeholder="Select city"
+                                                        options={CITY_OPTIONS}
+                                                        className="h-14 text-base font-bold"
+                                                    />
+                                                )}
+                                                {errors.city && <p className="text-red-500 text-xs mt-1">{errors.city.message}</p>}
+                                            </div>
+
+                                            <div className="space-y-3">
+                                                <Label className="text-xs font-black text-gray-400 uppercase tracking-widest leading-none">Province <span className="text-red-400">*</span></Label>
+                                                <Select
+                                                    value={provinceValue || ''}
+                                                    onValueChange={(val) => setValue("province", val, { shouldValidate: true })}
+                                                    placeholder="Select province"
+                                                    options={CANADIAN_PROVINCES}
+                                                    className="h-14 text-base font-bold"
+                                                />
+                                                {errors.province && <p className="text-red-500 text-xs mt-1">{errors.province.message}</p>}
+                                            </div>
+                                        </div>
+
+                                        <div className="space-y-3">
+                                            <Label htmlFor="postCode" className="text-xs font-black text-gray-400 uppercase tracking-widest leading-none">Post Code <span className="text-red-400">*</span></Label>
+                                            <Input
+                                                id="postCode"
+                                                placeholder="V6B 1A1"
+                                                className="h-14 bg-neutral-900 border-neutral-800 rounded-2xl focus:ring-emerald-500/20 text-lg font-bold uppercase"
+                                                {...register("postCode")}
+                                            />
+                                            {errors.postCode && <p className="text-red-500 text-xs mt-1">{errors.postCode.message}</p>}
                                         </div>
 
                                         <div className="space-y-3">

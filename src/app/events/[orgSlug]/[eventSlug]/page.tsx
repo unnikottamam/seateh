@@ -2,7 +2,18 @@ import prisma from '@/lib/prisma';
 import { notFound } from 'next/navigation';
 import SeatingMap from '@/components/SeatingMap';
 import TicketTypesPricing from '@/components/TicketTypesPricing';
-import { Calendar, MapPin, Ticket, ShieldCheck, ArrowLeft, Clock } from 'lucide-react';
+import { Calendar, MapPin, Ticket, ShieldCheck, ArrowLeft, Clock, HelpCircle, Info, Users, Shield, CreditCard, AlertCircle, CheckCircle, Ban, Camera, Music, Star, Gift, Phone, Baby, Car } from 'lucide-react';
+
+const FAQ_ICON_MAP: Record<string, any> = {
+    HelpCircle, Info, Calendar, Clock, MapPin, Ticket, Users, Shield,
+    CreditCard, AlertCircle, CheckCircle, Ban, Camera, Music, Star, Gift,
+    Phone, Baby, Car,
+};
+
+function FaqIcon({ name, size = 16, className }: { name?: string | null; size?: number; className?: string }) {
+    const Icon = (name && FAQ_ICON_MAP[name]) || HelpCircle;
+    return <Icon size={size} className={className} />;
+}
 import Link from 'next/link';
 import { type Metadata } from 'next';
 import Image from 'next/image';
@@ -81,19 +92,23 @@ export async function generateMetadata({ params }: { params: PageParams }): Prom
 }
 
 async function getEventData(orgSlug: string, eventSlug: string) {
-    const [event, requiredFaqs] = await Promise.all([
-        prisma.event.findFirst({
-            where: { slug: eventSlug },
-            include: { organization: true, location: true },
-        }),
-        prisma.faqTemplate.findMany({
-            where: { required: true },
-            orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
-        }),
-    ]);
+    try {
+        const [event, requiredFaqs] = await Promise.all([
+            prisma.event.findFirst({
+                where: { slug: eventSlug },
+                include: { organization: true, location: true },
+            }),
+            prisma.faqTemplate.findMany({
+                where: { required: true },
+                orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+            }).catch(() => []),
+        ]);
 
-    if (!event || event.organization?.slug !== orgSlug) return null;
-    return { event, requiredFaqs };
+        if (!event || event.organization?.slug !== orgSlug) return null;
+        return { event, requiredFaqs };
+    } catch {
+        return null;
+    }
 }
 
 export default async function EventPage({ params }: { params: PageParams }) {
@@ -122,8 +137,8 @@ export default async function EventPage({ params }: { params: PageParams }) {
     const typedEvent = event as any;
 
     // Merge required FAQ templates + event-specific FAQ items (dedup by question)
-    const eventFaqItems = (typedEvent.faqItems as { question: string; answer: string }[]) || [];
-    const requiredFaqItems = requiredFaqs.map(f => ({ question: f.question, answer: f.answer }));
+    const eventFaqItems = (typedEvent.faqItems as { question: string; answer: string; icon?: string | null }[]) || [];
+    const requiredFaqItems = requiredFaqs.map(f => ({ question: f.question, answer: f.answer, icon: (f as any).icon as string | null | undefined }));
     const requiredQuestions = new Set(requiredFaqItems.map(f => f.question.toLowerCase()));
     const extraEventFaqs = eventFaqItems.filter(f => !requiredQuestions.has(f.question.toLowerCase()));
     const mergedFaqItems = [...requiredFaqItems, ...extraEventFaqs];
@@ -209,15 +224,23 @@ export default async function EventPage({ params }: { params: PageParams }) {
                                             <span className="text-[10px] font-black uppercase tracking-widest text-emerald-500/50">Location</span>
                                             <span className="font-bold text-lg text-white leading-tight underline decoration-emerald-500/20 underline-offset-4">{event.location.name}</span>
                                             <div className="flex flex-col mt-0.5">
-                                                <span className="text-xs text-gray-500 italic">{(event.location as any).address || 'Venue Address'}</span>
-                                                <a
-                                                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((event.location as any).address || event.location.name)}`}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="text-[10px] text-emerald-400 hover:text-emerald-300 font-black uppercase tracking-[0.1em] mt-1 transition-colors flex items-center gap-1"
-                                                >
-                                                    View on Google Maps →
-                                                </a>
+                                                {(() => {
+                                                    const loc = event.location as any;
+                                                    const fullAddress = [loc.address, loc.city, loc.province, loc.postCode].filter(Boolean).join(', ');
+                                                    return (
+                                                        <>
+                                                            <span className="text-xs text-gray-500 italic">{fullAddress || 'Venue Address'}</span>
+                                                            <a
+                                                                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullAddress || event.location!.name)}`}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                className="text-[10px] text-emerald-400 hover:text-emerald-300 font-black uppercase tracking-[0.1em] mt-1 transition-colors flex items-center gap-1"
+                                                            >
+                                                                View on Google Maps →
+                                                            </a>
+                                                        </>
+                                                    );
+                                                })()}
                                             </div>
                                         </div>
                                     </div>
@@ -273,15 +296,18 @@ export default async function EventPage({ params }: { params: PageParams }) {
                     {/* Event FAQ / Info */}
                     {mergedFaqItems.length > 0 && (
                         <section>
-                            <div className="flex items-center gap-4 mb-8">
-                                <h2 className="text-xs font-black uppercase tracking-[0.3em] text-emerald-500">Event Info</h2>
-                                <div className="flex-1 h-px bg-white/5" />
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 {mergedFaqItems.map((item, i) => (
-                                    <div key={i} className="rounded-2xl border border-white/5 bg-white/[0.02] p-5 space-y-2">
-                                        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-500">{item.question}</p>
-                                        <p className="text-sm text-gray-300 leading-relaxed">{item.answer}</p>
+                                    <div key={i} className="group rounded-2xl border border-emerald-500/15 bg-gradient-to-br from-emerald-500/[0.06] to-transparent p-5 hover:border-emerald-500/35 hover:from-emerald-500/10 transition-all duration-200">
+                                        <div className="flex items-start gap-3">
+                                            <div className="shrink-0 w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/20 flex items-center justify-center mt-0.5 group-hover:bg-emerald-500/20 transition-colors">
+                                                <FaqIcon name={item.icon} size={14} className="text-emerald-400" />
+                                            </div>
+                                            <div className="min-w-0">
+                                                <p className="text-xs font-black uppercase tracking-[0.15em] text-white mb-1.5 leading-tight">{item.question}</p>
+                                                <p className="text-sm text-gray-400 leading-relaxed">{item.answer}</p>
+                                            </div>
+                                        </div>
                                     </div>
                                 ))}
                             </div>

@@ -1,125 +1,127 @@
-import { NextAuthOptions } from "next-auth";
-import CredentialsProvider from "next-auth/providers/credentials";
-import prisma from "@/lib/prisma";
+import { betterAuth } from "better-auth";
+import { prismaAdapter } from "better-auth/adapters/prisma";
+import { twoFactor } from "better-auth/plugins";
+import prisma from "./prisma";
+import { mailer } from "./mailer";
 import bcrypt from "bcryptjs";
-import { DefaultSession } from "next-auth";
 
-declare module "next-auth" {
-    interface Session {
-        user: {
-            id: string;
-            role: string;
-            requiresTwoFactor?: boolean;
-        } & DefaultSession["user"]
-    }
+export const auth = betterAuth({
+    database: prismaAdapter(prisma, {
+        provider: "postgresql",
+    }),
 
-    interface User {
-        id: string;
-        role: string;
-        requiresTwoFactor?: boolean;
-    }
-}
+    secret: process.env.BETTER_AUTH_SECRET!,
+    baseURL: process.env.BETTER_AUTH_URL || "http://localhost:3000",
+    trustedOrigins: [process.env.BETTER_AUTH_URL || "http://localhost:3000"],
 
-declare module "next-auth/jwt" {
-    interface JWT {
-        id: string;
-        role: string;
-        requiresTwoFactor?: boolean;
-    }
-}
 
-export const authOptions: NextAuthOptions = {
-    providers: [
-        CredentialsProvider({
-            name: "Credentials",
-            credentials: {
-                email: { label: "Email", type: "email" },
-                password: { label: "Password", type: "password" },
-                otp: { label: "OTP", type: "text" }
-            },
-            async authorize(credentials) {
-                if (!credentials?.email || !credentials?.password) return null;
-
-                const user = await prisma.user.findUnique({
-                    where: { email: credentials.email }
-                });
-
-                if (!user || !user.password) return null;
-
-                const passwordsMatch = await bcrypt.compare(credentials.password, user.password);
-
-                if (!passwordsMatch) {
-                    return null;
-                }
-
-                // Enforce email verification
-                if (!user.emailVerified) {
-                    throw new Error("EMAIL_NOT_VERIFIED");
-                }
-
-                // If OTP is provided, verify it
-                if (credentials.otp) {
-                    const savedCode = user.twoFactorCode?.toString().trim();
-                    const providedCode = credentials.otp?.toString().trim();
-                    const now = new Date();
-                    const expiry = user.twoFactorExpiry ? new Date(user.twoFactorExpiry) : null;
-
-                    if (savedCode !== providedCode || !expiry || expiry < now) {
-                        throw new Error("INVALID_OTP");
-                    }
-
-                    // Clear code after successful verification
-                    await prisma.user.update({
-                        where: { id: user.id },
-                        data: { twoFactorCode: null, twoFactorExpiry: null }
-                    });
-
-                    return {
-                        id: user.id,
-                        name: user.name,
-                        email: user.email,
-                        role: user.role
-                    };
-                }
-
-                // Trigger 2FA
-                const twoFactorCode = Math.floor(100000 + Math.random() * 900000).toString();
-                const expiry = new Date(Date.now() + 600000).toISOString(); // 10 mins
-
-                await prisma.user.update({
-                    where: { email: user.email },
-                    data: { twoFactorCode: twoFactorCode, twoFactorExpiry: expiry }
-                });
-
-                // Send 2FA Email
-                // Using dynamic import to avoid circular dependency or issues with CJS mailer
-                const { mailer } = await import('@/lib/mailer');
-                await mailer.sendOTP(user.email, twoFactorCode);
-
-                throw new Error("2FA_REQUIRED");
-            }
-        })
-    ],
-    callbacks: {
-        async jwt({ token, user }: any) {
-            if (user) {
-                token.role = user.role;
-                token.id = user.id;
-                token.requiresTwoFactor = user.requiresTwoFactor;
-            }
-            return token;
+    emailAndPassword: {
+        enabled: true,
+        requireEmailVerification: true,
+        password: {
+            hash: (password) => bcrypt.hash(password, 10),
+            verify: ({ hash, password }) => bcrypt.compare(password, hash),
         },
-        async session({ session, token }: any) {
-            if (session?.user) {
-                session.user.role = token.role;
-                session.user.id = token.id;
-                session.user.requiresTwoFactor = token.requiresTwoFactor;
-            }
-            return session;
-        }
+        sendResetPassword: async ({ user, url }) => {
+            await mailer.sendPasswordReset(user.email, url);
+        },
     },
-    pages: {
-        signIn: '/login',
+
+    emailVerification: {
+        sendVerificationEmail: async ({ user, url }) => {
+            // Better Auth generates a URL like /api/auth/verify-email?token=...
+            // Rewrite it to our custom page so we control the post-verification UX
+            const token = new URL(url).searchParams.get("token");
+            const baseURL = process.env.BETTER_AUTH_URL || "http://localhost:3000";
+            const customUrl = `${baseURL}/verify-email?token=${token}`;
+            await mailer.sendVerification(user.email, user.name || "", customUrl);
+        },
+        sendOnSignUp: true,
+        autoSignInAfterVerification: false,
     },
-    secret: process.env.NEXTAUTH_SECRET,
-};
+
+    plugins: [
+        twoFactor({
+            otpOptions: {
+                async sendOTP({ user, otp }) {
+                    await mailer.sendOTP(user.email, otp);
+                },
+            },
+        }),
+    ],
+
+    user: {
+        additionalFields: {
+            role: {
+                type: "string",
+                defaultValue: "ORGANIZATION",
+                input: false,
+            },
+            phone: {
+                type: "string",
+                required: false,
+                input: true,
+            },
+            address: {
+                type: "string",
+                required: false,
+                input: true,
+            },
+            slug: {
+                type: "string",
+                required: false,
+                input: false,
+            },
+        },
+    },
+
+    databaseHooks: {
+        user: {
+            create: {
+                after: async (user) => {
+                    try {
+                        let slug: string | null = null;
+                        const role = (user as any).role ?? "ORGANIZATION";
+
+                        if (role === "ORGANIZATION" && user.name) {
+                            const base = user.name
+                                .toLowerCase()
+                                .trim()
+                                .replace(/[\s\W-]+/g, "-")
+                                .replace(/^-+|-+$/g, "");
+                            // Ensure uniqueness
+                            const candidate = `${base}-${Math.random().toString(36).substring(2, 6)}`;
+                            const existing = await prisma.user.findFirst({ where: { slug: candidate } });
+                            slug = existing
+                                ? `${base}-${Math.random().toString(36).substring(2, 8)}`
+                                : candidate;
+                        }
+
+                        await prisma.user.update({
+                            where: { id: user.id },
+                            data: {
+                                twoFactorEnabled: true,
+                                ...(slug !== null && { slug }),
+                            },
+                        });
+                    } catch (err) {
+                        // Log but don't fail registration over post-create enrichment
+                        console.error("[auth] databaseHooks.user.create.after failed:", err);
+                    }
+                },
+            },
+        },
+    },
+
+    session: {
+        expiresIn: 60 * 60 * 24 * 7,
+        updateAge: 60 * 60 * 24,
+        cookieCache: {
+            enabled: true,
+            maxAge: 5 * 60,
+        },
+    },
+});
+
+export type AuthSession = typeof auth.$Infer.Session;
+export type AuthUser = typeof auth.$Infer.Session.user;

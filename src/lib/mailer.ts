@@ -32,22 +32,26 @@ export const mailer = {
         }
     },
 
-    async sendVerification(email: string, name: string, token: string) {
+    async sendVerification(email: string, name: string, url: string) {
         if (!resend) {
-            const url = `${process.env.NEXTAUTH_URL}/api/auth/verify?token=${token}`;
             console.log(`[MOCK EMAIL] Verification for ${email}: ${url}`);
             return;
         }
         try {
-            const html = await render(React.createElement(VerifyEmail, { name, token }));
-            await resend.emails.send({
+            const html = await render(React.createElement(VerifyEmail, { name, url }));
+            const result = await resend.emails.send({
                 from: FROM_EMAIL,
                 to: email,
                 subject: 'Verify your email address',
                 html: html,
             });
+            if (result.error) {
+                console.error('[mailer] Resend error sending verification email:', JSON.stringify(result.error));
+            } else {
+                console.log(`[mailer] Verification email sent to ${email}, id: ${result.data?.id}`);
+            }
         } catch (error) {
-            console.error('Failed to send verification email:', error);
+            console.error('[mailer] Exception sending verification email:', error);
         }
     },
 
@@ -87,14 +91,13 @@ export const mailer = {
         }
     },
 
-    async sendPasswordReset(email: string, token: string) {
+    async sendPasswordReset(email: string, url: string) {
         if (!resend) {
-            const url = `${process.env.NEXTAUTH_URL}/reset-password?token=${token}`;
             console.log(`[MOCK EMAIL] Password Reset for ${email}: ${url}`);
             return;
         }
         try {
-            const html = await render(React.createElement(PasswordResetEmail, { token }));
+            const html = await render(React.createElement(PasswordResetEmail, { url }));
             await resend.emails.send({
                 from: FROM_EMAIL,
                 to: email,

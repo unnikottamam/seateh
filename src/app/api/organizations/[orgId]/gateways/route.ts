@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getServerSession } from 'next-auth/next'
-import { authOptions } from '@/lib/auth'
+import { auth } from '@/lib/auth'
+import { headers } from 'next/headers'
 import { encrypt } from '@/lib/encryption'
 
 function safeGateway(gw: any) {
@@ -20,13 +20,13 @@ export async function GET(
     _req: Request,
     { params }: { params: { orgId: string } }
 ) {
-    const session = await getServerSession(authOptions)
+    const session = await auth.api.getSession({ headers: await headers() })
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
     const { orgId } = params
 
     // ORGANIZATION users can only access their own gateways
-    if (session.user.role === 'ORGANIZATION' && session.user.id !== orgId) {
+    if ((session?.user as any)?.role === 'ORGANIZATION' && session.user.id !== orgId) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -42,12 +42,12 @@ export async function POST(
     req: Request,
     { params }: { params: { orgId: string } }
 ) {
-    const session = await getServerSession(authOptions)
+    const session = await auth.api.getSession({ headers: await headers() })
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
     const { orgId } = params
 
-    if (session.user.role === 'ORGANIZATION' && session.user.id !== orgId) {
+    if ((session?.user as any)?.role === 'ORGANIZATION' && session.user.id !== orgId) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

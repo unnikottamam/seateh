@@ -6,7 +6,13 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:generate": "prisma generate",
+    "db:studio": "prisma studio",
+    "db:reset": "prisma migrate reset",
+    "db:status": "prisma migrate status"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
@@ -28,6 +34,7 @@
     "@upstash/ratelimit": "^2.0.8",
     "@upstash/redis": "^1.36.2",
     "bcryptjs": "^3.0.3",
+    "better-auth": "^1.5.6",
     "class-variance-authority": "^0.7.1",
     "cloudinary": "^2.9.0",
     "clsx": "^2.1.1",
@@ -35,7 +42,6 @@
     "lucide-react": "^0.564.0",
     "marked": "^17.0.4",
     "next": "14.0.4",
-    "next-auth": "^4.24.13",
     "react": "18.2.0",
     "react-dom": "18.2.0",
     "react-easy-crop": "^5.5.6",

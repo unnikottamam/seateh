@@ -20,7 +20,7 @@ import DateTimePicker from "@/components/ui/date-time-picker";
 import RichTextEditor from "@/components/ui/RichTextEditor";
 import { StatusDialog, type StatusDialogType } from "@/components/ui/StatusDialog";
 
-import { useSession } from "next-auth/react";
+import { authClient } from "@/lib/auth-client";
 import CloudinaryUpload from "./CloudinaryUpload";
 import EventFaqEditor, { type FaqItem } from "./EventFaqEditor";
 
@@ -108,8 +108,8 @@ export default function EventDialog({
     onSuccess 
 }: EventDialogProps) {
     const isEdit = !!event;
-    const { data: session } = useSession();
-    const isOrgUser = session?.user?.role === 'ORGANIZATION';
+    const { data: session } = authClient.useSession();
+    const isOrgUser = (session?.user as any)?.role === 'ORGANIZATION';
 
     const [faqItems, setFaqItems] = useState<FaqItem[]>([]);
 

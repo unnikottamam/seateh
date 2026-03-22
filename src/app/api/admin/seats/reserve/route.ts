@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { auth } from '@/lib/auth';
+import { headers } from 'next/headers';
 import { redis, lockKey } from '@/lib/redis';
 
 const ALLOWED_ROLES = ['ADMIN', 'SUPER_ADMIN', 'ORGANIZATION'];
@@ -9,8 +9,8 @@ const ALLOWED_ROLES = ['ADMIN', 'SUPER_ADMIN', 'ORGANIZATION'];
 export async function POST(request: Request) {
     try {
         // 1. Auth check
-        const session = await getServerSession(authOptions);
-        if (!session || !ALLOWED_ROLES.includes(session.user.role)) {
+        const session = await auth.api.getSession({ headers: await headers() });
+        if (!session || !ALLOWED_ROLES.includes((session?.user as any)?.role)) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 

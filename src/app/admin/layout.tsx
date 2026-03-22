@@ -12,11 +12,11 @@ import {
 
 import AdminHeader from "@/components/admin/AdminHeader";
 import { SeatEhLogo } from "@/components/ui/SeatEhLogo";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
+import { auth } from "@/lib/auth";
+import { headers } from "next/headers";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-    const session = await getServerSession(authOptions);
+    const session = await auth.api.getSession({ headers: await headers() });
     return (
         <div className="flex h-screen bg-neutral-950 text-white font-sans overflow-hidden">
             {/* Sidebar */}
@@ -58,7 +58,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                         <span className="font-medium">Orders</span>
                     </Link>
 
-                    {session?.user?.role !== 'ORGANIZATION' && (
+                    {(session?.user as any)?.role !== 'ORGANIZATION' && (
                         <Link
                             href="/admin/users"
                             className="flex items-center gap-3 px-4 py-3 text-gray-400 hover:text-white hover:bg-neutral-800 rounded-xl transition-all group"
@@ -67,7 +67,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                             <span className="font-medium">Users</span>
                         </Link>
                     )}
-                    {['ADMIN', 'SUPER_ADMIN'].includes(session?.user?.role ?? '') && (
+                    {['ADMIN', 'SUPER_ADMIN'].includes((session?.user as any)?.role ?? '') && (
                         <Link
                             href="/admin/faq"
                             className="flex items-center gap-3 px-4 py-3 text-gray-400 hover:text-white hover:bg-neutral-800 rounded-xl transition-all group"

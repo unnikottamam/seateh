@@ -10,6 +10,8 @@ export interface PopoverProps {
     onOpenChange: (open: boolean) => void
     /** Make the popover the same width as the trigger (for selects) */
     matchWidth?: boolean
+    /** Override minimum dropdown width in px (useful when trigger is narrower than content) */
+    minWidth?: number
     /**
      * When false, renders the dropdown inline (position:absolute) instead of
      * portaling to body. Use this when the trigger is already inside a portal.
@@ -25,7 +27,7 @@ interface Position {
     above: boolean
 }
 
-export function Popover({ trigger, children, open, onOpenChange, matchWidth = false, portal = true }: PopoverProps) {
+export function Popover({ trigger, children, open, onOpenChange, matchWidth = false, minWidth, portal = true }: PopoverProps) {
     const triggerRef = React.useRef<HTMLDivElement>(null)
     const popoverRef = React.useRef<HTMLDivElement>(null)
     const [position, setPosition] = React.useState<Position | null>(null)
@@ -130,7 +132,9 @@ export function Popover({ trigger, children, open, onOpenChange, matchWidth = fa
         position: 'fixed',
         left: position?.left ?? 0,
         zIndex: 9999,
-        ...(matchWidth ? { width: position?.width ?? 'auto' } : { minWidth: position?.width ?? 'auto' }),
+        ...(matchWidth
+            ? { width: position?.width ?? 'auto' }
+            : { minWidth: minWidth ?? position?.width ?? 'auto' }),
         ...(position?.above ? { bottom: position.bottom } : { top: position?.top ?? 0 }),
     }
 

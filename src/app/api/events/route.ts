@@ -1,19 +1,19 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
+import { auth } from "@/lib/auth";
+import { headers } from "next/headers";
 import { type Seat } from '@/components/admin/SeatingBuilder';
 import { rowToLabel } from '@/lib/utils';
 
 export async function GET() {
     try {
-        const session = await getServerSession(authOptions);
+        const session = await auth.api.getSession({ headers: await headers() });
         if (!session) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
         const where: any = {};
-        if (session.user.role === 'ORGANIZATION') {
+        if ((session?.user as any)?.role === 'ORGANIZATION') {
             where.organizationId = session.user.id;
         }
 
@@ -62,24 +62,23 @@ interface CreateEventRequest {
 
 export async function POST(request: Request) {
     try {
-        const session = await getServerSession(authOptions);
-        if (!session || !['ADMIN', 'SUPER_ADMIN', 'ORGANIZATION'].includes(session.user.role)) {
+        const session = await auth.api.getSession({ headers: await headers() });
+        if (!session || !['ADMIN', 'SUPER_ADMIN', 'ORGANIZATION'].includes((session?.user as any)?.role)) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
         const body: CreateEventRequest = await request.json();
         const { name, slug, startDate, endDate, timezone, image, description, refundable, faqItems, locationId, organizationId, isFree, paymentGatewayId } = body;
 
-
         if (!name || !slug || !startDate || !endDate || !timezone || !locationId) {
             return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
         }
 
-        const resolvedOrgId = session.user.role === 'ORGANIZATION'
+        const resolvedOrgId = (session?.user as any)?.role === 'ORGANIZATION'
             ? session.user.id
             : (organizationId || null);
 
-        if (!resolvedOrgId && ['ADMIN', 'SUPER_ADMIN'].includes(session.user.role)) {
+        if (!resolvedOrgId && ['ADMIN', 'SUPER_ADMIN'].includes((session?.user as any)?.role)) {
             return NextResponse.json({ error: 'Organization is required' }, { status: 400 });
         }
 

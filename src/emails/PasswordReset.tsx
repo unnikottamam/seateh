@@ -1,11 +1,10 @@
 import * as React from 'react';
 
 export interface PasswordResetProps {
-    token: string;
+    url: string;
 }
 
-const PasswordReset: React.FC<PasswordResetProps> = ({ token }) => {
-    const resetUrl = `${process.env.NEXTAUTH_URL}/reset-password?token=${token}`;
+const PasswordReset: React.FC<PasswordResetProps> = ({ url: resetUrl }) => {
 
     return (
         <div style={{
@@ -22,7 +21,7 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ token }) => {
                 padding: '40px',
                 border: '1px solid #262626',
             }}>
-                <div style={{ color: '#3b82f6', fontSize: '14px', fontWeight: '900', letterSpacing: '0.2em', textTransform: 'uppercase', marginBottom: '24px' }}>
+                <div style={{ color: '#10b981', fontSize: '14px', fontWeight: '900', letterSpacing: '0.2em', textTransform: 'uppercase', marginBottom: '24px' }}>
                     Password Recovery
                 </div>
 
@@ -38,8 +37,8 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ token }) => {
                     href={resetUrl}
                     style={{
                         display: 'block',
-                        backgroundColor: '#3b82f6',
-                        color: '#ffffff',
+                        backgroundColor: '#10b981',
+                        color: '#000000',
                         textAlign: 'center',
                         padding: '16px 32px',
                         borderRadius: '16px',
@@ -48,7 +47,7 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ token }) => {
                         textDecoration: 'none',
                         textTransform: 'uppercase',
                         letterSpacing: '0.1em',
-                        boxShadow: '0 10px 20px -5px rgba(59, 130, 246, 0.4)'
+                        boxShadow: '0 10px 20px -5px rgba(16, 185, 129, 0.4)'
                     }}
                 >
                     Reset Password
@@ -56,7 +55,7 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ token }) => {
 
                 <p style={{ color: '#525252', fontSize: '12px', marginTop: '32px', lineHeight: '1.6' }}>
                     Or copy and paste this link into your browser:<br />
-                    <a href={resetUrl} style={{ color: '#3b82f6', textDecoration: 'none' }}>{resetUrl}</a>
+                    <a href={resetUrl} style={{ color: '#10b981', textDecoration: 'none' }}>{resetUrl}</a>
                 </p>
 
                 <p style={{ color: '#525252', fontSize: '11px', marginTop: '16px' }}>
@@ -65,7 +64,7 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ token }) => {
             </div>
 
             <div style={{ textAlign: 'center', marginTop: '32px', color: '#525252', fontSize: '12px' }}>
-                © 2026 Ticket Seating System. All rights reserved.
+                © {new Date().getFullYear()} SeatEh. All rights reserved.
             </div>
         </div>
     );

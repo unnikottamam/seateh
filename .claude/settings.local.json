@@ -7,7 +7,27 @@
       "Bash(ls:*)",
       "Bash(node -e \"console.log\\(require\\(''crypto''\\).randomBytes\\(32\\).toString\\(''hex''\\)\\)\")",
       "Bash(xargs grep:*)",
-      "Bash(find src/app/admin -name *.tsx)"
+      "Bash(find src/app/admin -name *.tsx)",
+      "Bash(npm install:*)",
+      "Bash(npm list:*)",
+      "Bash(npm uninstall:*)",
+      "Bash(npx tsc:*)",
+      "Bash(node:*)",
+      "Bash(npx dotenv:*)",
+      "Bash(set -a)",
+      "Bash(source .env)",
+      "Bash(for m:*)",
+      "Bash(do echo:*)",
+      "Bash(done)",
+      "Bash(npm run:*)",
+      "Bash(PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION=\"yes\" npm run db:reset -- --force)",
+      "Bash(find /c/Users/12502/Documents/Projects/Playground/ticket-seating-system/node_modules/better-auth -name prisma* -o -name *adapter*)",
+      "Bash(grep \"\\\\.mjs$\\\\|\\\\.js$\")",
+      "Bash(find /c/Users/12502/Documents/Projects/Playground/ticket-seating-system/node_modules -name prisma-adapter*)",
+      "Bash(find /c/Users/12502/Documents/Projects/Playground/ticket-seating-system/node_modules/@better-auth -name *.mjs)",
+      "Bash(find /c/Users/12502/Documents/Projects/Playground/ticket-seating-system/node_modules -path */prisma-adapter/dist* -name *.mjs)",
+      "Bash(find /c/Users/12502/Documents/Projects/Playground/ticket-seating-system/node_modules -path *better-auth* -name adapter*)",
+      "Bash(find /c/Users/12502/Documents/Projects/Playground/ticket-seating-system/node_modules -path *@better-auth/core* -name *.mjs)"
     ]
   }
 }

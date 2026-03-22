@@ -8,7 +8,7 @@ import AdminDataTable, { type Column } from "@/components/admin/AdminDataTable";
 import UserDialog from "@/components/admin/UserDialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { StatusDialog, type StatusDialogType } from "@/components/ui/StatusDialog";
-import { useSession } from "next-auth/react";
+import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
 
 interface User {
@@ -30,7 +30,7 @@ const roleBadgeClass: Record<string, string> = {
 }
 
 export default function AdminUsersPage() {
-    const { data: session, status } = useSession();
+    const { data: session, isPending } = authClient.useSession();
     const router = useRouter();
     const [users, setUsers] = useState<User[]>([]);
     const [loading, setLoading] = useState(true);
@@ -43,10 +43,10 @@ export default function AdminUsersPage() {
     }>({ open: false, type: 'info', title: '', description: '' });
 
     useEffect(() => {
-        if (status === "authenticated" && session?.user?.role === "ORGANIZATION") {
+        if (!isPending && session && (session?.user as any)?.role === "ORGANIZATION") {
             router.push("/admin");
         }
-    }, [session, status, router]);
+    }, [session, isPending, router]);
 
     const fetchData = async () => {
         setLoading(true);

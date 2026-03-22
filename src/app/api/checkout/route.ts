@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { redis, lockKey } from '@/lib/redis'
-import { getServerSession } from 'next-auth/next'
-import { authOptions } from '@/lib/auth'
+import { auth } from '@/lib/auth'
+import { headers } from 'next/headers'
 import { resolveGatewayForEvent } from '@/lib/payments/gateway-resolver'
 
 interface CheckoutRequest {
@@ -14,7 +14,7 @@ interface CheckoutRequest {
 
 export async function POST(request: Request) {
     try {
-        const session = await getServerSession(authOptions)
+        const session = await auth.api.getSession({ headers: await headers() })
         const body: CheckoutRequest = await request.json()
         const { name, email, seats, lockToken } = body
 

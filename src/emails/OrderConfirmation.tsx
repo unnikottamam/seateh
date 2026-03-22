@@ -142,7 +142,7 @@ const OrderConfirmationEmail: React.FC<OrderConfirmationProps> = ({ orderId, nam
                     </p>
                     <div style={{ display: 'flex', gap: '16px', justifyContent: 'center', flexWrap: 'wrap' } as any}>
                         <a
-                            href={`${process.env.NEXTAUTH_URL}/api/orders/${orderId}/ticket`}
+                            href={`${process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/orders/${orderId}/ticket`}
                             style={{
                                 display: 'inline-block',
                                 backgroundColor: '#10b981',
@@ -160,7 +160,7 @@ const OrderConfirmationEmail: React.FC<OrderConfirmationProps> = ({ orderId, nam
                             Download Ticket PDF
                         </a>
                         <a
-                            href={`${process.env.NEXTAUTH_URL}/profile`}
+                            href={`${process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/profile`}
                             style={{
                                 display: 'inline-block',
                                 backgroundColor: '#ffffff',
@@ -183,7 +183,7 @@ const OrderConfirmationEmail: React.FC<OrderConfirmationProps> = ({ orderId, nam
         </div>
 
         <div style={{ textAlign: 'center', marginTop: '32px', color: '#525252', fontSize: '12px' }}>
-            © 2026 Ticket Seating System. All rights reserved.
+            © {new Date().getFullYear()} SeatEh. All rights reserved.
         </div>
     </div>
     );

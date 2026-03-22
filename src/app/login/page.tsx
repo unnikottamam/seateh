@@ -6,12 +6,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { signIn, useSession } from "next-auth/react";
+import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Loader2, ArrowRight } from "lucide-react";
+import { Loader2, ArrowRight, MailCheck, BadgeCheck } from "lucide-react";
 
 const formSchema = z.object({
   email: z.string().email("Invalid email address"),
@@ -23,22 +23,24 @@ type LoginFormValues = z.infer<typeof formSchema>;
 
 function LoginContent() {
   const router = useRouter();
-  const { data: session, status } = useSession();
+  const { data: session, isPending } = authClient.useSession();
   const searchParams = useSearchParams();
   const [error, setError] = useState("");
   const [showOTP, setShowOTP] = useState(false);
   const registered = searchParams?.get("registered");
+  const verified = searchParams?.get("verified");
+  const callbackUrl = searchParams?.get("callbackUrl");
 
-  // Redirect if already logged in (and not waiting for OTP)
   useEffect(() => {
-    if (status === "authenticated" && session?.user ) {
-      if (session.user.role === "ADMIN") {
-        router.push("/admin");
+    if (!isPending && session?.user) {
+      const role = (session.user as any).role;
+      if (role === "ADMIN" || role === "SUPER_ADMIN") {
+        router.push(callbackUrl || "/admin");
       } else {
-        router.push("/admin/events");
+        router.push(callbackUrl || "/admin/events");
       }
     }
-  }, [status, session, router]);
+  }, [isPending, session, router, callbackUrl]);
 
   const { register, handleSubmit, formState: { errors, isSubmitting }, getValues } = useForm<LoginFormValues>({
     resolver: zodResolver(formSchema),
@@ -47,37 +49,41 @@ function LoginContent() {
   const onSubmit = async (data: LoginFormValues) => {
     setError("");
     try {
-      const signInData: any = {
-        redirect: false,
+      if (showOTP && data.otp) {
+        const result = await authClient.twoFactor.verifyOtp({ code: data.otp });
+        if (result.error) {
+          setError("Invalid or expired OTP code");
+          return;
+        }
+        const role = (result.data?.user as any)?.role;
+        window.location.href = (role === "ADMIN" || role === "SUPER_ADMIN") ? "/admin" : "/admin/events";
+        return;
+      }
+
+      const result = await authClient.signIn.email({
         email: data.email,
         password: data.password,
-      };
+      });
 
-      if (showOTP && data.otp) {
-        signInData.otp = data.otp;
+      if (result.error) {
+        setError("Invalid email or password");
+        return;
       }
 
-      const res = await signIn("credentials", signInData);
-
-      if (res?.error) {
-        if (res.error === "2FA_REQUIRED") {
-          setShowOTP(true);
-        } else if (res.error === "INVALID_OTP") {
-          setError("Invalid or expired OTP code");
-        } else {
-          setError("Invalid email or password");
-        }
-      } else {
-        // Hard redirect based on role or keyword in email/role
-        const isAdmin = data.email.includes("admin") || (session?.user?.role === "ADMIN");
-        window.location.href = isAdmin ? "/admin" : "/admin/events";
+      if ((result.data as any)?.twoFactorRedirect) {
+        await authClient.twoFactor.sendOtp();
+        setShowOTP(true);
+        return;
       }
-    } catch (err) {
+
+      const role = (result.data?.user as any)?.role;
+      window.location.href = (role === "ADMIN" || role === "SUPER_ADMIN") ? "/admin" : "/admin/events";
+    } catch {
       setError("An error occurred. Please try again.");
     }
   };
 
-  if (status === "loading") {
+  if (isPending) {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center">
         <Loader2 className="w-8 h-8 text-emerald-500 animate-spin" />
@@ -102,7 +108,6 @@ function LoginContent() {
       </nav>
 
       <div className="flex-1 flex items-center justify-center p-4 relative overflow-hidden">
-        {/* Decorative background elements */}
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(16,185,129,0.1),transparent)]" />
         <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:60px_60px]" />
 
@@ -118,8 +123,18 @@ function LoginContent() {
           <CardContent>
             {registered && !showOTP && (
               <div className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 p-4 rounded-xl mb-6 text-xs font-bold uppercase tracking-widest flex items-center gap-3">
-                <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                Account created successfully! Please login.
+                <div className="shrink-0 w-8 h-8 rounded-lg bg-emerald-500/20 flex items-center justify-center">
+                  <MailCheck size={16} className="text-emerald-400" />
+                </div>
+                <span>Account created! Check your email to verify your account.</span>
+              </div>
+            )}
+            {verified && !showOTP && (
+              <div className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 p-4 rounded-xl mb-6 text-xs font-bold uppercase tracking-widest flex items-center gap-3">
+                <div className="shrink-0 w-8 h-8 rounded-lg bg-emerald-500/20 flex items-center justify-center">
+                  <BadgeCheck size={16} className="text-emerald-400" />
+                </div>
+                <span>Email verified successfully! You can now sign in.</span>
               </div>
             )}
 
@@ -203,7 +218,6 @@ function LoginContent() {
         </Card>
       </div>
 
-      {/* Footer */}
       <footer className="border-t border-white/5 py-12 px-6">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <Link href="/" className="text-xl font-black tracking-tight hover:opacity-80 transition-opacity">
@@ -220,10 +234,10 @@ function LoginContent() {
 export default function LoginPage() {
   return (
     <Suspense fallback={
-        <div className="min-h-screen bg-black flex items-center justify-center">
-          <Loader2 className="w-8 h-8 text-emerald-500 animate-spin" />
-        </div>
-      }>
+      <div className="min-h-screen bg-black flex items-center justify-center">
+        <Loader2 className="w-8 h-8 text-emerald-500 animate-spin" />
+      </div>
+    }>
       <LoginContent />
     </Suspense>
   );

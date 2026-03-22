@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
+import { auth } from "@/lib/auth";
+import { headers } from "next/headers";
 import { rowToLabel } from '@/lib/utils';
 import { type Seat } from '@/components/admin/SeatingBuilder';
 
@@ -10,8 +10,8 @@ export async function GET(
     { params }: { params: { id: string } }
 ) {
     try {
-        const session = await getServerSession(authOptions);
-        if (!session || !['ADMIN', 'SUPER_ADMIN', 'ORGANIZATION'].includes(session.user.role)) {
+        const session = await auth.api.getSession({ headers: await headers() });
+        if (!session || !['ADMIN', 'SUPER_ADMIN', 'ORGANIZATION'].includes((session?.user as any)?.role)) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
         const { id } = params;
@@ -49,8 +49,8 @@ export async function PUT(
     { params }: { params: { id: string } }
 ) {
     try {
-        const session = await getServerSession(authOptions);
-        if (!session || !['ADMIN', 'SUPER_ADMIN', 'ORGANIZATION'].includes(session.user.role)) {
+        const session = await auth.api.getSession({ headers: await headers() });
+        if (!session || !['ADMIN', 'SUPER_ADMIN', 'ORGANIZATION'].includes((session?.user as any)?.role)) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
         const { id } = params;
@@ -104,6 +104,9 @@ export async function PUT(
             data: {
                 name: body.name,
                 address: body.address,
+                city: body.city !== undefined ? body.city : undefined,
+                province: body.province !== undefined ? body.province : undefined,
+                postCode: body.postCode !== undefined ? body.postCode : undefined,
                 eventName: body.eventName,
                 rows: body.rows,
                 cols: body.cols,
@@ -126,8 +129,8 @@ export async function DELETE(
     { params }: { params: { id: string } }
 ) {
     try {
-        const session = await getServerSession(authOptions);
-        if (!session || !['ADMIN', 'SUPER_ADMIN'].includes(session.user.role)) {
+        const session = await auth.api.getSession({ headers: await headers() });
+        if (!session || !['ADMIN', 'SUPER_ADMIN'].includes((session?.user as any)?.role)) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
         const { id } = params;

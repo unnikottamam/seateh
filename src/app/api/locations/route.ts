@@ -1,17 +1,17 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
+import { auth } from "@/lib/auth";
+import { headers } from "next/headers";
 
 export async function GET() {
     try {
-        const session = await getServerSession(authOptions);
-        if (!session || !['ADMIN', 'SUPER_ADMIN', 'ORGANIZATION'].includes(session.user.role)) {
+        const session = await auth.api.getSession({ headers: await headers() });
+        if (!session || !['ADMIN', 'SUPER_ADMIN', 'ORGANIZATION'].includes((session?.user as any)?.role)) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
         const where: any = {};
-        if (session.user.role === 'ORGANIZATION') {
+        if ((session?.user as any)?.role === 'ORGANIZATION') {
             where.createdBy = session.user.id;
         }
 
@@ -28,8 +28,8 @@ export async function GET() {
 
 export async function POST(request: Request) {
     try {
-        const session = await getServerSession(authOptions);
-        if (!session || !['ADMIN', 'SUPER_ADMIN', 'ORGANIZATION'].includes(session.user.role)) {
+        const session = await auth.api.getSession({ headers: await headers() });
+        if (!session || !['ADMIN', 'SUPER_ADMIN', 'ORGANIZATION'].includes((session?.user as any)?.role)) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
@@ -39,6 +39,9 @@ export async function POST(request: Request) {
                 id: 'loc_' + Math.random().toString(36).substring(2, 7),
                 name: body.name,
                 address: body.address,
+                city: body.city || null,
+                province: body.province || null,
+                postCode: body.postCode || null,
                 eventName: body.eventName || body.name,
                 rows: body.rows,
                 cols: body.cols,

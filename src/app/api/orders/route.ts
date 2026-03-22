@@ -1,17 +1,17 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
+import { auth } from "@/lib/auth";
+import { headers } from "next/headers";
 
 export async function GET() {
     try {
-        const session = await getServerSession(authOptions);
-        if (!session || !['ADMIN', 'SUPER_ADMIN', 'ORGANIZATION'].includes(session.user.role)) {
+        const session = await auth.api.getSession({ headers: await headers() });
+        if (!session || !['ADMIN', 'SUPER_ADMIN', 'ORGANIZATION'].includes((session?.user as any)?.role)) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
         const where: any = {};
-        if (session.user.role === 'ORGANIZATION') {
+        if ((session?.user as any)?.role === 'ORGANIZATION') {
             where.event = {
                 organizationId: (session.user as any).id
             };

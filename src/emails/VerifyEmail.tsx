@@ -2,11 +2,10 @@ import * as React from 'react';
 
 export interface VerifyEmailProps {
     name: string;
-    token: string;
+    url: string;
 }
 
-const VerifyEmail: React.FC<VerifyEmailProps> = ({ name, token }) => {
-    const verifyUrl = `${process.env.NEXTAUTH_URL}/api/auth/verify?token=${token}`;
+const VerifyEmail: React.FC<VerifyEmailProps> = ({ name, url: verifyUrl }) => {
 
     return (
         <div style={{
@@ -62,7 +61,7 @@ const VerifyEmail: React.FC<VerifyEmailProps> = ({ name, token }) => {
             </div>
 
             <div style={{ textAlign: 'center', marginTop: '32px', color: '#525252', fontSize: '12px' }}>
-                © 2026 Ticket Seating System. All rights reserved.
+                © {new Date().getFullYear()} SeatEh. All rights reserved.
             </div>
         </div>
     );

@@ -6,12 +6,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useSession } from "next-auth/react";
+import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Loader2, ArrowRight, Check, X, ShieldCheck } from "lucide-react";
+import { Loader2, ArrowRight, Check, X, ShieldCheck, Eye, EyeOff } from "lucide-react";
 
 const formSchema = z.object({
   name: z.string().min(2, "Organization Name must be at least 2 characters"),
@@ -24,43 +24,50 @@ const formSchema = z.object({
     .regex(/[a-z]/, "Password must contain at least one lowercase letter")
     .regex(/[0-9]/, "Password must contain at least one number")
     .regex(/[^A-Za-z0-9]/, "Password must contain at least one special character"),
+  confirmPassword: z.string().min(1, "Please confirm your password"),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: "Passwords do not match",
+  path: ["confirmPassword"],
 });
 
 type RegisterFormValues = z.infer<typeof formSchema>;
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { data: session, status } = useSession();
+  const { data: session, isPending } = authClient.useSession();
   const [error, setError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const { register, handleSubmit, watch, formState: { errors, isSubmitting } } = useForm<RegisterFormValues>({
     resolver: zodResolver(formSchema),
   });
 
   const passwordValue = watch("password", "");
 
-  // Redirect if already logged in
   useEffect(() => {
-    if (status === "authenticated") {
+    if (!isPending && session?.user) {
       router.push("/admin");
     }
-  }, [status, router]);
+  }, [isPending, session, router]);
 
   const onSubmit = async (data: RegisterFormValues) => {
     setError("");
     try {
-      const res = await fetch("/api/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
+      const result = await authClient.signUp.email({
+        email: data.email,
+        password: data.password,
+        name: data.name,
+        phone: data.phone,
+        address: data.address,
+      } as any);
 
-      if (res.ok) {
-        router.push("/login?registered=true");
-      } else {
-        const errData = await res.json();
-        setError(errData.message || "Registration failed");
+      if (result.error) {
+        setError(result.error.message || "Registration failed");
+        return;
       }
-    } catch (err) {
+
+      router.push("/login?registered=true");
+    } catch {
       setError("An error occurred. Please try again.");
     }
   };
@@ -72,7 +79,7 @@ export default function RegisterPage() {
     { label: "Special character", regex: /[^A-Za-z0-9]/ },
   ];
 
-  if (status === "loading" || status === "authenticated") {
+  if (isPending || session?.user) {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center">
         <Loader2 className="w-8 h-8 text-emerald-500 animate-spin" />
@@ -95,7 +102,6 @@ export default function RegisterPage() {
       </nav>
 
       <div className="flex-1 flex items-center justify-center p-4 py-12 relative overflow-hidden">
-        {/* Decorative background elements */}
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(16,185,129,0.1),transparent)]" />
         <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:60px_60px]" />
 
@@ -163,15 +169,47 @@ export default function RegisterPage() {
               </div>
 
               <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="password" className="text-xs font-black text-gray-400 uppercase tracking-widest leading-none">Secure Password</Label>
-                  <Input
-                    id="password"
-                    type="password"
-                    className="h-12 bg-neutral-950/50 border-neutral-800 focus:ring-emerald-500/20 font-medium rounded-xl"
-                    {...register("password")}
-                  />
-                  {errors.password && <p className="text-red-500 text-[10px] font-bold uppercase tracking-wider">{errors.password.message}</p>}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <Label htmlFor="password" className="text-xs font-black text-gray-400 uppercase tracking-widest leading-none">Secure Password</Label>
+                    <div className="relative">
+                      <Input
+                        id="password"
+                        type={showPassword ? "text" : "password"}
+                        className="h-12 bg-neutral-950/50 border-neutral-800 focus:ring-emerald-500/20 font-medium rounded-xl pr-12"
+                        {...register("password")}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((v) => !v)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors"
+                        tabIndex={-1}
+                      >
+                        {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </button>
+                    </div>
+                    {errors.password && <p className="text-red-500 text-[10px] font-bold uppercase tracking-wider">{errors.password.message}</p>}
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="confirmPassword" className="text-xs font-black text-gray-400 uppercase tracking-widest leading-none">Confirm Password</Label>
+                    <div className="relative">
+                      <Input
+                        id="confirmPassword"
+                        type={showConfirmPassword ? "text" : "password"}
+                        className="h-12 bg-neutral-950/50 border-neutral-800 focus:ring-emerald-500/20 font-medium rounded-xl pr-12"
+                        {...register("confirmPassword")}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword((v) => !v)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors"
+                        tabIndex={-1}
+                      >
+                        {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </button>
+                    </div>
+                    {errors.confirmPassword && <p className="text-red-500 text-[10px] font-bold uppercase tracking-wider">{errors.confirmPassword.message}</p>}
+                  </div>
                 </div>
 
                 <div className="bg-neutral-950/50 border border-neutral-800 p-4 rounded-xl space-y-3">
@@ -216,7 +254,6 @@ export default function RegisterPage() {
         </Card>
       </div>
 
-      {/* Footer */}
       <footer className="border-t border-white/5 py-12 px-6">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <Link href="/" className="text-xl font-black tracking-tight hover:opacity-80 transition-opacity">

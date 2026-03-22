@@ -1,19 +1,19 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getServerSession } from 'next-auth/next'
-import { authOptions } from '@/lib/auth'
+import { auth } from '@/lib/auth'
+import { headers } from 'next/headers'
 import { encrypt } from '@/lib/encryption'
 
 export async function PUT(
     req: Request,
     { params }: { params: { orgId: string; gatewayId: string } }
 ) {
-    const session = await getServerSession(authOptions)
+    const session = await auth.api.getSession({ headers: await headers() })
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
     const { orgId, gatewayId } = params
 
-    if (session.user.role === 'ORGANIZATION' && session.user.id !== orgId) {
+    if ((session?.user as any)?.role === 'ORGANIZATION' && session.user.id !== orgId) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -74,12 +74,12 @@ export async function DELETE(
     _req: Request,
     { params }: { params: { orgId: string; gatewayId: string } }
 ) {
-    const session = await getServerSession(authOptions)
+    const session = await auth.api.getSession({ headers: await headers() })
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
     const { orgId, gatewayId } = params
 
-    if (session.user.role === 'ORGANIZATION' && session.user.id !== orgId) {
+    if ((session?.user as any)?.role === 'ORGANIZATION' && session.user.id !== orgId) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

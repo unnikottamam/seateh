@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
+import { auth } from "@/lib/auth";
+import { headers } from "next/headers";
 
 export async function GET(
     request: Request,
@@ -56,8 +56,8 @@ export async function PUT(
     { params }: { params: { id: string } }
 ) {
     try {
-        const session = await getServerSession(authOptions);
-        if (!session || !['ADMIN', 'SUPER_ADMIN', 'ORGANIZATION'].includes(session.user.role)) {
+        const session = await auth.api.getSession({ headers: await headers() });
+        if (!session || !['ADMIN', 'SUPER_ADMIN', 'ORGANIZATION'].includes((session?.user as any)?.role)) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
         const { id } = params;
@@ -65,7 +65,7 @@ export async function PUT(
         const body = await request.json();
 
         // If organization, ensure it's their event
-        if (session.user.role === 'ORGANIZATION') {
+        if ((session?.user as any)?.role === 'ORGANIZATION') {
             const existing = await prisma.event.findUnique({ where: { id }, select: { organizationId: true } });
             if (!existing || existing.organizationId !== session.user.id) {
                 return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -116,14 +116,14 @@ export async function DELETE(
     { params }: { params: { id: string } }
 ) {
     try {
-        const session = await getServerSession(authOptions);
-        if (!session || !['ADMIN', 'SUPER_ADMIN', 'ORGANIZATION'].includes(session.user.role)) {
+        const session = await auth.api.getSession({ headers: await headers() });
+        if (!session || !['ADMIN', 'SUPER_ADMIN', 'ORGANIZATION'].includes((session?.user as any)?.role)) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
         const { id } = params;
 
         // If organization, ensure it's their event
-        if (session.user.role === 'ORGANIZATION') {
+        if ((session?.user as any)?.role === 'ORGANIZATION') {
             const existing = await prisma.event.findUnique({ where: { id }, select: { organizationId: true } });
             if (!existing || existing.organizationId !== session.user.id) {
                 return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

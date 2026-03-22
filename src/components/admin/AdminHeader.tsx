@@ -1,6 +1,6 @@
 "use client"
 
-import { useSession, signOut } from "next-auth/react";
+import { authClient } from "@/lib/auth-client";
 import Link from "next/link";
 import {
     DropdownMenu,
@@ -13,15 +13,15 @@ import {
 import { LogOut, User, Settings } from "lucide-react";
 
 export default function AdminHeader() {
-    const { data: session } = useSession();
+    const { data: session } = authClient.useSession();
 
-    const userName = session?.user?.name || (session?.user?.email ? session.user.email.split('@')[0] : "Admin");
-    const userRole = session?.user?.role || "Administrator";
+    const user = session?.user as any;
+    const userName = user?.name || (user?.email ? user.email.split('@')[0] : "Admin");
+    const userRole = user?.role || "Administrator";
 
     return (
         <header className="h-16 border-b border-neutral-800 bg-neutral-950/50 backdrop-blur-md sticky top-0 z-30 px-8 flex items-center justify-end">
             <div className="flex items-center gap-6">
-
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                         <button type="button" className="flex items-center gap-3 group outline-none">
@@ -55,7 +55,7 @@ export default function AdminHeader() {
                         </Link>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
-                            onClick={() => signOut({ callbackUrl: '/' })}
+                            onClick={() => authClient.signOut({ fetchOptions: { onSuccess: () => { window.location.href = '/'; } } })}
                             className="text-red-400 hover:text-red-400 hover:bg-red-400/10 focus:bg-red-400/10 cursor-pointer"
                         >
                             <LogOut className="mr-2 h-4 w-4" />

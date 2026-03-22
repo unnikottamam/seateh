@@ -36,7 +36,7 @@ export default function ReservationOTPEmail({ code, eventName, seatCount }: Rese
                     Enter this code to confirm your free reservation of <strong style={{ color: '#ffffff' }}>{seatCount} {seatCount === 1 ? 'seat' : 'seats'}</strong>.
                 </p>
                 <p style={{ color: '#6b7280', fontSize: '12px', margin: '0' }}>
-                    This code expires in <strong style={{ color: '#f59e0b' }}>10 minutes</strong>.
+                    This code expires in <strong style={{ color: '#10b981' }}>10 minutes</strong>.
                 </p>
             </div>
 

@@ -1,17 +1,16 @@
-import { withAuth } from "next-auth/middleware";
+import { NextRequest, NextResponse } from "next/server";
+import { getSessionCookie } from "better-auth/cookies";
 
-export default withAuth({
-    callbacks: {
-        authorized({ req, token }) {
-            const { pathname } = req.nextUrl;
-            if (pathname.startsWith("/admin")) {
-                const adminRoles = ["SUPER_ADMIN", "ADMIN", "ORGANIZATION"];
-                const isAuthorized = adminRoles.includes(token?.role as string);
-                return isAuthorized;
-            }
-            return !!token;
-        },
-    },
-});
+export async function middleware(request: NextRequest) {
+    const session = getSessionCookie(request);
+
+    if (!session) {
+        const loginUrl = new URL("/login", request.url);
+        loginUrl.searchParams.set("callbackUrl", request.nextUrl.pathname);
+        return NextResponse.redirect(loginUrl);
+    }
+
+    return NextResponse.next();
+}
 
 export const config = { matcher: ["/admin/:path*"] };

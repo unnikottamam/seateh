@@ -8,6 +8,10 @@ async function main() {
         create: {
             id: 'loc_main',
             name: 'Main Stage',
+            address: '123 Main Street',
+            city: 'Toronto',
+            province: 'Ontario',
+            postCode: 'M5V 3A8',
             rows: 5,
             cols: 8,
             sections: [
@@ -17,7 +21,7 @@ async function main() {
             seatingMap: [
                 { row: 1, col: 1, level: "Main Floor", type: "VIP", status: "ACTIVE" },
                 { row: 1, col: 2, level: "Main Floor", type: "VIP", status: "ACTIVE" },
-                { row: 3, col: 1, level: "Main Floor", type: "REGULAR", "status": "ACTIVE" }
+                { row: 3, col: 1, level: "Main Floor", type: "REGULAR", status: "ACTIVE" }
             ],
             levels: ['Main Floor']
         },

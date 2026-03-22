@@ -52,7 +52,7 @@ const OTPLoginEmail: React.FC<OTPLoginProps> = ({ code }) => (
         </div>
 
         <div style={{ textAlign: 'center', marginTop: '32px', color: '#525252', fontSize: '12px' }}>
-            © 2026 Ticket Seating System. All rights reserved.
+            © {new Date().getFullYear()} SeatEh. All rights reserved.
         </div>
     </div>
 );
