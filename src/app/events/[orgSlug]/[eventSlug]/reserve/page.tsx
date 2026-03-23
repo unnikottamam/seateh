@@ -2,6 +2,7 @@ import prisma from '@/lib/prisma';
 import { notFound } from 'next/navigation';
 import SeatingMap from '@/components/SeatingMap';
 import TicketTypesPricing from '@/components/TicketTypesPricing';
+import TicketOnlyReserve, { type TicketTypeConfig } from '@/components/TicketOnlyReserve';
 import Footer from '@/components/Footer';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
@@ -30,6 +31,7 @@ export default async function ReservePage({ params }: { params: PageParams }) {
         include: {
             organization: true,
             location: true,
+            paymentGateway: { select: { id: true } },
         },
     });
 
@@ -37,9 +39,86 @@ export default async function ReservePage({ params }: { params: PageParams }) {
         notFound();
     }
 
+    const typedEvent = event as any;
+    const eventType: string = typedEvent.eventType || 'SEAT_SELECTION';
     const sections = (event.location?.sections as any[]) || [];
     const startDate = new Date(event.startDate);
 
+    // Determine if payment gateway is configured
+    const hasGateway = event.isFree
+        ? true
+        : !!(typedEvent.paymentGateway);
+
+    const backButton = (
+        <Button
+            asChild
+            variant="outline"
+            className="group relative p-0 h-auto overflow-hidden bg-white/5 border-white/10 hover:bg-white/10 hover:border-white/20 rounded-2xl transition-all duration-300 shadow-xl shadow-emerald-500/5"
+        >
+            <Link href={`/events/${orgSlug}/${eventSlug}`} className="flex items-center gap-3 px-4 h-10 w-full">
+                <div className="flex items-center justify-center w-6 h-6 rounded-full bg-emerald-500 text-black group-hover:scale-110 transition-transform duration-300">
+                    <ArrowLeft size={12} />
+                </div>
+                <span className="text-[10px] font-black uppercase tracking-widest text-white italic">More Details</span>
+            </Link>
+        </Button>
+    );
+
+    // ── TICKET_ONLY flow ──────────────────────────────────────────────────────
+    if (eventType === 'TICKET_ONLY') {
+        const ticketTypes: TicketTypeConfig[] = (typedEvent.ticketTypes as TicketTypeConfig[]) || [];
+
+        // Compute sold counts per ticket type from completed orders
+        const completedOrders = await prisma.order.findMany({
+            where: {
+                eventId: event.id,
+                status: { in: ['CONFIRMED', 'PAID', 'MANUAL_RESERVED'] },
+            },
+            select: { ticketSelections: true } as any,
+        }) as any[];
+
+        const soldCounts: Record<string, number> = {};
+        completedOrders.forEach((order: any) => {
+            const sels = order.ticketSelections as { name: string; quantity: number }[] | null;
+            sels?.forEach(sel => {
+                soldCounts[sel.name] = (soldCounts[sel.name] || 0) + sel.quantity;
+            });
+        });
+
+        return (
+            <div className="min-h-screen bg-black text-white">
+                <main className="max-w-7xl mx-auto px-4 py-8">
+                    <div className="flex flex-col items-center gap-10">
+                        <div className="w-full max-w-lg flex flex-col items-center gap-6">
+                            <div className="flex flex-col items-center gap-2 text-center">
+                                <h1 className="text-3xl sm:text-5xl font-black tracking-tighter leading-none">
+                                    {event.name}
+                                </h1>
+                                <p className="text-sm text-gray-400 font-medium">
+                                    {formatDate(startDate, event.timezone)}
+                                </p>
+                            </div>
+                            {backButton}
+                        </div>
+
+                        <TicketOnlyReserve
+                            eventId={event.id}
+                            eventName={event.name}
+                            isFree={event.isFree}
+                            hasGateway={hasGateway}
+                            ticketTypes={ticketTypes}
+                            soldCounts={soldCounts}
+                            orgSlug={orgSlug}
+                            eventSlug={eventSlug}
+                        />
+                    </div>
+                </main>
+                <Footer />
+            </div>
+        );
+    }
+
+    // ── SEAT_SELECTION flow (existing) ────────────────────────────────────────
     return (
         <div className="min-h-screen bg-black text-white">
             <main className="max-w-7xl mx-auto px-4 py-8">
@@ -53,18 +132,7 @@ export default async function ReservePage({ params }: { params: PageParams }) {
                                 {formatDate(startDate, event.timezone)}
                             </p>
                         </div>
-                        <Button
-                            asChild
-                            variant="outline"
-                            className="group relative p-0 h-auto overflow-hidden bg-white/5 border-white/10 hover:bg-white/10 hover:border-white/20 rounded-2xl transition-all duration-300 shadow-xl shadow-emerald-500/5"
-                        >
-                            <Link href={`/events/${orgSlug}/${eventSlug}`} className="flex items-center gap-3 px-4 h-10 w-full">
-                                <div className="flex items-center justify-center w-6 h-6 rounded-full bg-emerald-500 text-black group-hover:scale-110 transition-transform duration-300">
-                                    <ArrowLeft size={12} />
-                                </div>
-                                <span className="text-[10px] font-black uppercase tracking-widest text-white italic">More Details</span>
-                            </Link>
-                        </Button>
+                        {backButton}
                     </div>
 
                     <div className="w-full max-w-md">
@@ -75,8 +143,6 @@ export default async function ReservePage({ params }: { params: PageParams }) {
                     </div>
                 </div>
             </main>
-
-            {/* Brand Footer */}
             <Footer />
         </div>
     );

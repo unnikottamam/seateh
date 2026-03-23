@@ -34,6 +34,7 @@ export async function GET(
             ? true // free events don't need a gateway
             : !!(event.paymentGateway ?? event.organization?.paymentGateways?.[0]);
 
+        const typedEvent = event as any;
         return NextResponse.json({
             ...event,
             sections: (event.location?.sections as any) || [],
@@ -41,6 +42,8 @@ export async function GET(
             organizationSlug: event.organization?.slug || null,
             isFree: event.isFree,
             hasGateway,
+            eventType: typedEvent.eventType || 'SEAT_SELECTION',
+            ticketTypes: typedEvent.ticketTypes || null,
             location: undefined,
             organization: undefined,
             paymentGateway: undefined,
@@ -97,11 +100,11 @@ export async function PUT(
                 refundable: body.refundable !== undefined ? !!body.refundable : undefined,
                 youtubeVideoUrl: body.youtubeVideoUrl,
                 faqItems: body.faqItems !== undefined ? body.faqItems : undefined,
+                ticketTypes: body.ticketTypes !== undefined ? body.ticketTypes : undefined,
                 isFree: body.isFree !== undefined ? !!body.isFree : undefined,
                 paymentGatewayId: body.paymentGatewayId !== undefined ? body.paymentGatewayId : undefined,
                 updatedBy: session.user.id,
-
-            }
+            } as any
         });
 
         return NextResponse.json(updatedEvent);

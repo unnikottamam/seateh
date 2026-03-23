@@ -45,6 +45,7 @@ export async function GET() {
 }
 
 interface CreateEventRequest {
+    eventType?: string
     name: string
     slug: string
     startDate: string
@@ -54,6 +55,7 @@ interface CreateEventRequest {
     description?: string
     refundable?: boolean
     faqItems?: { question: string; answer: string }[]
+    ticketTypes?: { name: string; price: number; maxTickets: number; description?: string }[]
     locationId: string
     organizationId?: string
     isFree?: boolean
@@ -68,10 +70,14 @@ export async function POST(request: Request) {
         }
 
         const body: CreateEventRequest = await request.json();
-        const { name, slug, startDate, endDate, timezone, image, description, refundable, faqItems, locationId, organizationId, isFree, paymentGatewayId } = body;
+        const { eventType = 'SEAT_SELECTION', name, slug, startDate, endDate, timezone, image, description, refundable, faqItems, ticketTypes, locationId, organizationId, isFree, paymentGatewayId } = body;
 
         if (!name || !slug || !startDate || !endDate || !timezone || !locationId) {
             return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+        }
+
+        if (eventType === 'TICKET_ONLY' && (!ticketTypes || ticketTypes.length === 0)) {
+            return NextResponse.json({ error: 'At least one ticket type is required for Tickets Only events' }, { status: 400 });
         }
 
         const resolvedOrgId = (session?.user as any)?.role === 'ORGANIZATION'
@@ -100,10 +106,11 @@ export async function POST(request: Request) {
             return NextResponse.json({ error: 'Location not found' }, { status: 404 });
         }
 
-        // 2. Create Event and Seats in a transaction
+        // 2. Create Event (and Seats if SEAT_SELECTION) in a transaction
         const result = await prisma.$transaction(async (tx) => {
             const newEvent = await tx.event.create({
                 data: {
+                    eventType,
                     name,
                     slug,
                     startDate: new Date(startDate),
@@ -113,63 +120,61 @@ export async function POST(request: Request) {
                     description,
                     refundable: !!refundable,
                     faqItems: faqItems ?? undefined,
+                    ticketTypes: eventType === 'TICKET_ONLY' ? (ticketTypes ?? undefined) : undefined,
                     isFree: !!isFree,
                     paymentGatewayId: paymentGatewayId || null,
                     locationId,
                     organizationId: resolvedOrgId,
-
                     createdBy: session.user.id,
                     updatedBy: session.user.id,
                 }
             });
 
-            // 3. Generate seats from location.seatingMap
-            const seatingMap = (location.seatingMap as any as Seat[]) || [];
-            const sections = (location.sections as any as { name: string, price: number }[]) || [];
+            // 3. Generate seats from location.seatingMap only for SEAT_SELECTION events
+            if (eventType !== 'TICKET_ONLY') {
+                const seatingMap = (location.seatingMap as any as Seat[]) || [];
+                const sections = (location.sections as any as { name: string, price: number }[]) || [];
 
-            // Pre-calculate valid rows for consistent labeling (skipping empty rows/aisles)
-            const levelsInMap = Array.from(new Set(seatingMap.map(s => s.level || 'Main Floor')));
-            const levelRowMaps: Record<string, number[]> = {};
+                const levelsInMap = Array.from(new Set(seatingMap.map(s => s.level || 'Main Floor')));
+                const levelRowMaps: Record<string, number[]> = {};
 
-            levelsInMap.forEach(level => {
-                levelRowMaps[level] = Array.from(new Set(
-                    seatingMap
-                        .filter(s => (s.level || 'Main Floor') === level && s.status === 'ACTIVE')
-                        .map(s => s.row)
-                )).sort((a, b) => a - b);
-            });
-
-            const seatsData = seatingMap
-                .filter(t => t.status === 'ACTIVE')
-                .map(t => {
-                    const level = t.level || 'Main Floor';
-                    const section = sections.find(s => s.name === t.type) || { price: 50 };
-                    
-                    // Calculate consistent row label
-                    const validRowsForLevel = levelRowMaps[level] || [];
-                    const rowIndex = validRowsForLevel.indexOf(t.row);
-                    const rowLabel = rowIndex >= 0 ? rowToLabel(rowIndex + 1) : rowToLabel(t.row);
-
-                    return {
-                        id: `${newEvent.id}-${level}-${t.row}-${t.col}`,
-                        eventId: newEvent.id,
-                        row: t.row,
-                        col: t.col,
-                        rowLabel,
-                        colLabel: t.col.toString(),
-                        level,
-                        type: t.type || 'REGULAR',
-                        price: section.price,
-                        status: 'AVAILABLE' as const,
-                        createdBy: session.user.id,
-                        updatedBy: session.user.id,
-                    }
+                levelsInMap.forEach(level => {
+                    levelRowMaps[level] = Array.from(new Set(
+                        seatingMap
+                            .filter(s => (s.level || 'Main Floor') === level && s.status === 'ACTIVE')
+                            .map(s => s.row)
+                    )).sort((a, b) => a - b);
                 });
 
-            if (seatsData.length > 0) {
-                await tx.seat.createMany({
-                    data: seatsData as any
-                });
+                const seatsData = seatingMap
+                    .filter(t => t.status === 'ACTIVE')
+                    .map(t => {
+                        const level = t.level || 'Main Floor';
+                        const section = sections.find(s => s.name === t.type) || { price: 50 };
+
+                        const validRowsForLevel = levelRowMaps[level] || [];
+                        const rowIndex = validRowsForLevel.indexOf(t.row);
+                        const rowLabel = rowIndex >= 0 ? rowToLabel(rowIndex + 1) : rowToLabel(t.row);
+
+                        return {
+                            id: `${newEvent.id}-${level}-${t.row}-${t.col}`,
+                            eventId: newEvent.id,
+                            row: t.row,
+                            col: t.col,
+                            rowLabel,
+                            colLabel: t.col.toString(),
+                            level,
+                            type: t.type || 'REGULAR',
+                            price: section.price,
+                            status: 'AVAILABLE' as const,
+                            createdBy: session.user.id,
+                            updatedBy: session.user.id,
+                        }
+                    });
+
+                if (seatsData.length > 0) {
+                    await tx.seat.createMany({ data: seatsData as any });
+                }
             }
 
             return newEvent;

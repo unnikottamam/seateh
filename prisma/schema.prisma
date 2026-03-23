@@ -49,16 +49,17 @@ model PaymentGateway {
 }
 
 model ReservationOtp {
-  id        String   @id @default(uuid())
-  email     String
-  code      String
-  seatIds   String[] @map("seat_ids")
-  eventId   String   @map("event_id")
-  lockToken String   @map("lock_token")
-  expiresAt DateTime @map("expires_at")
-  verified  Boolean  @default(false)
-  attempts  Int      @default(0)
-  createdAt DateTime @default(now()) @map("created_at")
+  id               String   @id @default(uuid())
+  email            String
+  code             String
+  seatIds          String[] @map("seat_ids")
+  eventId          String   @map("event_id")
+  lockToken        String?  @map("lock_token")
+  ticketSelections Json?    @map("ticket_selections")
+  expiresAt        DateTime @map("expires_at")
+  verified         Boolean  @default(false)
+  attempts         Int      @default(0)
+  createdAt        DateTime @default(now()) @map("created_at")
 
   event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
 
@@ -95,6 +96,7 @@ model Event {
   id               String    @id @default(uuid())
   slug             String    @unique
   name             String
+  eventType        String    @default("SEAT_SELECTION") @map("event_type")
   startDate        DateTime  @map("start_date")
   endDate          DateTime  @default(now()) @map("end_date")
   timezone         String    @default("America/Vancouver")
@@ -103,6 +105,7 @@ model Event {
   description      String?
   refundable       Boolean   @default(false)
   faqItems         Json?     @map("faq_items")
+  ticketTypes      Json?     @map("ticket_types")
   isFree           Boolean   @default(false) @map("is_free")
   locationId       String?   @map("location_id")
   organizationId   String?   @map("organization_id")
@@ -148,21 +151,22 @@ model Seat {
 }
 
 model Order {
-  id        String   @id @default(uuid())
-  name      String?
-  email     String?
-  userId    String?  @map("user_id")
-  eventId   String?  @map("event_id")
-  event     Event?   @relation(fields: [eventId], references: [id])
-  total     Float
-  status    String
-  isFree    Boolean  @default(false) @map("is_free")
-  itemCount Int?     @map("item_count")
-  seatIds   String[] @map("seat_ids")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
-  createdBy String?  @map("created_by")
-  updatedBy String?  @map("updated_by")
+  id               String   @id @default(uuid())
+  name             String?
+  email            String?
+  userId           String?  @map("user_id")
+  eventId          String?  @map("event_id")
+  event            Event?   @relation(fields: [eventId], references: [id])
+  total            Float
+  status           String
+  isFree           Boolean  @default(false) @map("is_free")
+  itemCount        Int?     @map("item_count")
+  seatIds          String[] @map("seat_ids")
+  ticketSelections Json?    @map("ticket_selections")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at")
+  createdBy        String?  @map("created_by")
+  updatedBy        String?  @map("updated_by")
 
   @@map("orders")
 }

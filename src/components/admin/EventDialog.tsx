@@ -13,16 +13,18 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2 } from "lucide-react";
+import { Loader2, LayoutGrid, Ticket } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Select } from "@/components/ui/select";
 import DateTimePicker from "@/components/ui/date-time-picker";
 import RichTextEditor from "@/components/ui/RichTextEditor";
 import { StatusDialog, type StatusDialogType } from "@/components/ui/StatusDialog";
+import { cn } from "@/lib/utils";
 
 import { authClient } from "@/lib/auth-client";
 import CloudinaryUpload from "./CloudinaryUpload";
 import EventFaqEditor, { type FaqItem } from "./EventFaqEditor";
+import EventTicketTypesEditor, { type TicketType } from "./EventTicketTypesEditor";
 
 const CANADIAN_TIMEZONES = [
     { label: "Pacific Time (Vancouver)", value: "America/Vancouver" },
@@ -34,7 +36,23 @@ const CANADIAN_TIMEZONES = [
     { label: "Newfoundland Time (St. John's)", value: "America/St_Johns" },
 ];
 
+const EVENT_TYPES = [
+    {
+        value: "SEAT_SELECTION",
+        label: "Seat Selection",
+        description: "Attendees pick specific seats from an interactive seating map",
+        icon: LayoutGrid,
+    },
+    {
+        value: "TICKET_ONLY",
+        label: "Tickets Only",
+        description: "Attendees select ticket types and quantities — no seat map",
+        icon: Ticket,
+    },
+] as const;
+
 const eventSchema = z.object({
+    eventType: z.enum(["SEAT_SELECTION", "TICKET_ONLY"]),
     name: z.string().min(2, "Name must be at least 2 characters"),
     slug: z.string().min(2, "Slug must be at least 2 characters").regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug can only contain lowercase letters, numbers, and hyphens"),
     startDate: z.string().min(1, "Start date is required"),
@@ -48,7 +66,6 @@ const eventSchema = z.object({
     youtubeVideoUrl: z.string().optional().nullable(),
     locationId: z.string().min(1, "Location is required"),
     organizationId: z.string().min(1, "Organization is required"),
-
 }).refine((data) => {
     const start = new Date(data.startDate);
     const end = new Date(data.endDate);
@@ -64,6 +81,7 @@ interface Event {
     id: string
     name: string
     slug: string
+    eventType?: string
     startDate: string
     endDate: string
     timezone: string
@@ -76,8 +94,8 @@ interface Event {
     locationId: string
     organizationId: string
     faqItems?: FaqItem[] | null
+    ticketTypes?: TicketType[] | null
 }
-
 
 interface Location {
     id: string
@@ -99,21 +117,21 @@ export interface EventDialogProps {
     onSuccess: () => void
 }
 
-export default function EventDialog({ 
-    open, 
-    onOpenChange, 
-    event, 
-    locations, 
-    organizations = [], 
-    onSuccess 
+export default function EventDialog({
+    open,
+    onOpenChange,
+    event,
+    locations,
+    organizations = [],
+    onSuccess
 }: EventDialogProps) {
     const isEdit = !!event;
     const { data: session } = authClient.useSession();
     const isOrgUser = (session?.user as any)?.role === 'ORGANIZATION';
 
     const [faqItems, setFaqItems] = useState<FaqItem[]>([]);
+    const [ticketTypes, setTicketTypes] = useState<TicketType[]>([]);
 
-    // Status Dialog State
     const [statusConfig, setStatusConfig] = useState<{
         open: boolean
         type: StatusDialogType
@@ -124,10 +142,12 @@ export default function EventDialog({
     const { register, handleSubmit, reset, setValue, watch, formState: { errors, isSubmitting } } = useForm<EventFormValues>({
         resolver: zodResolver(eventSchema),
         defaultValues: {
-            timezone: "America/Vancouver"
+            timezone: "America/Vancouver",
+            eventType: "SEAT_SELECTION",
         }
     });
 
+    const eventTypeValue = watch("eventType");
     const startDateValue = watch("startDate");
     const endDateValue = watch("endDate");
     const timezoneValue = watch("timezone");
@@ -138,7 +158,6 @@ export default function EventDialog({
     const refundableValue = watch("refundable");
     const isFreeValue = watch("isFree");
     const nameValue = watch("name");
-
 
     // Auto-generate slug when name changes, if not explicitly editing slug
     useEffect(() => {
@@ -152,12 +171,11 @@ export default function EventDialog({
         }
     }, [nameValue, isEdit, setValue]);
 
-    // Tracking last reset to avoid unnecessary form clears on re-render
     const [lastResetKey, setLastResetKey] = useState<string | null>(null);
 
     useEffect(() => {
         const currentKey = open ? `${open}-${event?.id || 'new'}` : null;
-        
+
         if (open && currentKey !== lastResetKey) {
             const defaultOrgId = isOrgUser
                 ? (session?.user?.id as string)
@@ -165,6 +183,7 @@ export default function EventDialog({
 
             if (event) {
                 reset({
+                    eventType: (event.eventType as any) || "SEAT_SELECTION",
                     name: event.name,
                     slug: event.slug || "",
                     startDate: event.startDate,
@@ -180,8 +199,10 @@ export default function EventDialog({
                     organizationId: event.organizationId || defaultOrgId,
                 });
                 setFaqItems(Array.isArray(event.faqItems) ? event.faqItems : []);
+                setTicketTypes(Array.isArray(event.ticketTypes) ? event.ticketTypes : []);
             } else {
                 reset({
+                    eventType: "SEAT_SELECTION",
                     name: "",
                     slug: "",
                     startDate: "",
@@ -197,15 +218,13 @@ export default function EventDialog({
                     organizationId: defaultOrgId
                 });
                 setFaqItems([]);
+                setTicketTypes([]);
             }
             setLastResetKey(currentKey);
         } else if (!open && lastResetKey !== null) {
-            // Clear the key when closing so next open always triggers a reset
             setLastResetKey(null);
         }
     }, [open, event, reset, locations, organizations, isOrgUser, session, lastResetKey]);
-
-
 
     const onSubmit = async (data: EventFormValues) => {
         try {
@@ -215,14 +234,18 @@ export default function EventDialog({
             const response = await fetch(url, {
                 method,
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ ...data, faqItems, isFree: data.isFree ?? false }),
+                body: JSON.stringify({
+                    ...data,
+                    faqItems,
+                    ticketTypes: data.eventType === 'TICKET_ONLY' ? ticketTypes : undefined,
+                    isFree: data.isFree ?? false,
+                }),
             });
 
             if (response.ok) {
                 onSuccess();
                 onOpenChange(false);
             } else {
-
                 const err = await response.json();
                 setStatusConfig({
                     open: true,
@@ -246,8 +269,6 @@ export default function EventDialog({
         <>
             <Dialog open={open} onOpenChange={onOpenChange}>
                 <DialogContent onOpenChange={onOpenChange} className="sm:max-w-4xl p-0 border-neutral-800 bg-neutral-950">
-
-
                     <DialogHeader className="p-6 pb-0 pr-12">
                         <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-emerald-400 to-teal-300 bg-clip-text text-transparent">
                             {isEdit ? 'Edit Event Details' : 'Create New Event'}
@@ -259,9 +280,69 @@ export default function EventDialog({
 
                     <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-6">
                         <div className="space-y-4">
+
+                            {/* ── Event Type Selector ── */}
+                            <div className="space-y-2">
+                                <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-500 ml-1">
+                                    Event Type <span className="text-red-400">*</span>
+                                </Label>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    {EVENT_TYPES.map(({ value, label, description, icon: Icon }) => {
+                                        const selected = eventTypeValue === value;
+                                        return (
+                                            <button
+                                                key={value}
+                                                type="button"
+                                                disabled={isEdit}
+                                                onClick={() => setValue("eventType", value, { shouldValidate: true })}
+                                                className={cn(
+                                                    "relative flex items-start gap-3 rounded-xl border p-4 text-left transition-all duration-200",
+                                                    selected
+                                                        ? "border-emerald-500/50 bg-emerald-500/10"
+                                                        : "border-neutral-800 bg-neutral-900/50 hover:border-neutral-700",
+                                                    isEdit && "opacity-60 cursor-not-allowed"
+                                                )}
+                                            >
+                                                <div className={cn(
+                                                    "shrink-0 w-9 h-9 rounded-lg border flex items-center justify-center mt-0.5",
+                                                    selected
+                                                        ? "bg-emerald-500/20 border-emerald-500/30"
+                                                        : "bg-neutral-800 border-neutral-700"
+                                                )}>
+                                                    <Icon size={16} className={selected ? "text-emerald-400" : "text-gray-500"} />
+                                                </div>
+                                                <div className="min-w-0">
+                                                    <p className={cn("text-sm font-bold leading-tight", selected ? "text-white" : "text-gray-400")}>{label}</p>
+                                                    <p className="text-[10px] text-gray-500 mt-0.5 leading-snug">{description}</p>
+                                                </div>
+                                                {selected && (
+                                                    <div className="absolute top-2 right-2 w-2 h-2 rounded-full bg-emerald-400" />
+                                                )}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                                {isEdit && (
+                                    <p className="text-[10px] text-amber-500/80 ml-1">Event type cannot be changed after creation.</p>
+                                )}
+                            </div>
+
+                            {/* ── Ticket Types Editor (TICKET_ONLY) ── */}
+                            {eventTypeValue === 'TICKET_ONLY' && (
+                                <div className="space-y-2 pt-2">
+                                    <div className="flex items-center gap-3 mb-1">
+                                        <span className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-500 ml-1">Ticket Types</span>
+                                        <div className="flex-1 h-px bg-white/5" />
+                                    </div>
+                                    <p className="text-xs text-gray-500 ml-1">Define ticket categories, prices, and available quantities.</p>
+                                    <EventTicketTypesEditor value={ticketTypes} onChange={setTicketTypes} />
+                                </div>
+                            )}
+
+                            {/* ── Event Poster ── */}
                             <div className="space-y-2">
                                 <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-500 ml-1">Event Poster</Label>
-                                <CloudinaryUpload 
+                                <CloudinaryUpload
                                     value={imageValue || undefined}
                                     onChange={(url) => setValue("image", url, { shouldValidate: true })}
                                     onRemove={() => setValue("image", null, { shouldValidate: true })}
@@ -309,7 +390,6 @@ export default function EventDialog({
                                     onChange={(val) => setValue("description", val, { shouldValidate: true })}
                                     placeholder="Tell people more about your event..."
                                 />
-
                                 {errors.description && <p className="text-red-500 text-xs mt-1 ml-1">{errors.description.message}</p>}
                             </div>
 
@@ -360,7 +440,6 @@ export default function EventDialog({
                                     onChange={(val) => setValue("startDate", val, { shouldValidate: true })}
                                     error={errors.startDate?.message}
                                 />
-
                                 <DateTimePicker
                                     label="End Date & Time"
                                     value={endDateValue}
@@ -382,7 +461,12 @@ export default function EventDialog({
                             </div>
 
                             <div className="space-y-2">
-                                <Label htmlFor="locationId" className="text-sm font-medium text-gray-300 ml-1">Location / Venue</Label>
+                                <Label htmlFor="locationId" className="text-sm font-medium text-gray-300 ml-1">
+                                    Location / Venue
+                                    {eventTypeValue === 'TICKET_ONLY' && (
+                                        <span className="ml-2 text-[10px] font-black uppercase tracking-widest text-gray-500">(used for address only)</span>
+                                    )}
+                                </Label>
                                 <Select
                                     value={locationIdValue}
                                     onValueChange={(val) => setValue("locationId", val)}
@@ -416,7 +500,7 @@ export default function EventDialog({
                                     <span className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-500 ml-1">Event Info & FAQ</span>
                                     <div className="flex-1 h-px bg-white/5" />
                                 </div>
-                                <p className="text-xs text-gray-500 ml-1">Add Q&amp;A items that will be displayed on the event page (e.g. age requirements, dress code).</p>
+                                <p className="text-xs text-gray-500 ml-1">Add Q&amp;A items that will be displayed on the event page.</p>
                                 <EventFaqEditor value={faqItems} onChange={setFaqItems} />
                             </div>
                         </div>
@@ -426,7 +510,7 @@ export default function EventDialog({
                                 type="button"
                                 variant="ghost"
                                 onClick={() => onOpenChange(false)}
-                                className="h-11 px-6 rounded-xl hover:bg-neutral-900 text-gray-400 hover:text-white transition-colors"
+                                className="mr-auto h-11 px-6 rounded-xl hover:bg-neutral-900 text-gray-400 hover:text-white transition-colors font-bold"
                             >
                                 Cancel
                             </Button>

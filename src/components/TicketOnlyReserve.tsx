@@ -1,0 +1,611 @@
+"use client"
+
+import { useState, useRef } from "react"
+import { useForm } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
+import * as z from "zod"
+import { authClient } from "@/lib/auth-client"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { StatusDialog } from "@/components/ui/StatusDialog"
+import { cn } from "@/lib/utils"
+import {
+    Ticket, Minus, Plus, Loader2, Mail, ShieldCheck,
+    RefreshCw, AlertCircle, ArrowRight,
+} from "lucide-react"
+import { loadStripe, type Stripe } from "@stripe/stripe-js"
+import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js"
+
+// ─── Types ───────────────────────────────────────────────────────────────────
+
+export interface TicketTypeConfig {
+    name: string
+    price: number
+    maxTickets: number
+    description?: string
+}
+
+interface TicketSelection {
+    name: string
+    price: number
+    quantity: number
+}
+
+// ─── Stripe inner form ────────────────────────────────────────────────────────
+
+function StripePaymentForm({
+    total,
+    orderId,
+    onCancel,
+    onSuccess,
+}: {
+    total: number
+    orderId: string
+    onCancel: () => void
+    onSuccess: (orderId: string) => void
+}) {
+    const stripe = useStripe()
+    const elements = useElements()
+    const [processing, setProcessing] = useState(false)
+    const [message, setMessage] = useState<string | null>(null)
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault()
+        if (!stripe || !elements) return
+        setProcessing(true)
+        setMessage(null)
+        const { error, paymentIntent } = await stripe.confirmPayment({ elements, redirect: "if_required" })
+        if (error) {
+            setMessage(error.message || "An unexpected error occurred.")
+            setProcessing(false)
+        } else if (paymentIntent?.status === "succeeded") {
+            onSuccess(orderId)
+        } else {
+            setMessage("An unexpected error occurred.")
+            setProcessing(false)
+        }
+    }
+
+    return (
+        <form onSubmit={handleSubmit} className="grid gap-4 py-4">
+            <PaymentElement />
+            {message && <p className="text-red-400 text-sm">{message}</p>}
+            <div className="flex justify-end gap-3 mt-2">
+                <Button type="button" variant="ghost" className="hover:bg-neutral-900 text-gray-400 hover:text-white" onClick={onCancel} disabled={processing}>
+                    Cancel
+                </Button>
+                <Button type="submit" disabled={processing || !stripe || !elements}>
+                    {processing ? <><Loader2 className="animate-spin w-4 h-4 mr-2" />Processing…</> : `Pay $${total}`}
+                </Button>
+            </div>
+        </form>
+    )
+}
+
+// ─── OTP Step ────────────────────────────────────────────────────────────────
+
+function OtpStep({
+    otpId,
+    expiresAt,
+    firstName,
+    lastName,
+    email,
+    totalQty,
+    onSuccess,
+    onCancel,
+    onResend,
+    resendLoading,
+}: {
+    otpId: string
+    expiresAt: string
+    firstName: string
+    lastName: string
+    email: string
+    totalQty: number
+    onSuccess: (orderId: string) => void
+    onCancel: () => void
+    onResend: () => void
+    resendLoading: boolean
+}) {
+    const [code, setCode] = useState("")
+    const [loading, setLoading] = useState(false)
+    const [error, setError] = useState<string | null>(null)
+    const [secondsLeft, setSecondsLeft] = useState(() =>
+        Math.max(0, Math.floor((new Date(expiresAt).getTime() - Date.now()) / 1000))
+    )
+
+    useState(() => {
+        const interval = setInterval(() => {
+            setSecondsLeft(s => Math.max(0, s - 1))
+        }, 1000)
+        return () => clearInterval(interval)
+    })
+
+    const mins = Math.floor(secondsLeft / 60)
+    const secs = String(secondsLeft % 60).padStart(2, "0")
+    const expired = secondsLeft === 0
+
+    const handleConfirm = async () => {
+        if (code.length !== 6) { setError("Please enter the 6-digit code."); return }
+        setLoading(true)
+        setError(null)
+        try {
+            const res = await fetch("/api/reservations/ticket-only-confirm", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ otpId, code, firstName, lastName, email }),
+            })
+            const data = await res.json()
+            if (!res.ok) { setError(data.error || "Invalid code"); return }
+            onSuccess(data.orderId)
+        } catch {
+            setError("An error occurred. Please try again.")
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    return (
+        <div className="grid gap-6 py-2">
+            <div className="text-center space-y-2">
+                <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mx-auto">
+                    <Mail size={20} className="text-emerald-400" />
+                </div>
+                <h3 className="font-bold text-white">Check your email</h3>
+                <p className="text-sm text-gray-400">
+                    We sent a 6-digit code to <span className="text-white font-medium">{email}</span>
+                </p>
+                <p className="text-xs text-gray-500">
+                    Confirming <span className="text-emerald-400 font-bold">{totalQty} ticket{totalQty !== 1 ? "s" : ""}</span>
+                </p>
+            </div>
+
+            <div className="space-y-2">
+                <Label className="text-gray-400 text-xs uppercase tracking-widest font-bold">Verification Code</Label>
+                <Input
+                    value={code}
+                    onChange={e => { setCode(e.target.value.replace(/\D/g, "").slice(0, 6)); setError(null) }}
+                    placeholder="000000"
+                    maxLength={6}
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    className="bg-neutral-900 border-neutral-800 text-white text-center text-2xl tracking-[0.5em] font-bold h-14"
+                />
+            </div>
+
+            {error && <p className="text-red-400 text-sm text-center">{error}</p>}
+
+            <div className="text-center text-xs text-gray-500">
+                {expired
+                    ? <span className="text-red-400">Code expired.</span>
+                    : <span>Expires in <span className="text-yellow-400 font-bold">{mins}:{secs}</span></span>
+                }
+            </div>
+
+            <div className="flex justify-center">
+                <Button type="button" variant="ghost" className="text-xs text-gray-500 hover:text-white" onClick={onResend} disabled={resendLoading}>
+                    {resendLoading ? <Loader2 className="animate-spin w-3 h-3 mr-1" /> : <RefreshCw size={12} className="mr-1" />}
+                    Resend code
+                </Button>
+            </div>
+
+            <div className="flex justify-end gap-3">
+                <Button type="button" variant="ghost" className="hover:bg-neutral-900 text-gray-400 hover:text-white" onClick={onCancel} disabled={loading}>
+                    Cancel
+                </Button>
+                <Button onClick={handleConfirm} disabled={loading || code.length !== 6 || expired}>
+                    {loading ? <><Loader2 className="animate-spin w-4 h-4 mr-2" />Confirming…</> : <><ShieldCheck size={16} className="mr-2" />Confirm Reservation</>}
+                </Button>
+            </div>
+        </div>
+    )
+}
+
+// ─── Contact form schema ──────────────────────────────────────────────────────
+
+const contactSchema = z.object({
+    firstName: z.string().min(2, "First name is required"),
+    lastName: z.string().min(1, "Last name is required"),
+    email: z.string().email("Invalid email address"),
+})
+type ContactData = z.infer<typeof contactSchema>
+
+// ─── Main Component ───────────────────────────────────────────────────────────
+
+interface Props {
+    eventId: string
+    eventName: string
+    isFree: boolean
+    hasGateway: boolean
+    ticketTypes: TicketTypeConfig[]
+    soldCounts: Record<string, number>
+    orgSlug: string
+    eventSlug: string
+}
+
+export default function TicketOnlyReserve({
+    eventId,
+    eventName,
+    isFree,
+    hasGateway,
+    ticketTypes,
+    soldCounts,
+    orgSlug,
+    eventSlug,
+}: Props) {
+    const { data: session } = authClient.useSession()
+
+    // Quantities selected per ticket type
+    const [quantities, setQuantities] = useState<Record<string, number>>(() =>
+        Object.fromEntries(ticketTypes.map(t => [t.name, 0]))
+    )
+
+    // Checkout dialog state
+    const [checkoutOpen, setCheckoutOpen] = useState(false)
+    const [step, setStep] = useState<"contact" | "otp" | "stripe">("contact")
+    const [otpData, setOtpData] = useState<{ otpId: string; expiresAt: string } | null>(null)
+    const [stripeData, setStripeData] = useState<{ clientSecret: string; orderId: string; publishableKey: string } | null>(null)
+    const [stripePromise, setStripePromise] = useState<Promise<Stripe | null> | null>(null)
+    const [resendLoading, setResendLoading] = useState(false)
+    const [statusConfig, setStatusConfig] = useState<any>({ open: false })
+    const contactRef = useRef<ContactData | null>(null)
+
+    // Success state
+    const [orderId, setOrderId] = useState<string | null>(null)
+
+    const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<ContactData>({
+        resolver: zodResolver(contactSchema),
+        defaultValues: {
+            firstName: session?.user?.name?.split(" ")[0] || "",
+            lastName: session?.user?.name?.split(" ").slice(1).join(" ") || "",
+            email: session?.user?.email || "",
+        },
+    })
+
+    const setQty = (name: string, val: number) => {
+        const tt = ticketTypes.find(t => t.name === name)
+        if (!tt) return
+        const available = tt.maxTickets - (soldCounts[name] || 0)
+        setQuantities(prev => ({ ...prev, [name]: Math.max(0, Math.min(val, available, 10)) }))
+    }
+
+    const selections: TicketSelection[] = ticketTypes
+        .filter(tt => (quantities[tt.name] || 0) > 0)
+        .map(tt => ({ name: tt.name, price: tt.price, quantity: quantities[tt.name] }))
+
+    const totalQty = selections.reduce((s, t) => s + t.quantity, 0)
+    const totalAmount = selections.reduce((s, t) => s + t.price * t.quantity, 0)
+
+    const openCheckout = () => {
+        if (totalQty === 0) return
+        setStep("contact")
+        setOtpData(null)
+        setStripeData(null)
+        setCheckoutOpen(true)
+    }
+
+    const closeCheckout = () => {
+        setCheckoutOpen(false)
+        setStep("contact")
+        setOtpData(null)
+        setStripeData(null)
+    }
+
+    const onContactSubmit = async (data: ContactData) => {
+        contactRef.current = data
+
+        if (isFree) {
+            const res = await fetch("/api/reservations/ticket-only", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    eventId,
+                    email: data.email,
+                    firstName: data.firstName,
+                    lastName: data.lastName,
+                    ticketSelections: selections,
+                }),
+            })
+            const result = await res.json()
+            if (!res.ok) {
+                setStatusConfig({ open: true, type: "error", title: "Could not send code", description: result.error || "Please try again." })
+                return
+            }
+            setOtpData(result)
+            setStep("otp")
+        } else {
+            if (!hasGateway) {
+                setStatusConfig({ open: true, type: "error", title: "Payment Unavailable", description: "This organization has not configured a payment gateway." })
+                return
+            }
+            const res = await fetch("/api/checkout/ticket", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    name: `${data.firstName} ${data.lastName}`.trim(),
+                    email: data.email,
+                    eventId,
+                    ticketSelections: selections,
+                }),
+            })
+            const result = await res.json()
+            if (!res.ok) {
+                const msg = result.error === "PAYMENT_GATEWAY_NOT_CONFIGURED"
+                    ? "This organization has not configured a payment gateway."
+                    : result.message || result.error || "Checkout failed."
+                setStatusConfig({ open: true, type: "error", title: "Checkout Failed", description: msg })
+                return
+            }
+            if (result.clientSecret) {
+                setStripePromise(loadStripe(result.stripePublishableKey))
+                setStripeData(result)
+                setStep("stripe")
+            } else {
+                handleSuccess(result.orderId)
+            }
+        }
+    }
+
+    const handleResend = async () => {
+        if (!contactRef.current) return
+        setResendLoading(true)
+        try {
+            const data = contactRef.current
+            const res = await fetch("/api/reservations/ticket-only", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    eventId,
+                    email: data.email,
+                    firstName: data.firstName,
+                    lastName: data.lastName,
+                    ticketSelections: selections,
+                }),
+            })
+            const result = await res.json()
+            if (res.ok) setOtpData(result)
+            else setStatusConfig({ open: true, type: "error", title: "Could not resend", description: result.error || "Please wait a moment." })
+        } finally {
+            setResendLoading(false)
+        }
+    }
+
+    const handleSuccess = (id: string) => {
+        setOrderId(id)
+        closeCheckout()
+    }
+
+    // ── Success screen ─────────────────────────────────────────────────────────
+    if (orderId) {
+        return (
+            <div className="flex flex-col items-center gap-6 py-16 text-center">
+                <div className="w-20 h-20 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
+                    <ShieldCheck size={36} className="text-emerald-400" />
+                </div>
+                <div className="space-y-2">
+                    <h2 className="text-3xl font-black text-white">You&apos;re in!</h2>
+                    <p className="text-gray-400 text-sm max-w-sm mx-auto">
+                        Your tickets have been confirmed. Check your email for a confirmation and receipt.
+                    </p>
+                </div>
+                <div className="flex items-center gap-3 mt-2">
+                    <Button asChild className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl px-6 h-11 font-bold">
+                        <a href={`/events/${orgSlug}/${eventSlug}`}>
+                            Back to Event
+                        </a>
+                    </Button>
+                </div>
+            </div>
+        )
+    }
+
+    // ── Ticket selector ────────────────────────────────────────────────────────
+    return (
+        <>
+            <div className="w-full max-w-lg mx-auto space-y-4">
+                {ticketTypes.map(tt => {
+                    const sold = soldCounts[tt.name] || 0
+                    const available = tt.maxTickets - sold
+                    const qty = quantities[tt.name] || 0
+                    const soldOut = available <= 0
+
+                    return (
+                        <div
+                            key={tt.name}
+                            className={cn(
+                                "rounded-2xl border p-5 transition-all duration-200",
+                                soldOut
+                                    ? "border-neutral-800 bg-neutral-900/30 opacity-60"
+                                    : qty > 0
+                                        ? "border-emerald-500/40 bg-emerald-500/[0.06]"
+                                        : "border-neutral-800 bg-neutral-900/50 hover:border-neutral-700"
+                            )}
+                        >
+                            <div className="flex items-start justify-between gap-4">
+                                <div className="min-w-0">
+                                    <div className="flex items-center gap-2">
+                                        <p className="font-black text-white text-lg leading-tight">{tt.name}</p>
+                                        {soldOut && (
+                                            <span className="px-2 py-0.5 rounded-full bg-red-500/10 border border-red-500/20 text-red-400 text-[9px] font-black uppercase tracking-widest">
+                                                Sold Out
+                                            </span>
+                                        )}
+                                    </div>
+                                    {tt.description && (
+                                        <p className="text-xs text-gray-500 mt-1">{tt.description}</p>
+                                    )}
+                                    <div className="flex items-center gap-3 mt-2">
+                                        <span className="text-xl font-black text-emerald-400">
+                                            {isFree ? "Free" : `$${tt.price}`}
+                                        </span>
+                                        {!soldOut && (
+                                            <span className="text-[10px] text-gray-600 font-bold uppercase tracking-widest">
+                                                {available} left
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+
+                                {/* Quantity stepper */}
+                                {!soldOut && (
+                                    <div className="flex items-center gap-2 shrink-0">
+                                        <button
+                                            type="button"
+                                            onClick={() => setQty(tt.name, qty - 1)}
+                                            disabled={qty === 0}
+                                            className="w-9 h-9 rounded-xl border border-neutral-700 flex items-center justify-center text-gray-400 hover:text-white hover:border-neutral-500 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                                        >
+                                            <Minus size={14} />
+                                        </button>
+                                        <span className="w-8 text-center font-black text-white text-lg tabular-nums">
+                                            {qty}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={() => setQty(tt.name, qty + 1)}
+                                            disabled={qty >= Math.min(available, 10)}
+                                            className="w-9 h-9 rounded-xl border border-neutral-700 flex items-center justify-center text-gray-400 hover:text-white hover:border-emerald-500/50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                                        >
+                                            <Plus size={14} />
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )
+                })}
+
+                {/* Summary + Buy button */}
+                {totalQty > 0 && (
+                    <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4 flex items-center justify-between gap-4">
+                        <div>
+                            <p className="text-xs text-gray-500 uppercase tracking-widest font-bold">Total</p>
+                            <p className="text-2xl font-black text-white">
+                                {isFree ? "Free" : `$${totalAmount}`}
+                                <span className="text-sm font-medium text-gray-500 ml-2">· {totalQty} ticket{totalQty !== 1 ? "s" : ""}</span>
+                            </p>
+                        </div>
+                        <Button
+                            onClick={openCheckout}
+                            className="h-12 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase tracking-widest text-sm shadow-lg shadow-emerald-600/20 flex items-center gap-2"
+                        >
+                            <Ticket size={16} />
+                            {isFree ? "Get Tickets" : "Buy Tickets"}
+                            <ArrowRight size={14} />
+                        </Button>
+                    </div>
+                )}
+
+                {totalQty === 0 && (
+                    <p className="text-center text-xs text-gray-600 uppercase tracking-widest font-bold py-2">
+                        Select tickets above to continue
+                    </p>
+                )}
+            </div>
+
+            {/* ── Checkout Dialog ──────────────────────────────────────────── */}
+            <Dialog open={checkoutOpen} onOpenChange={(o) => { if (!o) closeCheckout() }}>
+                <DialogContent onOpenChange={closeCheckout} className="max-w-md p-0 border-neutral-800 bg-neutral-950">
+                    <DialogHeader className="p-6 pb-0 pr-12">
+                        <DialogTitle className="text-lg font-black text-white">
+                            {step === "contact" && "Your Details"}
+                            {step === "otp" && "Verify your email"}
+                            {step === "stripe" && "Complete Payment"}
+                        </DialogTitle>
+                        {step === "contact" && (
+                            <div className="mt-2 space-y-0.5">
+                                {selections.map(sel => (
+                                    <p key={sel.name} className="text-xs text-gray-400">
+                                        {sel.quantity}× <span className="text-white font-bold">{sel.name}</span>
+                                        {!isFree && <span className="text-gray-500"> · ${sel.price * sel.quantity}</span>}
+                                    </p>
+                                ))}
+                            </div>
+                        )}
+                    </DialogHeader>
+
+                    <div className="p-6 pt-4">
+                        {step === "contact" && (
+                            <form onSubmit={handleSubmit(onContactSubmit)} className="grid gap-4">
+                                {!hasGateway && !isFree && (
+                                    <div className="flex items-start gap-3 p-4 bg-red-500/10 border border-red-500/20 rounded-xl">
+                                        <AlertCircle size={16} className="text-red-400 mt-0.5 shrink-0" />
+                                        <div>
+                                            <p className="text-sm font-bold text-red-400">Payment Not Available</p>
+                                            <p className="text-xs text-gray-400 mt-1">This organization has not configured a payment gateway.</p>
+                                        </div>
+                                    </div>
+                                )}
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div className="grid gap-2">
+                                        <Label className="text-gray-300 text-xs">First Name</Label>
+                                        <Input placeholder="John" {...register("firstName")} className={cn("bg-neutral-900 border-neutral-800 text-white", errors.firstName && "border-red-500")} />
+                                        {errors.firstName && <p className="text-red-500 text-xs">{errors.firstName.message}</p>}
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label className="text-gray-300 text-xs">Last Name</Label>
+                                        <Input placeholder="Doe" {...register("lastName")} className={cn("bg-neutral-900 border-neutral-800 text-white", errors.lastName && "border-red-500")} />
+                                        {errors.lastName && <p className="text-red-500 text-xs">{errors.lastName.message}</p>}
+                                    </div>
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label className="text-gray-300 text-xs">Email</Label>
+                                    <Input type="email" placeholder="john@example.com" {...register("email")} className={cn("bg-neutral-900 border-neutral-800 text-white", errors.email && "border-red-500")} />
+                                    {errors.email && <p className="text-red-500 text-xs">{errors.email.message}</p>}
+                                </div>
+                                {isFree && (
+                                    <div className="flex items-center gap-3 p-3 bg-emerald-500/5 border border-emerald-500/20 rounded-xl">
+                                        <ShieldCheck size={16} className="text-emerald-400 shrink-0" />
+                                        <p className="text-xs text-emerald-400 font-medium">Free event — we&apos;ll email you a code to confirm.</p>
+                                    </div>
+                                )}
+                                <div className="flex justify-end gap-3 mt-1">
+                                    <Button type="button" variant="ghost" className="hover:bg-neutral-900 text-gray-400 hover:text-white" onClick={closeCheckout}>
+                                        Cancel
+                                    </Button>
+                                    <Button type="submit" disabled={isSubmitting || (!isFree && !hasGateway)}>
+                                        {isSubmitting ? <><Loader2 className="animate-spin w-4 h-4 mr-2" />Please wait…</> : isFree ? "Send Code" : "Continue to Payment"}
+                                    </Button>
+                                </div>
+                            </form>
+                        )}
+
+                        {step === "otp" && otpData && contactRef.current && (
+                            <OtpStep
+                                otpId={otpData.otpId}
+                                expiresAt={otpData.expiresAt}
+                                firstName={contactRef.current.firstName}
+                                lastName={contactRef.current.lastName}
+                                email={contactRef.current.email}
+                                totalQty={totalQty}
+                                onSuccess={handleSuccess}
+                                onCancel={closeCheckout}
+                                onResend={handleResend}
+                                resendLoading={resendLoading}
+                            />
+                        )}
+
+                        {step === "stripe" && stripeData && stripePromise && (
+                            <Elements stripe={stripePromise} options={{ clientSecret: stripeData.clientSecret, appearance: { theme: "night" } }}>
+                                <StripePaymentForm
+                                    total={totalAmount}
+                                    orderId={stripeData.orderId}
+                                    onCancel={closeCheckout}
+                                    onSuccess={handleSuccess}
+                                />
+                            </Elements>
+                        )}
+                    </div>
+                </DialogContent>
+            </Dialog>
+
+            <StatusDialog
+                open={statusConfig.open}
+                onOpenChange={(o: boolean) => setStatusConfig((p: any) => ({ ...p, open: o }))}
+                {...statusConfig}
+            />
+        </>
+    )
+}

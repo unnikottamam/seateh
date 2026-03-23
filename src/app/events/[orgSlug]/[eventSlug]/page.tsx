@@ -135,11 +135,13 @@ export default async function EventPage({ params }: { params: PageParams }) {
 
     const isSameDay = getYearMonthDay(startDate, timezone) === getYearMonthDay(endDate, timezone);
     const typedEvent = event as any;
+    const eventType: string = typedEvent.eventType || 'SEAT_SELECTION';
 
-    // Minimum ticket price across sections
-    const minPrice = sections.length > 0
-        ? Math.min(...sections.map((s: any) => s.price ?? 0))
-        : null;
+    // Minimum ticket price — from ticket types (TICKET_ONLY) or seating sections (SEAT_SELECTION)
+    const ticketTypesConfig = (typedEvent.ticketTypes as { name: string; price: number; maxTickets: number; description?: string }[]) || [];
+    const minPrice = eventType === 'TICKET_ONLY'
+        ? (ticketTypesConfig.length > 0 ? Math.min(...ticketTypesConfig.map(t => t.price)) : null)
+        : (sections.length > 0 ? Math.min(...sections.map((s: any) => s.price ?? 0)) : null);
 
     // Merge required FAQ templates + event-specific FAQ items (dedup by question)
     const eventFaqItems = (typedEvent.faqItems as { question: string; answer: string; icon?: string | null }[]) || [];
@@ -248,7 +250,21 @@ export default async function EventPage({ params }: { params: PageParams }) {
 
                         {/* Mobile: ticket types in normal flow */}
                         <div className="lg:hidden">
-                            <TicketTypesPricing sections={sections} showLegend={false} />
+                            {eventType === 'TICKET_ONLY' ? (
+                                <div className="space-y-2">
+                                    {ticketTypesConfig.map((tt) => (
+                                        <div key={tt.name} className="flex items-center justify-between px-4 py-3 rounded-xl border border-neutral-800 bg-neutral-900/50">
+                                            <div>
+                                                <p className="text-sm font-bold text-white">{tt.name}</p>
+                                                {tt.description && <p className="text-xs text-gray-500">{tt.description}</p>}
+                                            </div>
+                                            <span className="text-emerald-400 font-black text-sm">{typedEvent.isFree ? 'Free' : `$${tt.price}`}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <TicketTypesPricing sections={sections} showLegend={false} />
+                            )}
                         </div>
 
                         {/* Event Description */}
@@ -333,7 +349,9 @@ export default async function EventPage({ params }: { params: PageParams }) {
                                     <div className="flex items-center justify-center w-8 h-8 rounded-full bg-white text-emerald-600 group-hover:scale-110 transition-transform duration-300 shadow-lg shadow-black/10">
                                         <Ticket size={14} fill="currentColor" />
                                     </div>
-                                    <span className="text-sm font-black uppercase tracking-widest italic">Buy Tickets</span>
+                                    <span className="text-sm font-black uppercase tracking-widest italic">
+                                        {typedEvent.isFree ? 'Get Tickets' : 'Buy Tickets'}
+                                    </span>
                                 </Link>
                             </Button>
 
@@ -346,7 +364,21 @@ export default async function EventPage({ params }: { params: PageParams }) {
                                 </div>
                             )}
 
-                            <TicketTypesPricing sections={sections} showLegend={false} />
+                            {eventType === 'TICKET_ONLY' ? (
+                                <div className="space-y-2">
+                                    {ticketTypesConfig.map((tt) => (
+                                        <div key={tt.name} className="flex items-center justify-between px-4 py-3 rounded-xl border border-neutral-800 bg-neutral-900/50">
+                                            <div>
+                                                <p className="text-sm font-bold text-white">{tt.name}</p>
+                                                {tt.description && <p className="text-xs text-gray-500 mt-0.5">{tt.description}</p>}
+                                            </div>
+                                            <span className="text-emerald-400 font-black text-sm shrink-0 ml-3">{typedEvent.isFree ? 'Free' : `$${tt.price}`}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <TicketTypesPricing sections={sections} showLegend={false} />
+                            )}
                         </div>
                     </aside>
                 </div>
