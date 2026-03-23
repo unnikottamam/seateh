@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { authClient } from "@/lib/auth-client";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -8,7 +8,7 @@ import * as z from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, User, Mail, Save, ShieldCheck } from "lucide-react";
+import { Loader2, User, Mail, Save, ShieldCheck, CreditCard, AlertTriangle } from "lucide-react";
 import { StatusDialog } from "@/components/ui/StatusDialog";
 
 const profileSchema = z.object({
@@ -20,7 +20,7 @@ const profileSchema = z.object({
 
 type ProfileFormValues = z.infer<typeof profileSchema>;
 
-function PaymentGatewaySection({ userId }: { userId: string }) {
+function PaymentGatewaySection({ userId, sectionRef, highlighted }: { userId: string; sectionRef?: React.RefObject<HTMLDivElement>; highlighted?: boolean }) {
     const [gateways, setGateways] = useState<any[]>([])
     const [loading, setLoading] = useState(true)
     const [showAdd, setShowAdd] = useState(false)
@@ -75,11 +75,33 @@ function PaymentGatewaySection({ userId }: { userId: string }) {
     }
 
     return (
-        <div className="bg-neutral-900 border border-neutral-800 rounded-3xl overflow-hidden shadow-2xl">
-            <div className="p-6 border-b border-neutral-800 flex items-center justify-between">
-                <div>
-                    <h3 className="text-lg font-bold text-white">Payment Gateway</h3>
-                    <p className="text-xs text-gray-500 mt-1">Stripe credentials used to process ticket payments for your events.</p>
+        <div
+            ref={sectionRef}
+            id="payment-gateway"
+            className={`rounded-3xl overflow-hidden shadow-2xl transition-all duration-500 ${highlighted ? 'ring-2 ring-amber-500/60 shadow-amber-500/10' : 'bg-neutral-900 border border-neutral-800'}`}
+        >
+            {/* Action-required banner when no gateways */}
+            {!loading && gateways.length === 0 && !showAdd && (
+                <div className="flex items-start gap-4 p-4 bg-amber-500/10 border-b border-amber-500/20">
+                    <div className="w-8 h-8 rounded-full bg-amber-500/15 border border-amber-500/25 flex items-center justify-center shrink-0 mt-0.5">
+                        <AlertTriangle size={14} className="text-amber-400" />
+                    </div>
+                    <div>
+                        <p className="text-sm font-black text-amber-400">Action Required — Payment Setup Incomplete</p>
+                        <p className="text-xs text-gray-400 mt-0.5">You need to add a payment gateway before you can sell tickets for paid events.</p>
+                    </div>
+                </div>
+            )}
+
+            <div className={`p-6 border-b flex items-center justify-between ${highlighted || (!loading && gateways.length === 0 && !showAdd) ? 'border-amber-500/20 bg-neutral-900' : 'border-neutral-800'}`}>
+                <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
+                        <CreditCard size={14} className="text-emerald-400" />
+                    </div>
+                    <div>
+                        <h3 className="text-lg font-bold text-white">Payment Gateway</h3>
+                        <p className="text-xs text-gray-500 mt-0.5">Stripe credentials used to process ticket payments for your events.</p>
+                    </div>
                 </div>
                 {!showAdd && (
                     <Button onClick={() => setShowAdd(true)} className="bg-emerald-700 hover:bg-emerald-600 text-white text-xs">
@@ -89,11 +111,11 @@ function PaymentGatewaySection({ userId }: { userId: string }) {
             </div>
 
             {loading ? (
-                <div className="p-6 text-center text-gray-500 text-sm">Loading...</div>
+                <div className="p-6 text-center text-gray-500 text-sm bg-neutral-900">Loading...</div>
             ) : (
-                <div className="p-6 space-y-4">
+                <div className="p-6 space-y-4 bg-neutral-900">
                     {gateways.length === 0 && !showAdd && (
-                        <div className="text-center py-8 text-gray-600">
+                        <div className="text-center py-6 text-gray-600">
                             <p className="text-sm">No payment gateway configured.</p>
                             <p className="text-xs mt-1">Add your Stripe credentials to enable ticket sales.</p>
                         </div>
@@ -181,6 +203,8 @@ export default function ProfilePage() {
     const { data: session } = authClient.useSession();
     const [loading, setLoading] = useState(false);
     const [message, setMessage] = useState({ type: '', text: '' });
+    const [gatewayHighlighted, setGatewayHighlighted] = useState(false);
+    const gatewayRef = useRef<HTMLDivElement>(null);
 
     const { register, handleSubmit, reset, formState: { errors } } = useForm<ProfileFormValues>({
         resolver: zodResolver(profileSchema),
@@ -207,6 +231,18 @@ export default function ProfilePage() {
             fetchProfile();
         }
     }, [session, reset]);
+
+    // Scroll to and highlight payment gateway section when navigated via hash
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        if (window.location.hash !== '#payment-gateway') return;
+        const timer = setTimeout(() => {
+            gatewayRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            setGatewayHighlighted(true);
+            setTimeout(() => setGatewayHighlighted(false), 3000);
+        }, 300);
+        return () => clearTimeout(timer);
+    }, []);
 
     const onSubmit = async (data: ProfileFormValues) => {
         setLoading(true);
@@ -365,7 +401,11 @@ export default function ProfilePage() {
             </div>
 
             {(session?.user as any)?.role === 'ORGANIZATION' && session?.user?.id && (
-                <PaymentGatewaySection userId={session.user.id} />
+                <PaymentGatewaySection
+                    userId={session.user.id}
+                    sectionRef={gatewayRef}
+                    highlighted={gatewayHighlighted}
+                />
             )}
         </div>
     );

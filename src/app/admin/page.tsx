@@ -1,6 +1,8 @@
 "use client"
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { authClient } from '@/lib/auth-client';
 import {
     Users,
     Calendar,
@@ -19,6 +21,8 @@ interface DashboardStats {
 }
 
 export default function AdminOverviewPage() {
+    const router = useRouter();
+    const { data: session } = authClient.useSession();
     const [stats, setStats] = useState<DashboardStats>({
         totalRevenue: 0,
         totalOrders: 0,
@@ -27,6 +31,21 @@ export default function AdminOverviewPage() {
         ticketsSold: 0
     });
     const [loading, setLoading] = useState(true);
+
+    // Redirect ORGANIZATION users with no payment gateway to profile setup
+    useEffect(() => {
+        const role = (session?.user as any)?.role;
+        const userId = session?.user?.id;
+        if (role !== 'ORGANIZATION' || !userId) return;
+        fetch(`/api/organizations/${userId}/gateways`)
+            .then(r => r.ok ? r.json() : [])
+            .then((gateways: any[]) => {
+                if (Array.isArray(gateways) && gateways.length === 0) {
+                    router.replace('/admin/profile#payment-gateway');
+                }
+            })
+            .catch(() => {});
+    }, [session, router]);
 
     useEffect(() => {
         const fetchStats = async () => {

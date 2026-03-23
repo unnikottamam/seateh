@@ -2,6 +2,8 @@ import prisma from '@/lib/prisma';
 import { notFound } from 'next/navigation';
 import SeatingMap from '@/components/SeatingMap';
 import TicketTypesPricing from '@/components/TicketTypesPricing';
+import TicketOnlyReserve from '@/components/TicketOnlyReserve';
+import TicketOnlyMobileSheet from '@/components/TicketOnlyMobileSheet';
 import { Calendar, MapPin, Ticket, ShieldCheck, ArrowLeft, Clock, HelpCircle, Info, Users, Shield, CreditCard, AlertCircle, CheckCircle, Ban, Camera, Music, Star, Gift, Phone, Baby, Car } from 'lucide-react';
 
 const FAQ_ICON_MAP: Record<string, any> = {
@@ -96,7 +98,11 @@ async function getEventData(orgSlug: string, eventSlug: string) {
         const [event, requiredFaqs] = await Promise.all([
             prisma.event.findFirst({
                 where: { slug: eventSlug },
-                include: { organization: true, location: true },
+                include: {
+                    organization: true,
+                    location: true,
+                    paymentGateway: { select: { id: true } },
+                },
             }),
             prisma.faqTemplate.findMany({
                 where: { required: true },
@@ -142,6 +148,24 @@ export default async function EventPage({ params }: { params: PageParams }) {
     const minPrice = eventType === 'TICKET_ONLY'
         ? (ticketTypesConfig.length > 0 ? Math.min(...ticketTypesConfig.map(t => t.price)) : null)
         : (sections.length > 0 ? Math.min(...sections.map((s: any) => s.price ?? 0)) : null);
+
+    // Payment gateway availability
+    const hasGateway = event.isFree ? true : !!(typedEvent.paymentGateway);
+
+    // Sold counts per ticket type for TICKET_ONLY (needed for sidebar component)
+    let soldCounts: Record<string, number> = {};
+    if (eventType === 'TICKET_ONLY') {
+        const completedOrders = await prisma.order.findMany({
+            where: { eventId: event.id, status: { in: ['CONFIRMED', 'PAID', 'MANUAL_RESERVED'] } },
+            select: { ticketSelections: true } as any,
+        }) as any[];
+        completedOrders.forEach((order: any) => {
+            const sels = order.ticketSelections as { name: string; quantity: number }[] | null;
+            sels?.forEach(sel => {
+                soldCounts[sel.name] = (soldCounts[sel.name] || 0) + sel.quantity;
+            });
+        });
+    }
 
     // Merge required FAQ templates + event-specific FAQ items (dedup by question)
     const eventFaqItems = (typedEvent.faqItems as { question: string; answer: string; icon?: string | null }[]) || [];
@@ -194,6 +218,29 @@ export default async function EventPage({ params }: { params: PageParams }) {
                                 </div>
                             )}
                         </div>
+
+                        {/* Mobile: Ticket Types & Pricing info block — TICKET_ONLY only */}
+                        {eventType === 'TICKET_ONLY' && ticketTypesConfig.length > 0 && (
+                            <div className="lg:hidden space-y-2">
+                                <div className="flex items-center gap-3">
+                                    <span className="text-[10px] font-black uppercase tracking-[0.3em] text-emerald-500">Ticket Types & Pricing</span>
+                                    <div className="flex-1 h-px bg-white/5" />
+                                </div>
+                                <div className="rounded-2xl border border-neutral-800 bg-neutral-900/50 overflow-hidden divide-y divide-neutral-800">
+                                    {ticketTypesConfig.map((tt) => (
+                                        <div key={tt.name} className="flex items-center justify-between px-4 py-3">
+                                            <div>
+                                                <p className="text-sm font-bold text-white">{tt.name}</p>
+                                                {tt.description && <p className="text-xs text-gray-500 mt-0.5">{tt.description}</p>}
+                                            </div>
+                                            <span className="text-emerald-400 font-black text-sm shrink-0 ml-4">
+                                                {typedEvent.isFree ? 'Free' : `$${tt.price}`}
+                                            </span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
 
                         {/* Date / Location / Policy */}
                         <div className="flex flex-wrap items-start gap-8 text-sm">
@@ -248,24 +295,12 @@ export default async function EventPage({ params }: { params: PageParams }) {
 
                         </div>
 
-                        {/* Mobile: ticket types in normal flow */}
-                        <div className="lg:hidden">
-                            {eventType === 'TICKET_ONLY' ? (
-                                <div className="space-y-2">
-                                    {ticketTypesConfig.map((tt) => (
-                                        <div key={tt.name} className="flex items-center justify-between px-4 py-3 rounded-xl border border-neutral-800 bg-neutral-900/50">
-                                            <div>
-                                                <p className="text-sm font-bold text-white">{tt.name}</p>
-                                                {tt.description && <p className="text-xs text-gray-500">{tt.description}</p>}
-                                            </div>
-                                            <span className="text-emerald-400 font-black text-sm">{typedEvent.isFree ? 'Free' : `$${tt.price}`}</span>
-                                        </div>
-                                    ))}
-                                </div>
-                            ) : (
+                        {/* Mobile: ticket types legend (SEAT_SELECTION only — TICKET_ONLY uses reserve page on mobile) */}
+                        {eventType !== 'TICKET_ONLY' && (
+                            <div className="lg:hidden">
                                 <TicketTypesPricing sections={sections} showLegend={false} />
-                            )}
-                        </div>
+                            </div>
+                        )}
 
                         {/* Event Description */}
                         {typedEvent.description && (
@@ -340,72 +375,96 @@ export default async function EventPage({ params }: { params: PageParams }) {
 
                     {/* ── RIGHT COLUMN — sticky ── */}
                     <aside className="hidden lg:block lg:col-span-1 sticky top-24 self-start">
-                        <div className="space-y-4">
-                            <Button
-                                asChild
-                                className="w-full p-0 h-auto overflow-hidden rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white transition-all duration-300 shadow-xl shadow-emerald-600/20 border-none group"
-                            >
-                                <Link href={`/events/${orgSlug}/${eventSlug}/reserve`} className="flex items-center justify-center gap-3 px-4 h-14 w-full">
-                                    <div className="flex items-center justify-center w-8 h-8 rounded-full bg-white text-emerald-600 group-hover:scale-110 transition-transform duration-300 shadow-lg shadow-black/10">
-                                        <Ticket size={14} fill="currentColor" />
+                        {eventType === 'TICKET_ONLY' ? (
+                            <div className="space-y-3">
+                                {/* Select Tickets header */}
+                                <div className="flex items-center gap-2 px-1">
+                                    <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+                                        <Ticket size={13} className="text-emerald-400" />
+                                        <span className="text-[11px] font-black uppercase tracking-widest text-emerald-400">Select Tickets</span>
                                     </div>
-                                    <span className="text-sm font-black uppercase tracking-widest italic">
-                                        {typedEvent.isFree ? 'Get Tickets' : 'Buy Tickets'}
-                                    </span>
-                                </Link>
-                            </Button>
-
-                            {minPrice !== null && (
-                                <div className="flex items-baseline gap-1.5 px-1">
-                                    <span className="text-xs text-gray-500 font-medium">Tickets starting from</span>
-                                    <span className="text-lg font-black text-emerald-400">
-                                        {typedEvent.isFree ? 'Free' : `$${minPrice}`}
-                                    </span>
                                 </div>
-                            )}
-
-                            {eventType === 'TICKET_ONLY' ? (
-                                <div className="space-y-2">
-                                    {ticketTypesConfig.map((tt) => (
-                                        <div key={tt.name} className="flex items-center justify-between px-4 py-3 rounded-xl border border-neutral-800 bg-neutral-900/50">
-                                            <div>
-                                                <p className="text-sm font-bold text-white">{tt.name}</p>
-                                                {tt.description && <p className="text-xs text-gray-500 mt-0.5">{tt.description}</p>}
-                                            </div>
-                                            <span className="text-emerald-400 font-black text-sm shrink-0 ml-3">{typedEvent.isFree ? 'Free' : `$${tt.price}`}</span>
+                                <TicketOnlyReserve
+                                    eventId={event.id}
+                                    eventName={event.name}
+                                    isFree={event.isFree}
+                                    hasGateway={hasGateway}
+                                    ticketTypes={ticketTypesConfig}
+                                    soldCounts={soldCounts}
+                                    orgSlug={orgSlug}
+                                    eventSlug={eventSlug}
+                                    compact
+                                />
+                            </div>
+                        ) : (
+                            <div className="space-y-4">
+                                <Button
+                                    asChild
+                                    className="w-full p-0 h-auto overflow-hidden rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white transition-all duration-300 shadow-xl shadow-emerald-600/20 border-none group"
+                                >
+                                    <Link href={`/events/${orgSlug}/${eventSlug}/reserve`} className="flex items-center justify-center gap-3 px-4 h-14 w-full">
+                                        <div className="flex items-center justify-center w-8 h-8 rounded-full bg-white text-emerald-600 group-hover:scale-110 transition-transform duration-300 shadow-lg shadow-black/10">
+                                            <Ticket size={14} fill="currentColor" />
                                         </div>
-                                    ))}
-                                </div>
-                            ) : (
+                                        <span className="text-sm font-black uppercase tracking-widest italic">
+                                            {typedEvent.isFree ? 'Get Tickets' : 'Buy Tickets'}
+                                        </span>
+                                    </Link>
+                                </Button>
+
+                                {minPrice !== null && (
+                                    <div className="flex items-baseline gap-1.5 px-1">
+                                        <span className="text-xs text-gray-500 font-medium">Tickets starting from</span>
+                                        <span className="text-lg font-black text-emerald-400">
+                                            {typedEvent.isFree ? 'Free' : `$${minPrice}`}
+                                        </span>
+                                    </div>
+                                )}
+
                                 <TicketTypesPricing sections={sections} showLegend={false} />
-                            )}
-                        </div>
+                            </div>
+                        )}
                     </aside>
                 </div>
             </main>
 
-            {/* Mobile sticky buy bar */}
+            {/* Mobile sticky bar */}
             <div className="fixed bottom-0 left-0 right-0 lg:hidden z-50 bg-[#060606]/95 backdrop-blur-md border-t border-white/10">
                 <div className="flex items-center gap-4 px-4 py-3 max-w-7xl mx-auto">
-                    {minPrice !== null && (
-                        <div className="flex flex-col shrink-0">
-                            <span className="text-[10px] font-black uppercase tracking-widest text-gray-500">From</span>
-                            <span className="text-lg font-black text-emerald-400 leading-tight">
-                                {typedEvent.isFree ? 'Free' : `$${minPrice}`}
-                            </span>
-                        </div>
+                    {eventType === 'TICKET_ONLY' ? (
+                        <TicketOnlyMobileSheet
+                            eventId={event.id}
+                            eventName={event.name}
+                            isFree={event.isFree}
+                            hasGateway={hasGateway}
+                            ticketTypes={ticketTypesConfig}
+                            soldCounts={soldCounts}
+                            orgSlug={orgSlug}
+                            eventSlug={eventSlug}
+                        />
+                    ) : (
+                        <>
+                            {minPrice !== null && (
+                                <div className="flex flex-col shrink-0">
+                                    <span className="text-[10px] font-black uppercase tracking-widest text-gray-500">From</span>
+                                    <span className="text-lg font-black text-emerald-400 leading-tight">
+                                        {typedEvent.isFree ? 'Free' : `$${minPrice}`}
+                                    </span>
+                                </div>
+                            )}
+                            <Button
+                                asChild
+                                className="flex-1 p-0 h-auto overflow-hidden rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-lg shadow-emerald-600/20 border-none group"
+                            >
+                                <Link href={`/events/${orgSlug}/${eventSlug}/reserve`} className="flex items-center justify-center gap-2.5 h-12 w-full">
+                                    <div className="flex items-center justify-center w-7 h-7 rounded-full bg-white text-emerald-600 group-hover:scale-110 transition-transform shadow-md">
+                                        <Ticket size={13} fill="currentColor" />
+                                    </div>
+                                    <span className="text-sm font-black uppercase tracking-widest italic">Buy Tickets</span>
+                                </Link>
+                            </Button>
+                        </>
                     )}
-                    <Button
-                        asChild
-                        className="flex-1 p-0 h-auto overflow-hidden rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-lg shadow-emerald-600/20 border-none group"
-                    >
-                        <Link href={`/events/${orgSlug}/${eventSlug}/reserve`} className="flex items-center justify-center gap-2.5 h-12 w-full">
-                            <div className="flex items-center justify-center w-7 h-7 rounded-full bg-white text-emerald-600 group-hover:scale-110 transition-transform shadow-md">
-                                <Ticket size={13} fill="currentColor" />
-                            </div>
-                            <span className="text-sm font-black uppercase tracking-widest italic">Buy Tickets</span>
-                        </Link>
-                    </Button>
                 </div>
             </div>
 

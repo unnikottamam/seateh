@@ -223,6 +223,8 @@ interface Props {
     soldCounts: Record<string, number>
     orgSlug: string
     eventSlug: string
+    /** compact=true when embedded in sidebar/inline — removes outer max-width centering */
+    compact?: boolean
 }
 
 export default function TicketOnlyReserve({
@@ -234,6 +236,7 @@ export default function TicketOnlyReserve({
     soldCounts,
     orgSlug,
     eventSlug,
+    compact = false,
 }: Props) {
     const { data: session } = authClient.useSession()
 
@@ -333,7 +336,7 @@ export default function TicketOnlyReserve({
             const result = await res.json()
             if (!res.ok) {
                 const msg = result.error === "PAYMENT_GATEWAY_NOT_CONFIGURED"
-                    ? "This organization has not configured a payment gateway."
+                    ? "Ticket purchases are currently unavailable for this event. Please contact the organizer."
                     : result.message || result.error || "Checkout failed."
                 setStatusConfig({ open: true, type: "error", title: "Checkout Failed", description: msg })
                 return
@@ -379,6 +382,21 @@ export default function TicketOnlyReserve({
 
     // ── Success screen ─────────────────────────────────────────────────────────
     if (orderId) {
+        if (compact) {
+            return (
+                <div className="flex flex-col items-center gap-3 py-6 text-center rounded-2xl border border-emerald-500/20 bg-emerald-500/5">
+                    <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
+                        <ShieldCheck size={22} className="text-emerald-400" />
+                    </div>
+                    <div className="space-y-1">
+                        <p className="font-black text-white text-lg">You&apos;re in!</p>
+                        <p className="text-xs text-gray-400 max-w-xs mx-auto">
+                            Tickets confirmed. Check your email for your receipt.
+                        </p>
+                    </div>
+                </div>
+            )
+        }
         return (
             <div className="flex flex-col items-center gap-6 py-16 text-center">
                 <div className="w-20 h-20 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
@@ -404,7 +422,7 @@ export default function TicketOnlyReserve({
     // ── Ticket selector ────────────────────────────────────────────────────────
     return (
         <>
-            <div className="w-full max-w-lg mx-auto space-y-4">
+            <div className={cn("w-full space-y-3", !compact && "max-w-lg mx-auto space-y-4")}>
                 {ticketTypes.map(tt => {
                     const sold = soldCounts[tt.name] || 0
                     const available = tt.maxTickets - sold
@@ -415,7 +433,8 @@ export default function TicketOnlyReserve({
                         <div
                             key={tt.name}
                             className={cn(
-                                "rounded-2xl border p-5 transition-all duration-200",
+                                "rounded-2xl border transition-all duration-200",
+                                compact ? "p-3.5" : "p-5",
                                 soldOut
                                     ? "border-neutral-800 bg-neutral-900/30 opacity-60"
                                     : qty > 0
@@ -477,28 +496,42 @@ export default function TicketOnlyReserve({
                     )
                 })}
 
-                {/* Summary + Buy button */}
-                {totalQty > 0 && (
-                    <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4 flex items-center justify-between gap-4">
-                        <div>
-                            <p className="text-xs text-gray-500 uppercase tracking-widest font-bold">Total</p>
-                            <p className="text-2xl font-black text-white">
-                                {isFree ? "Free" : `$${totalAmount}`}
-                                <span className="text-sm font-medium text-gray-500 ml-2">· {totalQty} ticket{totalQty !== 1 ? "s" : ""}</span>
-                            </p>
+                {/* Order summary + Buy button */}
+                {totalQty > 0 ? (
+                    <div className="space-y-2">
+                        {/* Line items + total */}
+                        <div className="rounded-2xl border border-neutral-800 bg-neutral-900/60 overflow-hidden">
+                            <div className="divide-y divide-neutral-800/60">
+                                {selections.map(sel => (
+                                    <div key={sel.name} className="flex items-center justify-between px-4 py-2.5">
+                                        <span className="text-sm text-gray-400">
+                                            <span className="font-black text-white">{sel.quantity}×</span>{" "}{sel.name}
+                                        </span>
+                                        <span className="text-sm font-bold text-white tabular-nums">
+                                            {isFree ? "Free" : `$${(sel.price * sel.quantity).toFixed(2)}`}
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
+                            <div className="flex items-center justify-between px-4 py-3 bg-emerald-500/[0.06] border-t border-emerald-500/15">
+                                <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">Total</span>
+                                <span className={cn("font-black text-emerald-400 tabular-nums", compact ? "text-lg" : "text-xl")}>
+                                    {isFree ? "Free" : `$${totalAmount.toFixed(2)}`}
+                                </span>
+                            </div>
                         </div>
+
+                        {/* Full-width buy button */}
                         <Button
                             onClick={openCheckout}
-                            className="h-12 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase tracking-widest text-sm shadow-lg shadow-emerald-600/20 flex items-center gap-2"
+                            className="w-full h-12 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase tracking-widest text-sm shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2"
                         >
-                            <Ticket size={16} />
+                            <Ticket size={15} />
                             {isFree ? "Get Tickets" : "Buy Tickets"}
                             <ArrowRight size={14} />
                         </Button>
                     </div>
-                )}
-
-                {totalQty === 0 && (
+                ) : (
                     <p className="text-center text-xs text-gray-600 uppercase tracking-widest font-bold py-2">
                         Select tickets above to continue
                     </p>
@@ -515,58 +548,100 @@ export default function TicketOnlyReserve({
                             {step === "stripe" && "Complete Payment"}
                         </DialogTitle>
                         {step === "contact" && (
-                            <div className="mt-2 space-y-0.5">
-                                {selections.map(sel => (
-                                    <p key={sel.name} className="text-xs text-gray-400">
-                                        {sel.quantity}× <span className="text-white font-bold">{sel.name}</span>
-                                        {!isFree && <span className="text-gray-500"> · ${sel.price * sel.quantity}</span>}
-                                    </p>
-                                ))}
+                            <div className="mt-4 rounded-xl border border-neutral-800 bg-neutral-900/60 overflow-hidden">
+                                <div className="divide-y divide-neutral-800/60">
+                                    {selections.map(sel => (
+                                        <div key={sel.name} className="flex items-center justify-between px-4 py-2.5 gap-3">
+                                            <div className="flex items-center gap-2.5 min-w-0">
+                                                <span className="w-6 h-6 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-[10px] font-black text-emerald-400 shrink-0">
+                                                    {sel.quantity}
+                                                </span>
+                                                <span className="text-sm font-bold text-white truncate">{sel.name}</span>
+                                            </div>
+                                            <span className="text-sm font-black text-emerald-400 tabular-nums shrink-0">
+                                                {isFree ? "Free" : `$${(sel.price * sel.quantity).toFixed(2)}`}
+                                            </span>
+                                        </div>
+                                    ))}
+                                </div>
+                                {!isFree && (
+                                    <div className="flex items-center justify-between px-4 py-2.5 bg-emerald-500/[0.05] border-t border-emerald-500/15">
+                                        <span className="text-[10px] font-black uppercase tracking-widest text-gray-500">Total</span>
+                                        <span className="text-base font-black text-emerald-400 tabular-nums">${totalAmount.toFixed(2)}</span>
+                                    </div>
+                                )}
                             </div>
                         )}
                     </DialogHeader>
 
-                    <div className="p-6 pt-4">
+                    <div className="p-6 pt-5">
                         {step === "contact" && (
                             <form onSubmit={handleSubmit(onContactSubmit)} className="grid gap-4">
                                 {!hasGateway && !isFree && (
-                                    <div className="flex items-start gap-3 p-4 bg-red-500/10 border border-red-500/20 rounded-xl">
-                                        <AlertCircle size={16} className="text-red-400 mt-0.5 shrink-0" />
+                                    <div className="flex items-start gap-3 p-4 bg-amber-500/10 border border-amber-500/20 rounded-xl">
+                                        <AlertCircle size={16} className="text-amber-400 mt-0.5 shrink-0" />
                                         <div>
-                                            <p className="text-sm font-bold text-red-400">Payment Not Available</p>
-                                            <p className="text-xs text-gray-400 mt-1">This organization has not configured a payment gateway.</p>
+                                            <p className="text-sm font-bold text-amber-400">Tickets Unavailable</p>
+                                            <p className="text-xs text-gray-400 mt-1">Ticket purchases are currently unavailable for this event. Please contact the organizer.</p>
                                         </div>
                                     </div>
                                 )}
                                 <div className="grid grid-cols-2 gap-3">
-                                    <div className="grid gap-2">
-                                        <Label className="text-gray-300 text-xs">First Name</Label>
-                                        <Input placeholder="John" {...register("firstName")} className={cn("bg-neutral-900 border-neutral-800 text-white", errors.firstName && "border-red-500")} />
+                                    <div className="grid gap-1.5">
+                                        <Label className="text-[10px] font-black uppercase tracking-widest text-emerald-500">First Name</Label>
+                                        <Input
+                                            placeholder="John"
+                                            {...register("firstName")}
+                                            className={cn("h-11 rounded-xl bg-neutral-900 border-neutral-800 text-white placeholder:text-neutral-600 focus-visible:ring-emerald-500/30 focus-visible:border-emerald-500/50", errors.firstName && "border-red-500")}
+                                        />
                                         {errors.firstName && <p className="text-red-500 text-xs">{errors.firstName.message}</p>}
                                     </div>
-                                    <div className="grid gap-2">
-                                        <Label className="text-gray-300 text-xs">Last Name</Label>
-                                        <Input placeholder="Doe" {...register("lastName")} className={cn("bg-neutral-900 border-neutral-800 text-white", errors.lastName && "border-red-500")} />
+                                    <div className="grid gap-1.5">
+                                        <Label className="text-[10px] font-black uppercase tracking-widest text-emerald-500">Last Name</Label>
+                                        <Input
+                                            placeholder="Doe"
+                                            {...register("lastName")}
+                                            className={cn("h-11 rounded-xl bg-neutral-900 border-neutral-800 text-white placeholder:text-neutral-600 focus-visible:ring-emerald-500/30 focus-visible:border-emerald-500/50", errors.lastName && "border-red-500")}
+                                        />
                                         {errors.lastName && <p className="text-red-500 text-xs">{errors.lastName.message}</p>}
                                     </div>
                                 </div>
-                                <div className="grid gap-2">
-                                    <Label className="text-gray-300 text-xs">Email</Label>
-                                    <Input type="email" placeholder="john@example.com" {...register("email")} className={cn("bg-neutral-900 border-neutral-800 text-white", errors.email && "border-red-500")} />
+                                <div className="grid gap-1.5">
+                                    <Label className="text-[10px] font-black uppercase tracking-widest text-emerald-500">Email Address</Label>
+                                    <Input
+                                        type="email"
+                                        placeholder="john@example.com"
+                                        {...register("email")}
+                                        className={cn("h-11 rounded-xl bg-neutral-900 border-neutral-800 text-white placeholder:text-neutral-600 focus-visible:ring-emerald-500/30 focus-visible:border-emerald-500/50", errors.email && "border-red-500")}
+                                    />
                                     {errors.email && <p className="text-red-500 text-xs">{errors.email.message}</p>}
                                 </div>
                                 {isFree && (
-                                    <div className="flex items-center gap-3 p-3 bg-emerald-500/5 border border-emerald-500/20 rounded-xl">
-                                        <ShieldCheck size={16} className="text-emerald-400 shrink-0" />
-                                        <p className="text-xs text-emerald-400 font-medium">Free event — we&apos;ll email you a code to confirm.</p>
+                                    <div className="flex items-center gap-3 p-3.5 bg-emerald-500/5 border border-emerald-500/20 rounded-xl">
+                                        <div className="w-8 h-8 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0">
+                                            <ShieldCheck size={14} className="text-emerald-400" />
+                                        </div>
+                                        <div>
+                                            <p className="text-xs font-black text-emerald-400">Free Event</p>
+                                            <p className="text-xs text-gray-500 mt-0.5">We&apos;ll email you a confirmation code.</p>
+                                        </div>
                                     </div>
                                 )}
-                                <div className="flex justify-end gap-3 mt-1">
-                                    <Button type="button" variant="ghost" className="hover:bg-neutral-900 text-gray-400 hover:text-white" onClick={closeCheckout}>
+                                <div className="flex items-center gap-3 pt-2 mt-1 border-t border-neutral-800">
+                                    <Button type="button" variant="ghost" className="mr-auto hover:bg-neutral-900 text-gray-500 hover:text-white h-10 px-4 rounded-xl" onClick={closeCheckout}>
                                         Cancel
                                     </Button>
-                                    <Button type="submit" disabled={isSubmitting || (!isFree && !hasGateway)}>
-                                        {isSubmitting ? <><Loader2 className="animate-spin w-4 h-4 mr-2" />Please wait…</> : isFree ? "Send Code" : "Continue to Payment"}
+                                    <Button
+                                        type="submit"
+                                        disabled={isSubmitting || (!isFree && !hasGateway)}
+                                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-black h-10 px-5 rounded-xl shadow-lg shadow-emerald-600/20"
+                                    >
+                                        {isSubmitting
+                                            ? <><Loader2 className="animate-spin w-4 h-4 mr-2" />Please wait…</>
+                                            : isFree
+                                                ? <><Mail size={14} className="mr-2" />Send Code</>
+                                                : <>Continue to Payment <ArrowRight size={14} className="ml-2" /></>
+                                        }
                                     </Button>
                                 </div>
                             </form>
