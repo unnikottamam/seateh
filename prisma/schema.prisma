@@ -17,8 +17,11 @@ model FaqTemplate {
   sortOrder Int      @default(0) @map("sort_order")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
-  createdBy String?  @map("created_by")
+  createdBy String   @map("created_by")
   updatedBy String?  @map("updated_by")
+
+  creator User  @relation("FaqTemplateCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  updater User? @relation("FaqTemplateUpdater", fields: [updatedBy], references: [id], onDelete: SetNull)
 
   @@map("faq_templates")
 }
@@ -34,10 +37,12 @@ model PaymentGateway {
   isDefault              Boolean  @default(false) @map("is_default")
   createdAt              DateTime @default(now()) @map("created_at")
   updatedAt              DateTime @default(now()) @updatedAt @map("updated_at")
-  createdBy              String?  @map("created_by")
+  createdBy              String   @map("created_by")
   updatedBy              String?  @map("updated_by")
 
-  organization User    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization User    @relation("PaymentGatewayOrganization", fields: [organizationId], references: [id], onDelete: Cascade)
+  creator      User    @relation("PaymentGatewayCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  updater      User?   @relation("PaymentGatewayUpdater", fields: [updatedBy], references: [id], onDelete: SetNull)
   events       Event[] @relation("EventPaymentGateway")
 
   @@map("payment_gateways")
@@ -76,41 +81,46 @@ model Location {
   levels     String[] @default([])
   createdAt  DateTime @default(now()) @map("created_at")
   updatedAt  DateTime @default(now()) @updatedAt @map("updated_at")
-  createdBy  String?  @map("created_by")
+  createdBy  String   @map("created_by")
   updatedBy  String?  @map("updated_by")
-  events     Event[]
+
+  creator User  @relation("LocationCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  updater User? @relation("LocationUpdater", fields: [updatedBy], references: [id], onDelete: SetNull)
+  events  Event[]
 
   @@map("locations")
 }
 
 model Event {
-  id              String    @id @default(uuid())
-  slug            String    @unique
-  name            String
-  startDate       DateTime  @map("start_date")
-  endDate         DateTime  @default(now()) @map("end_date")
-  timezone        String    @default("America/Vancouver")
-  image           String?
-  youtubeVideoUrl String?   @map("youtube_video_url")
-  description     String?
-  refundable      Boolean   @default(false)
-  faqItems        Json?     @map("faq_items")
-  isFree          Boolean   @default(false) @map("is_free")
-  locationId      String?   @map("location_id")
-  organizationId  String?   @map("organization_id")
-  paymentGatewayId String?  @map("payment_gateway_id")
-  status          String    @default("PENDING")
-  createdAt       DateTime  @default(now()) @map("created_at")
-  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at")
-  createdBy       String?   @map("created_by")
-  updatedBy       String?   @map("updated_by")
+  id               String    @id @default(uuid())
+  slug             String    @unique
+  name             String
+  startDate        DateTime  @map("start_date")
+  endDate          DateTime  @default(now()) @map("end_date")
+  timezone         String    @default("America/Vancouver")
+  image            String?
+  youtubeVideoUrl  String?   @map("youtube_video_url")
+  description      String?
+  refundable       Boolean   @default(false)
+  faqItems         Json?     @map("faq_items")
+  isFree           Boolean   @default(false) @map("is_free")
+  locationId       String?   @map("location_id")
+  organizationId   String?   @map("organization_id")
+  paymentGatewayId String?   @map("payment_gateway_id")
+  status           String    @default("PENDING")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at")
+  createdBy        String    @map("created_by")
+  updatedBy        String?   @map("updated_by")
 
   location        Location?       @relation(fields: [locationId], references: [id])
   seats           Seat[]
   orders          Order[]
-  organization    User?           @relation(fields: [organizationId], references: [id])
+  organization    User?           @relation("EventOrganization", fields: [organizationId], references: [id])
   paymentGateway  PaymentGateway? @relation("EventPaymentGateway", fields: [paymentGatewayId], references: [id], onDelete: SetNull)
   reservationOtps ReservationOtp[]
+  creator         User            @relation("EventCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  updater         User?           @relation("EventUpdater", fields: [updatedBy], references: [id], onDelete: SetNull)
 
   @@map("events")
 }
@@ -173,11 +183,22 @@ model User {
   createdBy        String?  @map("created_by")
   updatedBy        String?  @map("updated_by")
 
-  events          Event[]
-  paymentGateways PaymentGateway[]
+  // Ownership relations
+  events          Event[]          @relation("EventOrganization")
+  paymentGateways PaymentGateway[] @relation("PaymentGatewayOrganization")
   sessions        Session[]
   accounts        Account[]
   twoFactors      TwoFactor[]
+
+  // Audit relations
+  createdEvents       Event[]          @relation("EventCreator")
+  updatedEvents       Event[]          @relation("EventUpdater")
+  createdLocations    Location[]       @relation("LocationCreator")
+  updatedLocations    Location[]       @relation("LocationUpdater")
+  createdFaqTemplates FaqTemplate[]    @relation("FaqTemplateCreator")
+  updatedFaqTemplates FaqTemplate[]    @relation("FaqTemplateUpdater")
+  createdGateways     PaymentGateway[] @relation("PaymentGatewayCreator")
+  updatedGateways     PaymentGateway[] @relation("PaymentGatewayUpdater")
 
   @@map("users")
 }
@@ -197,20 +218,20 @@ model Session {
 }
 
 model Account {
-  id                   String    @id
-  accountId            String    @map("account_id")
-  providerId           String    @map("provider_id")
-  userId               String    @map("user_id")
-  accessToken          String?   @map("access_token")
-  refreshToken         String?   @map("refresh_token")
-  idToken              String?   @map("id_token")
-  accessTokenExpiresAt DateTime? @map("access_token_expires_at")
+  id                    String    @id
+  accountId             String    @map("account_id")
+  providerId            String    @map("provider_id")
+  userId                String    @map("user_id")
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at")
   refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at")
-  scope                String?
-  password             String?
-  createdAt            DateTime  @default(now()) @map("created_at")
-  updatedAt            DateTime  @default(now()) @updatedAt @map("updated_at")
-  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @default(now()) @updatedAt @map("updated_at")
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("accounts")
 }

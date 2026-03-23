@@ -2,11 +2,12 @@
 
 import { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
-import { Plus, Edit, Trash2, Eye, Armchair } from "lucide-react";
+import { Plus, Edit, Trash2, Eye, Armchair, MapPin } from "lucide-react";
 import AdminDataTable, { type Column } from "@/components/admin/AdminDataTable";
 import EventDialog from "@/components/admin/EventDialog";
 import { StatusDialog, type StatusDialogType } from "@/components/ui/StatusDialog";
 import Link from 'next/link';
+import { authClient } from "@/lib/auth-client";
 
 interface Event {
     id: string
@@ -24,12 +25,16 @@ interface Event {
 }
 
 export default function AdminEventsPage() {
+    const { data: session } = authClient.useSession();
+    const isOrgUser = (session?.user as any)?.role === 'ORGANIZATION';
+
     const [events, setEvents] = useState<Event[]>([]);
     const [locations, setLocations] = useState<any[]>([]);
     const [organizations, setOrganizations] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [dialogOpen, setDialogOpen] = useState(false);
     const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
+    const [noVenueAlert, setNoVenueAlert] = useState(false);
 
     // Status Dialog State
     const [statusConfig, setStatusConfig] = useState<{
@@ -176,6 +181,11 @@ export default function AdminEventsPage() {
                     <p className="text-muted-foreground">Manage your shows and schedules.</p>
                 </div>
                 <Button className="gap-2" onClick={() => {
+                    if (isOrgUser && locations.length === 0) {
+                        setNoVenueAlert(true);
+                        return;
+                    }
+                    setNoVenueAlert(false);
                     setSelectedEvent(null);
                     setDialogOpen(true);
                 }}>
@@ -183,6 +193,30 @@ export default function AdminEventsPage() {
                     Create Event
                 </Button>
             </div>
+
+            {noVenueAlert && (
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 bg-amber-500/10 border border-amber-500/30 rounded-xl p-4">
+                    <div className="flex items-center gap-3 flex-1">
+                        <div className="shrink-0 w-9 h-9 rounded-lg bg-amber-500/20 flex items-center justify-center">
+                            <MapPin size={16} className="text-amber-400" />
+                        </div>
+                        <div>
+                            <p className="text-sm font-bold text-amber-300">No venues found</p>
+                            <p className="text-xs text-amber-400/70 mt-0.5">You need to create a venue before you can create an event.</p>
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-2 w-full sm:w-auto">
+                        <Link href="/admin/locations" className="flex-1 sm:flex-none">
+                            <Button size="sm" className="w-full sm:w-auto bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-lg">
+                                Create Venue
+                            </Button>
+                        </Link>
+                        <Button size="sm" variant="ghost" className="text-amber-400/60 hover:text-amber-300 hover:bg-amber-500/10 rounded-lg" onClick={() => setNoVenueAlert(false)}>
+                            Dismiss
+                        </Button>
+                    </div>
+                </div>
+            )}
 
             <AdminDataTable
                 columns={columns}

@@ -55,7 +55,7 @@ const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps>(
             ref={ref}
             onClick={(e) => e.stopPropagation()}
             className={cn(
-                "relative w-full max-w-lg border border-neutral-800 bg-neutral-900 shadow-2xl duration-200 animate-in fade-in zoom-in-95 slide-in-from-bottom-4 sm:rounded-2xl",
+                "relative w-full max-w-lg rounded-2xl overflow-hidden border border-neutral-800 bg-neutral-900 shadow-2xl duration-200 animate-in fade-in zoom-in-95 slide-in-from-bottom-4",
                 className
             )}
             {...props}

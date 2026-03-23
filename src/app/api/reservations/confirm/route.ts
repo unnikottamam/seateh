@@ -58,6 +58,8 @@ export async function POST(req: Request) {
                     isFree: true,
                     itemCount: otp.seatIds.length,
                     seatIds: otp.seatIds,
+                    createdBy: null,
+                    updatedBy: null,
                 },
             })
 

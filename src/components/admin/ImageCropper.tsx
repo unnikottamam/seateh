@@ -49,29 +49,30 @@ export default function ImageCropper({ image, onCropComplete, onCancel, aspect =
 
     return (
         <Dialog open={true} onOpenChange={(open) => !open && onCancel()}>
-            <DialogContent className="max-w-2xl bg-neutral-900 border-neutral-800">
-                <DialogHeader>
-                    <DialogTitle className="text-white flex items-center gap-2 uppercase tracking-widest text-sm font-black">
-                        <Scissors size={18} className="text-emerald-500" />
+            <DialogContent className="max-w-2xl p-0 overflow-hidden border-neutral-800 bg-neutral-950">
+                <DialogHeader className="p-6 pb-0 pr-12">
+                    <DialogTitle className="text-2xl font-bold text-white flex items-center gap-2">
+                        <Scissors size={20} className="text-emerald-500" />
                         Crop Event Poster
                     </DialogTitle>
+                    <p className="text-sm text-gray-400 mt-1">Drag to reposition and use the slider to zoom.</p>
                 </DialogHeader>
-                
-                <div className="relative w-full h-[400px] bg-neutral-950 rounded-xl overflow-hidden mt-4 border border-neutral-800/50">
-                    <Cropper
-                        image={image}
-                        crop={crop}
-                        zoom={zoom}
-                        aspect={aspect}
-                        onCropChange={onCropChange}
-                        onCropComplete={onCropCompleteInternal}
-                        onZoomChange={onZoomChange}
-                    />
-                </div>
 
-                <div className="mt-6 flex flex-col gap-4">
-                    <div className="flex items-center gap-4">
-                        <span className="text-[10px] font-black uppercase tracking-widest text-gray-500">Zoom</span>
+                <div className="px-6 pt-4 space-y-4">
+                    <div className="relative w-full h-[380px] bg-black rounded-xl overflow-hidden border border-neutral-800">
+                        <Cropper
+                            image={image}
+                            crop={crop}
+                            zoom={zoom}
+                            aspect={aspect}
+                            onCropChange={onCropChange}
+                            onCropComplete={onCropCompleteInternal}
+                            onZoomChange={onZoomChange}
+                        />
+                    </div>
+
+                    <div className="flex items-center gap-4 py-1">
+                        <span className="text-[10px] font-black uppercase tracking-widest text-gray-500 shrink-0">Zoom</span>
                         <input
                             type="range"
                             value={zoom}
@@ -85,21 +86,21 @@ export default function ImageCropper({ image, onCropComplete, onCancel, aspect =
                     </div>
                 </div>
 
-                <DialogFooter className="mt-6 gap-3">
-                    <Button 
-                        type="button" 
-                        variant="ghost" 
+                <DialogFooter className="px-6 pb-6 pt-4 border-t border-neutral-800 flex items-center">
+                    <Button
+                        type="button"
+                        variant="ghost"
                         onClick={onCancel}
                         disabled={isProcessing}
-                        className="rounded-xl px-6 text-[10px] font-black uppercase tracking-widest border border-neutral-800 hover:bg-neutral-800"
+                        className="mr-auto h-11 px-6 rounded-xl hover:bg-neutral-900 text-gray-400 hover:text-white transition-colors font-bold"
                     >
                         Cancel
                     </Button>
-                    <Button 
-                        type="button" 
+                    <Button
+                        type="button"
                         onClick={handleConfirm}
                         disabled={isProcessing}
-                        className="rounded-xl px-6 text-[10px] font-black uppercase tracking-widest bg-emerald-500 hover:bg-emerald-600 text-black shadow-[0_0_20px_rgba(16,185,129,0.2)]"
+                        className="h-11 px-8 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-medium shadow-lg shadow-emerald-600/20"
                     >
                         {isProcessing ? (
                             <>
