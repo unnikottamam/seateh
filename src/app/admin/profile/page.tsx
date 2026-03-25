@@ -20,7 +20,7 @@ const profileSchema = z.object({
 
 type ProfileFormValues = z.infer<typeof profileSchema>;
 
-function PaymentGatewaySection({ userId, sectionRef, highlighted }: { userId: string; sectionRef?: React.RefObject<HTMLDivElement>; highlighted?: boolean }) {
+function PaymentGatewaySection({ userId, sectionRef, highlighted }: { userId: string; sectionRef?: React.RefObject<HTMLDivElement | null>; highlighted?: boolean }) {
     const [gateways, setGateways] = useState<any[]>([])
     const [loading, setLoading] = useState(true)
     const [showAdd, setShowAdd] = useState(false)
