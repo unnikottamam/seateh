@@ -196,13 +196,18 @@ export default function EventTicketTypesEditor({ value, onChange }: EventTicketT
                         {/* Main row */}
                         <div className="flex gap-3 p-4 items-end">
                             <div className="flex-1 min-w-0 space-y-2">
-                                <label className="text-[10px] font-bold text-gray-500 uppercase tracking-tighter block">Name</label>
+                                <label className="text-[10px] font-bold text-gray-500 uppercase tracking-tighter block">
+                                    Name <span className="text-red-400">*</span>
+                                </label>
                                 <Input
                                     placeholder="VIP, Regular, Student…"
                                     value={tt.name}
                                     onChange={e => updateType(i, "name", e.target.value)}
-                                    className="h-10 bg-neutral-950 border-neutral-800 rounded-xl font-bold text-sm"
+                                    className={`h-10 bg-neutral-950 rounded-xl font-bold text-sm ${!tt.name.trim() ? "border-red-500/50 focus:ring-red-500/20" : "border-neutral-800"}`}
                                 />
+                                {!tt.name.trim() && (
+                                    <p className="text-[10px] text-red-400 font-bold">Name is required</p>
+                                )}
                             </div>
                             {categories.length === 0 && (
                                 <div className="w-32 space-y-2 shrink-0">
@@ -216,7 +221,9 @@ export default function EventTicketTypesEditor({ value, onChange }: EventTicketT
                                 </div>
                             )}
                             <div className="w-36 space-y-2 shrink-0">
-                                <label className="text-[10px] font-bold text-gray-500 uppercase tracking-tighter block">Max Tickets</label>
+                                <label className="text-[10px] font-bold text-gray-500 uppercase tracking-tighter block">
+                                    Max Tickets <span className="text-red-400">*</span>
+                                </label>
                                 <NumericInput
                                     value={tt.maxTickets}
                                     onChange={val => updateType(i, "maxTickets", val || 1)}

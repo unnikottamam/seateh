@@ -97,6 +97,13 @@ export default function SeatingBuilder({
     const [lastClicked, setLastClicked] = useState<{ row: number; col: number } | null>(null);
     const [isMouseDown, setIsMouseDown] = useState(false);
 
+    // Fast cell lookup by position for the current level
+    const gridByPos = useMemo(() => {
+        const map: Record<string, Seat> = {};
+        grid.forEach(s => { map[`${s.row}-${s.col}`] = s; });
+        return map;
+    }, [grid]);
+
     // Status Dialog for adding level
     const [promptOpen, setPromptOpen] = useState(false);
     const [newLevelName, setNewLevelName] = useState("");
@@ -297,62 +304,87 @@ export default function SeatingBuilder({
                 </div>
             </div>
 
-            <div className="overflow-auto min-h-[550px] flex-1 border border-neutral-800 rounded-3xl p-8 bg-black/40 backdrop-blur-sm shadow-inner relative select-none">
-                <div
-                    className="grid gap-1.5 mx-auto w-fit"
-                    style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}
-                    onMouseLeave={() => setIsMouseDown(false)}
-                >
-                    {grid.map((cell) => {
-                        const levelKey = `${cell.row}-${cell.col}-${cell.level}`;
-                        const noLevelKey = `${cell.row}-${cell.col}`;
-                        const bookedInfo = bookedMap[levelKey] || bookedMap[noLevelKey];
-                        const isBooked = !!bookedInfo;
-                        const seatLabel = `${rowToLabel(cell.row)}-${cell.col}`;
+            <div
+                className="overflow-auto min-h-[550px] flex-1 border border-neutral-800 rounded-3xl p-8 bg-black/40 backdrop-blur-sm shadow-inner relative select-none"
+                onMouseLeave={() => setIsMouseDown(false)}
+            >
+                <div className="w-fit">
+                    {/* Column number header */}
+                    <div className="flex items-center gap-1.5 mb-1">
+                        <div className="w-6 shrink-0" /> {/* spacer for row labels */}
+                        {Array.from({ length: cols }, (_, cIdx) => (
+                            <div key={cIdx} className="w-6 h-4 text-center text-[8px] text-gray-600 font-bold tabular-nums leading-4 shrink-0">
+                                {cIdx + 1}
+                            </div>
+                        ))}
+                    </div>
 
-                        if (isBooked) {
-                            const statusLabel = bookedInfo.status === 'SOLD' ? 'Sold' : 'Locked';
-                            const borderColor = bookedInfo.status === 'SOLD' ? '#ef4444' : '#f59e0b';
-                            return (
-                                <button
-                                    key={`${cell.row}-${cell.col}`}
-                                    disabled
-                                    title={`${seatLabel} — ${statusLabel}, cannot be changed`}
-                                    style={{ borderColor, backgroundColor: 'rgba(239,68,68,0.12)' }}
-                                    className="w-6 h-6 rounded-md flex items-center justify-center border cursor-not-allowed opacity-80"
-                                >
-                                    <Lock size={9} className="text-red-400" strokeWidth={3} />
-                                </button>
-                            );
-                        }
-
+                    {/* Rows */}
+                    {Array.from({ length: rows }, (_, rIdx) => {
+                        const rowNum = rIdx + 1;
                         return (
-                            <button
-                                key={`${cell.row}-${cell.col}`}
-                                onMouseDown={(e) => {
-                                    setIsMouseDown(true);
-                                    handleCellAction(cell.row, cell.col, e.shiftKey);
-                                }}
-                                onMouseEnter={() => {
-                                    if (isMouseDown) {
-                                        handleCellAction(cell.row, cell.col);
+                            <div key={rIdx} className="flex items-center gap-1.5 mb-1.5">
+                                {/* Row label */}
+                                <div className="w-6 h-6 text-center text-[8px] text-gray-500 font-black leading-6 shrink-0">
+                                    {rowToLabel(rowNum)}
+                                </div>
+                                {/* Cells */}
+                                {Array.from({ length: cols }, (_, cIdx) => {
+                                    const colNum = cIdx + 1;
+                                    const cell = gridByPos[`${rowNum}-${colNum}`];
+                                    if (!cell) return <div key={cIdx} className="w-6 h-6 shrink-0" />;
+
+                                    const levelKey = `${cell.row}-${cell.col}-${cell.level}`;
+                                    const noLevelKey = `${cell.row}-${cell.col}`;
+                                    const bookedInfo = bookedMap[levelKey] || bookedMap[noLevelKey];
+                                    const isBooked = !!bookedInfo;
+                                    const seatLabel = `${rowToLabel(cell.row)}-${cell.col}`;
+
+                                    if (isBooked) {
+                                        const statusLabel = bookedInfo.status === 'SOLD' ? 'Sold' : 'Locked';
+                                        const borderColor = bookedInfo.status === 'SOLD' ? '#ef4444' : '#f59e0b';
+                                        return (
+                                            <button
+                                                key={colNum}
+                                                disabled
+                                                title={`${seatLabel} — ${statusLabel}, cannot be changed`}
+                                                style={{ borderColor, backgroundColor: 'rgba(239,68,68,0.12)' }}
+                                                className="w-6 h-6 rounded-md flex items-center justify-center border cursor-not-allowed opacity-80 shrink-0"
+                                            >
+                                                <Lock size={9} className="text-red-400" strokeWidth={3} />
+                                            </button>
+                                        );
                                     }
-                                }}
-                                style={getSeatStyle(cell.type, cell.status)}
-                                className={cn(
-                                    "w-6 h-6 rounded-md flex items-center justify-center transition-all group border border-transparent hover:scale-110 active:scale-95 duration-75",
-                                    "focus:outline-none focus:ring-2 focus:ring-white/20 focus:z-10",
-                                    getSeatColor(cell.type, cell.status)
-                                )}
-                            >
-                                {cell.status === 'ACTIVE' ? (
-                                    <Armchair size={12} strokeWidth={3} />
-                                ) : (
-                                    <span className="text-[6px] font-bold opacity-0 group-hover:opacity-100 transition-opacity">
-                                        {seatLabel}
-                                    </span>
-                                )}
-                            </button>
+
+                                    return (
+                                        <button
+                                            key={colNum}
+                                            onMouseDown={(e) => {
+                                                setIsMouseDown(true);
+                                                handleCellAction(cell.row, cell.col, e.shiftKey);
+                                            }}
+                                            onMouseEnter={() => {
+                                                if (isMouseDown) handleCellAction(cell.row, cell.col);
+                                            }}
+                                            style={getSeatStyle(cell.type, cell.status)}
+                                            title={seatLabel}
+                                            className={cn(
+                                                "w-6 h-6 rounded-md flex items-center justify-center transition-all group border border-transparent hover:scale-110 active:scale-95 duration-75 shrink-0",
+                                                "focus:outline-none focus:ring-2 focus:ring-white/20 focus:z-10",
+                                                getSeatColor(cell.type, cell.status)
+                                            )}
+                                        >
+                                            {cell.status === 'ACTIVE' ? (
+                                                <Armchair size={12} strokeWidth={3} />
+                                            ) : (
+                                                <span className="text-[6px] font-bold opacity-0 group-hover:opacity-100 transition-opacity">
+                                                    {seatLabel}
+                                                </span>
+                                            )}
+                                        </button>
+                                    );
+                                })}
+                            </div>
                         );
                     })}
                 </div>

@@ -13,7 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, LayoutGrid, Ticket } from "lucide-react";
+import { Loader2, LayoutGrid, Ticket, ChevronDown, ChevronRight, Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Select } from "@/components/ui/select";
 import DateTimePicker from "@/components/ui/date-time-picker";
@@ -137,6 +137,10 @@ export default function EventDialog({
     const [faqItems, setFaqItems] = useState<FaqItem[]>([]);
     const [ticketConfig, setTicketConfig] = useState<EventTicketConfig>({ version: 2, categories: [], ticketTypes: [] });
     const [venueSections, setVenueSections] = useState<{ name: string; color: string; price: number }[]>([]);
+    // TICKET_ONLY flow: 'config' = configure tickets first, 'details' = event details form
+    const [ticketStep, setTicketStep] = useState<'config' | 'details'>('config');
+    // For edit mode: whether the ticket config section is expanded for editing
+    const [ticketConfigEditing, setTicketConfigEditing] = useState(false);
 
     const [statusConfig, setStatusConfig] = useState<{
         open: boolean
@@ -206,6 +210,8 @@ export default function EventDialog({
                 });
                 setFaqItems(Array.isArray(event.faqItems) ? event.faqItems : []);
                 setTicketConfig(normaliseTicketConfig(event.ticketTypes));
+                setTicketStep('details');
+                setTicketConfigEditing(false);
             } else {
                 reset({
                     eventType: initialEventType || "SEAT_SELECTION",
@@ -224,7 +230,13 @@ export default function EventDialog({
                     organizationId: defaultOrgId
                 });
                 setFaqItems([]);
-                setTicketConfig({ version: 2, categories: [], ticketTypes: [] });
+                setTicketConfig(
+                    (initialEventType || "SEAT_SELECTION") === "TICKET_ONLY"
+                        ? { version: 2, categories: [], ticketTypes: [{ name: "Regular", maxTickets: 100, description: "", basePrice: 0, prices: {}, disabledCategories: [] }] }
+                        : { version: 2, categories: [], ticketTypes: [] }
+                );
+                setTicketStep('config');
+                setTicketConfigEditing(false);
             }
             setLastResetKey(currentKey);
         } else if (!open && lastResetKey !== null) {
@@ -290,76 +302,112 @@ export default function EventDialog({
             <Dialog open={open} onOpenChange={onOpenChange}>
                 <DialogContent onOpenChange={onOpenChange} className="sm:max-w-4xl p-0 border-neutral-800 bg-neutral-950">
                     <DialogHeader className="p-6 pb-0 pr-12">
-                        <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-emerald-400 to-teal-300 bg-clip-text text-transparent">
-                            {isEdit ? 'Edit Event Details' : 'Create New Event'}
-                        </DialogTitle>
+                        <div className="flex items-center gap-3">
+                            <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-emerald-400 to-teal-300 bg-clip-text text-transparent">
+                                {isEdit ? 'Edit Event Details' : 'Create New Event'}
+                            </DialogTitle>
+                            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border ${
+                                eventTypeValue === 'TICKET_ONLY'
+                                    ? 'bg-violet-500/10 border-violet-500/20 text-violet-400'
+                                    : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
+                            }`}>
+                                {eventTypeValue === 'TICKET_ONLY' ? <Ticket size={10} /> : <LayoutGrid size={10} />}
+                                {eventTypeValue === 'TICKET_ONLY' ? 'Tickets Only' : 'Seat Selection'}
+                            </span>
+                        </div>
                         <p className="text-sm text-gray-400 mt-1">
-                            {isEdit ? 'Update details for this event.' : 'Fill in the information below to create a new ticketing event.'}
+                            {isEdit ? 'Update details for this event.' : (
+                                eventTypeValue === 'TICKET_ONLY' && ticketStep === 'config'
+                                    ? 'Step 1 of 2 — Configure your ticket types and categories.'
+                                    : 'Fill in the information below to create a new ticketing event.'
+                            )}
                         </p>
                     </DialogHeader>
 
                     <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-6">
-                        <div className="space-y-4">
 
-                            {/* ── Event Type Selector ── */}
-                            <div className="space-y-2">
-                                <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-500 ml-1">
-                                    Event Type <span className="text-red-400">*</span>
-                                </Label>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    {EVENT_TYPES.map(({ value, label, description, icon: Icon }) => {
-                                        const selected = eventTypeValue === value;
-                                        return (
-                                            <button
-                                                key={value}
-                                                type="button"
-                                                disabled={isEdit}
-                                                onClick={() => setValue("eventType", value, { shouldValidate: true })}
-                                                className={cn(
-                                                    "relative flex items-start gap-3 rounded-xl border p-4 text-left transition-all duration-200",
-                                                    selected
-                                                        ? "border-emerald-500/50 bg-emerald-500/10"
-                                                        : "border-neutral-800 bg-neutral-900/50 hover:border-neutral-700",
-                                                    isEdit && "opacity-60 cursor-not-allowed"
-                                                )}
-                                            >
-                                                <div className={cn(
-                                                    "shrink-0 w-9 h-9 rounded-lg border flex items-center justify-center mt-0.5",
-                                                    selected
-                                                        ? "bg-emerald-500/20 border-emerald-500/30"
-                                                        : "bg-neutral-800 border-neutral-700"
-                                                )}>
-                                                    <Icon size={16} className={selected ? "text-emerald-400" : "text-gray-500"} />
-                                                </div>
-                                                <div className="min-w-0">
-                                                    <p className={cn("text-sm font-bold leading-tight", selected ? "text-white" : "text-gray-400")}>{label}</p>
-                                                    <p className="text-[10px] text-gray-500 mt-0.5 leading-snug">{description}</p>
-                                                </div>
-                                                {selected && (
-                                                    <div className="absolute top-2 right-2 w-2 h-2 rounded-full bg-emerald-400" />
-                                                )}
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                                {isEdit && (
-                                    <p className="text-[10px] text-amber-500/80 ml-1">Event type cannot be changed after creation.</p>
-                                )}
-                            </div>
-
-                            {/* ── Ticket Types Editor (TICKET_ONLY) ── */}
-                            {eventTypeValue === 'TICKET_ONLY' && (
-                                <div className="space-y-2 pt-2">
-                                    <div className="flex items-center gap-3 mb-1">
-                                        <span className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-500 ml-1">Ticket Types &amp; Categories</span>
+                        {/* ── TICKET_ONLY step 1: configure ticket types ── */}
+                        {eventTypeValue === 'TICKET_ONLY' && !isEdit && ticketStep === 'config' && (
+                            <div className="space-y-4">
+                                <div className="space-y-2">
+                                    <div className="flex items-center gap-3">
+                                        <span className="text-[10px] font-black uppercase tracking-[0.2em] text-violet-400 ml-1">Ticket Types &amp; Categories</span>
                                         <div className="flex-1 h-px bg-white/5" />
                                     </div>
-                                    <p className="text-xs text-gray-500 ml-1">Define shared categories (Adult, Child…) and per-type pricing.</p>
+                                    <p className="text-xs text-gray-500 ml-1">Define shared categories (Adult, Child…) and per-type pricing. You can always edit this later.</p>
                                     <EventTicketTypesEditor value={ticketConfig} onChange={setTicketConfig} />
+                                    {(ticketConfig.ticketTypes || []).length === 0 && (
+                                        <p className="text-[11px] text-amber-400/80 font-bold ml-1">⚠ Add at least one ticket type before proceeding.</p>
+                                    )}
+                                    {(ticketConfig.ticketTypes || []).length > 0 && (ticketConfig.ticketTypes || []).some(t => !t.name.trim()) && (
+                                        <p className="text-[11px] text-red-400/80 font-bold ml-1">⚠ All ticket types must have a name.</p>
+                                    )}
+                                </div>
+                                <DialogFooter className="pt-4 border-t border-neutral-800">
+                                    <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} className="mr-auto h-11 px-6 rounded-xl hover:bg-neutral-900 text-gray-400 hover:text-white transition-colors font-bold">
+                                        Cancel
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        onClick={() => setTicketStep('details')}
+                                        disabled={
+                                            (ticketConfig.ticketTypes || []).length === 0 ||
+                                            (ticketConfig.ticketTypes || []).some(t => !t.name.trim())
+                                        }
+                                        title={
+                                            (ticketConfig.ticketTypes || []).length === 0 ? "Add at least one ticket type to continue" :
+                                            (ticketConfig.ticketTypes || []).some(t => !t.name.trim()) ? "All ticket types must have a name" : undefined
+                                        }
+                                        className="h-11 px-8 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold transition-all gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+                                    >
+                                        Proceed to Event Details <ChevronRight size={16} />
+                                    </Button>
+                                </DialogFooter>
+                            </div>
+                        )}
+
+                        {/* ── Event details form (SEAT_SELECTION always, TICKET_ONLY after step 1) ── */}
+                        {(eventTypeValue !== 'TICKET_ONLY' || isEdit || ticketStep === 'details') && (
+                        <div className="space-y-4">
+
+                            {/* ── TICKET_ONLY: collapsible ticket config section ── */}
+                            {eventTypeValue === 'TICKET_ONLY' && (
+                                <div className="rounded-xl border border-violet-500/20 bg-violet-500/[0.04] overflow-hidden">
+                                    <button
+                                        type="button"
+                                        onClick={() => setTicketConfigEditing(v => !v)}
+                                        className="w-full flex items-center justify-between px-4 py-3 hover:bg-violet-500/[0.04] transition-colors"
+                                    >
+                                        <div className="flex items-center gap-2">
+                                            <Ticket size={14} className="text-violet-400" />
+                                            <span className="text-[11px] font-black uppercase tracking-widest text-violet-400">Ticket Types &amp; Categories</span>
+                                            <span className="text-[10px] text-gray-600 normal-case tracking-normal font-normal">
+                                                — {(ticketConfig.ticketTypes || []).length} type{(ticketConfig.ticketTypes || []).length !== 1 ? 's' : ''}
+                                                {ticketConfig.categories.length > 0 && `, ${ticketConfig.categories.length} categor${ticketConfig.categories.length !== 1 ? 'ies' : 'y'}`}
+                                            </span>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-[10px] font-black uppercase tracking-widest text-gray-500">
+                                                {ticketConfigEditing ? 'Collapse' : 'Edit'}
+                                            </span>
+                                            {ticketConfigEditing ? <ChevronDown size={14} className="text-gray-500" /> : <Pencil size={12} className="text-gray-500" />}
+                                        </div>
+                                    </button>
+                                    {ticketConfigEditing && (
+                                        <div className="px-4 pb-4 space-y-3 border-t border-violet-500/10">
+                                            <EventTicketTypesEditor value={ticketConfig} onChange={setTicketConfig} />
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                onClick={() => setTicketConfigEditing(false)}
+                                                className="w-full h-9 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-black uppercase tracking-widest"
+                                            >
+                                                Confirm Changes
+                                            </Button>
+                                        </div>
+                                    )}
                                 </div>
                             )}
-
-                            {/* Seat Categories & Pricing for SEAT_SELECTION are configured in the Venue/Location */}
 
                             {/* ── Event Poster ── */}
                             <div className="space-y-2">
@@ -526,7 +574,9 @@ export default function EventDialog({
                                 <EventFaqEditor value={faqItems} onChange={setFaqItems} />
                             </div>
                         </div>
+                        )} {/* end event details conditional */}
 
+                        {(eventTypeValue !== 'TICKET_ONLY' || isEdit || ticketStep === 'details') && (
                         <DialogFooter className="pt-4 border-t border-neutral-800">
                             <Button
                                 type="button"
@@ -545,6 +595,7 @@ export default function EventDialog({
                                 {isEdit ? 'Save Changes' : 'Create Event'}
                             </Button>
                         </DialogFooter>
+                        )} {/* end footer conditional */}
                     </form>
                 </DialogContent>
             </Dialog>

@@ -76,21 +76,21 @@ export default function DateTimePicker({ value, onChange, label, error }: DateTi
                     </button>
                 }
             >
-                <div className="flex flex-col sm:flex-row bg-neutral-950 border border-neutral-800 rounded-2xl shadow-2xl" style={{ overflow: 'visible' }}>
+                <div className="flex flex-col sm:flex-row bg-neutral-950 border border-neutral-800 rounded-2xl shadow-2xl">
                     <Calendar
                         selectedDate={current}
                         onSelect={handleDateSelect}
                         className="border-b sm:border-b-0 sm:border-r border-neutral-800"
                     />
 
-                    <div className="p-4 w-full sm:w-64 bg-neutral-900/20" style={{ overflow: 'visible' }}>
+                    <div className="p-4 w-full sm:w-64 bg-neutral-900/20">
                         <div className="flex items-center gap-2 mb-4 text-emerald-500/60">
                             <Clock size={16} />
                             <span className="text-[10px] font-black uppercase tracking-widest">Time Select</span>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2" style={{ overflow: 'visible' }}>
-                            <div className="space-y-1 text-center" style={{ overflow: 'visible' }}>
+                        <div className="grid grid-cols-2 gap-2">
+                            <div className="space-y-1 text-center">
                                 <label className="text-[9px] text-gray-600 font-black uppercase tracking-tighter block mb-1">Hour</label>
                                 <Select
                                     value={current.getHours().toString()}
@@ -100,10 +100,9 @@ export default function DateTimePicker({ value, onChange, label, error }: DateTi
                                         value: i.toString()
                                     }))}
                                     className="h-10"
-                                    portal={false}
                                 />
                             </div>
-                            <div className="space-y-1 text-center" style={{ overflow: 'visible' }}>
+                            <div className="space-y-1 text-center">
                                 <label className="text-[9px] text-gray-600 font-black uppercase tracking-tighter block mb-1">Min</label>
                                 <Select
                                     value={(Math.floor(current.getMinutes() / 5) * 5).toString()}
@@ -113,7 +112,6 @@ export default function DateTimePicker({ value, onChange, label, error }: DateTi
                                         value: (i * 5).toString()
                                     }))}
                                     className="h-10"
-                                    portal={false}
                                 />
                             </div>
                         </div>
