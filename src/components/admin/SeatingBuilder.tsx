@@ -69,12 +69,12 @@ export default function SeatingBuilder({
     const [tool, setTool] = useState(sections[0]?.name || 'Regular');
     const [levels, setLevels] = useState<string[]>(() => {
         if (!seatingMap.length) return ['Main Floor'];
-        const unique = [...new Set(seatingMap.map(s => s.level))].filter(Boolean) as string[];
+        const unique = Array.from(new Set(seatingMap.map(s => s.level))).filter(Boolean) as string[];
         return unique.length ? unique : ['Main Floor'];
     });
     const [currentLevel, setCurrentLevel] = useState<string>(() => {
         if (!seatingMap.length) return 'Main Floor';
-        const unique = [...new Set(seatingMap.map(s => s.level))].filter(Boolean) as string[];
+        const unique = Array.from(new Set(seatingMap.map(s => s.level))).filter(Boolean) as string[];
         return unique.length ? unique[0] : 'Main Floor';
     });
 

@@ -231,6 +231,7 @@ export default function EventTicketTypesEditor({ value, onChange }: EventTicketT
                                     className="h-10"
                                 />
                             </div>
+                                            {ticketTypes.length > 1 && (
                             <Button
                                 type="button" variant="ghost" size="icon"
                                 onClick={() => removeType(i)}
@@ -238,6 +239,7 @@ export default function EventTicketTypesEditor({ value, onChange }: EventTicketT
                             >
                                 <Trash2 size={16} />
                             </Button>
+                            )}
                         </div>
 
                         {/* Description */}

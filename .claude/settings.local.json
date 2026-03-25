@@ -31,7 +31,9 @@
       "Bash(find C:Users12502DocumentsProjectsPlaygroundticket-seating-systemsrcappapiauth[...nextauth] -type f)",
       "Bash(find C:Users12502DocumentsProjectsPlaygroundticket-seating-systemsrcappapiauth[...all] -type f)",
       "Bash(for dir:*)",
-      "Read(//c/Users/12502/Documents/Projects/Playground/ticket-seating-system/**)"
+      "Read(//c/Users/12502/Documents/Projects/Playground/ticket-seating-system/**)",
+      "Bash(echo \"-- Migration: add ticket_categories to locations:*)",
+      "Bash(\"C:\\\\Users\\\\12502\\\\Documents\\\\Projects\\\\Playground\\\\ticket-seating-system\\\\prisma\\\\migrations\\\\20260324000001_add_location_ticket_categories\\\\migration.sql\")"
     ]
   }
 }

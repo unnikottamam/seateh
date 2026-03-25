@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Ticket, MapPin, Users, Zap, Shield, BarChart3, ArrowRight, Check, Star, type LucideIcon } from 'lucide-react';
+import { Ticket, MapPin, Users, Zap, Shield, BarChart3, ArrowRight, Check, Star, LayoutGrid, type LucideIcon } from 'lucide-react';
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion';
 import Footer from '@/components/Footer';
 import { useEffect } from 'react';
@@ -52,11 +52,18 @@ interface Step {
     desc: string
 }
 
-const steps: Step[] = [
-    { step: '01', title: 'Create your organization', desc: 'Sign up and get your own branded events page at /events/your-name.' },
-    { step: '02', title: 'Design your venue', desc: 'Build a seating map with rows, sections, and custom pricing for each area.' },
-    { step: '03', title: 'Publish your event', desc: 'Add event details, set a date, link to your venue, and go live instantly.' },
-    { step: '04', title: 'Sell & manage', desc: 'Tickets sell in real time. Track orders, manage reservations, and download reports.' },
+const seatSelectionSteps: Step[] = [
+    { step: '01', title: 'Create your organization', desc: 'Sign up and get your own branded event page at /events/your-org — shareable and always live.' },
+    { step: '02', title: 'Build your seating map', desc: 'Design your venue layout with rows, named sections (VIP, General, Balcony), and per-section pricing tiers.' },
+    { step: '03', title: 'Publish your event', desc: 'Set your event date, add details, link it to your venue map, and go live in minutes.' },
+    { step: '04', title: 'Sell tickets & manage orders', desc: 'Attendees pick their exact seats in real time. Track sales, manage reservations, and download PDF reports.' },
+];
+
+const ticketOnlySteps: Step[] = [
+    { step: '01', title: 'Create your organization', desc: 'Sign up and get your own branded event page at /events/your-org — shareable and always live.' },
+    { step: '02', title: 'Define your ticket types', desc: 'Add ticket types (Regular, VIP, Student) with per-category pricing (Adult, Child, Senior) and quantity limits.' },
+    { step: '03', title: 'Publish your event', desc: 'Add event info, set your date, and go live instantly — no seating map required.' },
+    { step: '04', title: 'Sell tickets & manage orders', desc: 'Attendees choose ticket quantities, pay securely via Stripe, and receive digital tickets by email.' },
 ];
 
 interface FAQ {
@@ -190,22 +197,63 @@ export default function EventsLandingClient() {
             <section id="how-it-works" className="py-24 px-6 border-t border-white/5">
                 <div className="max-w-6xl mx-auto">
                     <div className="text-center mb-16">
-                        <p className="text-xs font-black uppercase tracking-[0.3em] text-emerald-500 mb-4">Process</p>
+                        <p className="text-xs font-black uppercase tracking-[0.3em] text-emerald-500 mb-4">How It Works</p>
                         <h2 className="text-4xl sm:text-5xl font-black tracking-tighter">Up and running in 4 steps.</h2>
+                        <p className="text-gray-500 text-lg mt-4 max-w-2xl mx-auto">
+                            Choose the event format that fits your needs — interactive seat selection or flexible ticket-only sales.
+                        </p>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                        {steps.map(({ step, title, desc }, i) => (
-                            <div key={step} className="relative">
-                                {i < steps.length - 1 && (
-                                    <div className="hidden lg:block absolute top-6 left-[calc(100%_-_12px)] w-1/2 h-px bg-gradient-to-r from-emerald-500/30 to-transparent z-10" />
-                                )}
-                                <div className="p-6 rounded-2xl bg-neutral-900/40 border border-neutral-800 h-full">
-                                    <span className="text-4xl font-black text-emerald-500/20 leading-none block mb-4">{step}</span>
-                                    <h3 className="font-black text-white mb-2">{title}</h3>
-                                    <p className="text-gray-500 text-sm leading-relaxed">{desc}</p>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+                        {/* Seat Selection track */}
+                        <div className="space-y-4">
+                            <div className="flex items-center gap-3 mb-6">
+                                <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0">
+                                    <LayoutGrid size={16} className="text-emerald-400" />
+                                </div>
+                                <div>
+                                    <h3 className="text-base font-black text-white tracking-tight">Seat Selection Events</h3>
+                                    <p className="text-xs text-gray-500">Attendees pick their exact seat from an interactive venue map</p>
                                 </div>
                             </div>
-                        ))}
+                            {seatSelectionSteps.map(({ step, title, desc }, i) => (
+                                <div key={step} className="flex gap-4">
+                                    <div className="flex flex-col items-center shrink-0">
+                                        <span className="w-8 h-8 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-[10px] font-black text-emerald-400 tabular-nums">{step}</span>
+                                        {i < seatSelectionSteps.length - 1 && <div className="w-px flex-1 bg-emerald-500/10 my-1" />}
+                                    </div>
+                                    <div className="pb-6">
+                                        <h4 className="font-black text-white text-sm mb-1">{title}</h4>
+                                        <p className="text-gray-500 text-sm leading-relaxed">{desc}</p>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+
+                        {/* Tickets Only track */}
+                        <div className="space-y-4 lg:border-l lg:border-white/5 lg:pl-10">
+                            <div className="flex items-center gap-3 mb-6">
+                                <div className="w-9 h-9 rounded-xl bg-violet-500/10 border border-violet-500/20 flex items-center justify-center shrink-0">
+                                    <Ticket size={16} className="text-violet-400" />
+                                </div>
+                                <div>
+                                    <h3 className="text-base font-black text-white tracking-tight">Ticket-Only Events</h3>
+                                    <p className="text-xs text-gray-500">Sell tickets by type and quantity — no seating map needed</p>
+                                </div>
+                            </div>
+                            {ticketOnlySteps.map(({ step, title, desc }, i) => (
+                                <div key={step} className="flex gap-4">
+                                    <div className="flex flex-col items-center shrink-0">
+                                        <span className="w-8 h-8 rounded-full bg-violet-500/10 border border-violet-500/20 flex items-center justify-center text-[10px] font-black text-violet-400 tabular-nums">{step}</span>
+                                        {i < ticketOnlySteps.length - 1 && <div className="w-px flex-1 bg-violet-500/10 my-1" />}
+                                    </div>
+                                    <div className="pb-6">
+                                        <h4 className="font-black text-white text-sm mb-1">{title}</h4>
+                                        <p className="text-gray-500 text-sm leading-relaxed">{desc}</p>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
                     </div>
                 </div>
             </section>

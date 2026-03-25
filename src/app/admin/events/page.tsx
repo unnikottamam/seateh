@@ -230,7 +230,7 @@ export default function AdminEventsPage() {
 
             {/* Event type picker (shown before EventDialog for new events) */}
             <Dialog open={typePickerOpen} onOpenChange={setTypePickerOpen}>
-                <DialogContent className="max-w-md border-neutral-800 bg-neutral-950 p-8">
+                <DialogContent onOpenChange={setTypePickerOpen} className="max-w-md border-neutral-800 bg-neutral-950 p-8">
                     <DialogHeader className="mb-6">
                         <DialogTitle className="text-2xl font-black tracking-tight text-white">Choose Event Type</DialogTitle>
                         <p className="text-sm text-gray-500 mt-1">Select how attendees will get their tickets.</p>

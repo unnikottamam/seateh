@@ -33,22 +33,20 @@ export default function Footer() {
                         <h4 className="text-xs font-black uppercase tracking-[0.2em] text-emerald-500 mb-6 font-mono">Platform</h4>
                         <ul className="space-y-4">
                             <li><Link href="/events" className="text-sm text-gray-400 hover:text-white transition-colors">Browse Events</Link></li>
-                            <li><Link href="/register" className="text-sm text-gray-400 hover:text-white transition-colors">Start for free</Link></li>
+                            <li><Link href="/register" className="text-sm text-gray-400 hover:text-white transition-colors">Start for Free</Link></li>
                             <li><Link href="/login" className="text-sm text-gray-400 hover:text-white transition-colors">Sign In</Link></li>
-                            <li><Link href="/admin" className="text-sm text-gray-400 hover:text-white transition-colors">Admin Portal</Link></li>
                         </ul>
                     </div>
 
-                    {/* Support Links */}
+                    {/* Organization Links */}
                     <div>
                         <h4 className="text-xs font-black uppercase tracking-[0.2em] text-emerald-500 mb-6 font-mono">Organization</h4>
                         <ul className="space-y-4">
                             <li><Link href="/#faq" className="text-sm text-gray-400 hover:text-white transition-colors">Help Center</Link></li>
-                            <li><Link href="/register" className="text-sm text-gray-400 hover:text-white transition-colors">Get your page</Link></li>
-                            <li><a href="mailto:support@seateh.com" className="text-sm text-gray-400 hover:text-white transition-colors">Email Support</a></li>
+                            <li><Link href="/#how-it-works" className="text-sm text-gray-400 hover:text-white transition-colors">How It Works</Link></li>
                             <li className="pt-2">
                                 <Link href="/register" className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-emerald-500/20 transition-all">
-                                    Join SeatEh <ArrowRight size={12} />
+                                    Launch Your Event Page <ArrowRight size={12} />
                                 </Link>
                             </li>
                         </ul>
