@@ -144,9 +144,18 @@ export default async function EventPage({ params }: { params: PageParams }) {
     const eventType: string = typedEvent.eventType || 'SEAT_SELECTION';
 
     // Minimum ticket price — from ticket types (TICKET_ONLY) or seating sections (SEAT_SELECTION)
-    const ticketTypesConfig = (typedEvent.ticketTypes as { name: string; price: number; maxTickets: number; description?: string }[]) || [];
+    const ticketTypesConfig = (typedEvent.ticketTypes as {
+        name: string; price: number; maxTickets: number; description?: string;
+        hasSubTypes?: boolean; subTypes?: { label: string; ageHint?: string; price: number; requiresSeat: boolean }[];
+    }[]) || [];
+
+    const getMinTypePrice = (tt: typeof ticketTypesConfig[0]) =>
+        tt.hasSubTypes && tt.subTypes?.length
+            ? Math.min(...tt.subTypes.map(st => st.price))
+            : tt.price;
+
     const minPrice = eventType === 'TICKET_ONLY'
-        ? (ticketTypesConfig.length > 0 ? Math.min(...ticketTypesConfig.map(t => t.price)) : null)
+        ? (ticketTypesConfig.length > 0 ? Math.min(...ticketTypesConfig.map(getMinTypePrice)) : null)
         : (sections.length > 0 ? Math.min(...sections.map((s: any) => s.price ?? 0)) : null);
 
     // Payment gateway availability
@@ -228,14 +237,41 @@ export default async function EventPage({ params }: { params: PageParams }) {
                                 </div>
                                 <div className="rounded-2xl border border-neutral-800 bg-neutral-900/50 overflow-hidden divide-y divide-neutral-800">
                                     {ticketTypesConfig.map((tt) => (
-                                        <div key={tt.name} className="flex items-center justify-between px-4 py-3">
-                                            <div>
-                                                <p className="text-sm font-bold text-white">{tt.name}</p>
-                                                {tt.description && <p className="text-xs text-gray-500 mt-0.5">{tt.description}</p>}
-                                            </div>
-                                            <span className="text-emerald-400 font-black text-sm shrink-0 ml-4">
-                                                {typedEvent.isFree ? 'Free' : `$${tt.price}`}
-                                            </span>
+                                        <div key={tt.name}>
+                                            {tt.hasSubTypes && tt.subTypes?.length ? (
+                                                // Sub-type ticket type — show each category
+                                                <div>
+                                                    <div className="px-4 py-2.5 bg-neutral-800/40">
+                                                        <p className="text-sm font-black text-white">{tt.name}</p>
+                                                        {tt.description && <p className="text-xs text-gray-500 mt-0.5">{tt.description}</p>}
+                                                    </div>
+                                                    {tt.subTypes.map((st) => (
+                                                        <div key={st.label} className="flex items-center justify-between px-5 py-2 border-t border-neutral-800/60">
+                                                            <div>
+                                                                <p className="text-xs font-bold text-gray-300">{st.label}</p>
+                                                                {st.ageHint && <p className="text-[10px] text-gray-600 mt-0.5">{st.ageHint}</p>}
+                                                                {!st.requiresSeat && (
+                                                                    <p className="text-[10px] text-amber-400 font-bold mt-0.5">No separate seat needed</p>
+                                                                )}
+                                                            </div>
+                                                            <span className="text-emerald-400 font-black text-sm shrink-0 ml-4">
+                                                                {typedEvent.isFree || st.price === 0 ? 'Free' : `$${st.price}`}
+                                                            </span>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            ) : (
+                                                // Plain ticket type
+                                                <div className="flex items-center justify-between px-4 py-3">
+                                                    <div>
+                                                        <p className="text-sm font-bold text-white">{tt.name}</p>
+                                                        {tt.description && <p className="text-xs text-gray-500 mt-0.5">{tt.description}</p>}
+                                                    </div>
+                                                    <span className="text-emerald-400 font-black text-sm shrink-0 ml-4">
+                                                        {typedEvent.isFree ? 'Free' : `$${tt.price}`}
+                                                    </span>
+                                                </div>
+                                            )}
                                         </div>
                                     ))}
                                 </div>

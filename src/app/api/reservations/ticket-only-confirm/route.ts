@@ -6,8 +6,10 @@ const MAX_ATTEMPTS = 5
 
 interface TicketSelection {
     name: string
+    subType?: string
     price: number
     quantity: number
+    requiresSeat?: boolean
 }
 
 export async function POST(req: Request) {
@@ -64,13 +66,18 @@ export async function POST(req: Request) {
             })
         })
 
+        // Aggregate by parent type name (sub-types share the same capacity pool)
+        const requestedByType: Record<string, number> = {}
         for (const sel of ticketSelections) {
-            const typeConfig = ticketTypesConfig.find(t => t.name === sel.name)
-            const available = (typeConfig?.maxTickets ?? 0) - (soldCounts[sel.name] || 0)
-            if (sel.quantity > available) {
+            requestedByType[sel.name] = (requestedByType[sel.name] || 0) + sel.quantity
+        }
+        for (const [typeName, totalRequested] of Object.entries(requestedByType)) {
+            const typeConfig = ticketTypesConfig.find(t => t.name === typeName)
+            const available = (typeConfig?.maxTickets ?? 0) - (soldCounts[typeName] || 0)
+            if (totalRequested > available) {
                 await prisma.reservationOtp.update({ where: { id: otpId }, data: { verified: true } })
                 return NextResponse.json({
-                    error: `Sorry, "${sel.name}" tickets just sold out. Please start over.`,
+                    error: `Sorry, "${typeName}" tickets just sold out. Please start over.`,
                 }, { status: 409 })
             }
         }

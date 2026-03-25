@@ -7,8 +7,10 @@ const MAX_OTPS_PER_10_MIN = 3
 
 interface TicketSelection {
     name: string
+    subType?: string
     price: number
     quantity: number
+    requiresSeat?: boolean
 }
 
 export async function POST(req: Request) {
@@ -55,15 +57,20 @@ export async function POST(req: Request) {
             })
         })
 
+        // Aggregate requested quantities by parent type name (sub-types share the same pool)
+        const requestedByType: Record<string, number> = {}
         for (const sel of ticketSelections) {
-            const typeConfig = ticketTypesConfig.find(t => t.name === sel.name)
-            if (!typeConfig) {
+            if (!ticketTypesConfig.find(t => t.name === sel.name)) {
                 return NextResponse.json({ error: `Unknown ticket type: ${sel.name}` }, { status: 400 })
             }
-            const available = typeConfig.maxTickets - (soldCounts[sel.name] || 0)
-            if (sel.quantity > available) {
+            requestedByType[sel.name] = (requestedByType[sel.name] || 0) + sel.quantity
+        }
+        for (const [typeName, totalRequested] of Object.entries(requestedByType)) {
+            const typeConfig = ticketTypesConfig.find(t => t.name === typeName)!
+            const available = typeConfig.maxTickets - (soldCounts[typeName] || 0)
+            if (totalRequested > available) {
                 return NextResponse.json({
-                    error: `Only ${available} ticket(s) remaining for "${sel.name}"`,
+                    error: `Only ${available} ticket(s) remaining for "${typeName}"`,
                 }, { status: 409 })
             }
         }
