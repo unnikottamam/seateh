@@ -353,15 +353,6 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                         </DialogTitle>
                         <p className="text-xs text-gray-600 mt-1 uppercase tracking-widest font-bold">
                             {venueType === "SEAT_SELECTION" ? "Seat Selection" : "Tickets Only"}
-                            {!isEdit && (
-                                <button
-                                    type="button"
-                                    onClick={() => setVenueTypePicked(false)}
-                                    className="ml-3 text-gray-600 hover:text-gray-400 normal-case tracking-normal font-normal underline underline-offset-2 transition-colors"
-                                >
-                                    change
-                                </button>
-                            )}
                         </p>
                     </DialogHeader>
 

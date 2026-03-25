@@ -26,9 +26,10 @@ export { normaliseTicketConfig };
 interface CategoriesEditorProps {
     categories: TicketCategory[]
     onChange: (cats: TicketCategory[]) => void
+    showLapOption?: boolean
 }
 
-export function CategoriesEditor({ categories, onChange }: CategoriesEditorProps) {
+export function CategoriesEditor({ categories, onChange, showLapOption = true }: CategoriesEditorProps) {
     const add = () =>
         onChange([...categories, { label: "", ageHint: "", requiresSeat: true }]);
 
@@ -80,17 +81,19 @@ export function CategoriesEditor({ categories, onChange }: CategoriesEditorProps
                         </div>
                     </div>
 
-                    <label className="flex items-center gap-2 cursor-pointer select-none">
-                        <input
-                            type="checkbox"
-                            checked={!cat.requiresSeat}
-                            onChange={() => update(i, "requiresSeat", !cat.requiresSeat)}
-                            className="w-3.5 h-3.5 rounded accent-amber-400"
-                        />
-                        <span className={`text-[10px] font-bold uppercase tracking-wider ${!cat.requiresSeat ? "text-amber-400" : "text-gray-500"}`}>
-                            No separate seat needed (e.g. lap child)
-                        </span>
-                    </label>
+                    {showLapOption && (
+                        <label className="flex items-center gap-2 cursor-pointer select-none">
+                            <input
+                                type="checkbox"
+                                checked={!cat.requiresSeat}
+                                onChange={() => update(i, "requiresSeat", !cat.requiresSeat)}
+                                className="w-3.5 h-3.5 rounded accent-amber-400"
+                            />
+                            <span className={`text-[10px] font-bold uppercase tracking-wider ${!cat.requiresSeat ? "text-amber-400" : "text-gray-500"}`}>
+                                No separate seat needed (e.g. lap child)
+                            </span>
+                        </label>
+                    )}
                 </div>
             ))}
 
@@ -175,7 +178,7 @@ export default function EventTicketTypesEditor({ value, onChange }: EventTicketT
                 {categories.length === 0 && (
                     <p className="text-[10px] text-gray-600 px-0.5">Add categories to enable per-audience pricing across all ticket types.</p>
                 )}
-                <CategoriesEditor categories={categories} onChange={setCategories} />
+                <CategoriesEditor categories={categories} onChange={setCategories} showLapOption={false} />
             </div>
 
             {/* ── Ticket Types ── */}
