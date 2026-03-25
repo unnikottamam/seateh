@@ -4,7 +4,9 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Loader2, Timer, Pencil } from 'lucide-react';
 import CheckoutForm from './CheckoutForm';
-import TicketQuantityDialog from './TicketQuantityDialog';
+import TicketQuantityDialog, { type CategorySelection } from './TicketQuantityDialog';
+import type { TicketCategory } from './admin/EventTicketTypesEditor';
+import type { SeatingSection } from './admin/SeatingBuilder';
 import { Button } from "@/components/ui/button";
 import {
     Dialog,
@@ -34,10 +36,20 @@ export default function SeatingMap({ eventId, isAdminMode = false }: SeatingMapP
     const [orderId, setOrderId] = useState<string>('');
     const [successOrderData, setSuccessOrderData] = useState<{ seats: Seat[], total: number } | null>(null);
 
-    // Ticket Quantity State
+    // Ticket Quantity / Category State
     const [requiredTickets, setRequiredTickets] = useState<number | null>(null);
     const [isQuantityDialogOpen, setIsQuantityDialogOpen] = useState(!isAdminMode);
+    const [categorySelections, setCategorySelections] = useState<CategorySelection[]>([]);
     const [mounted, setMounted] = useState(false);
+
+    // Sequential per-category seat picking
+    // pickQueue: categories that require a seat, ordered
+    // pickingIndex: which queue entry we're currently picking for
+    // pickedSeatsByCat: seatIds already assigned per category label
+    const [pickQueue, setPickQueue] = useState<(CategorySelection & { needed: number })[]>([]);
+    const [pickingIndex, setPickingIndex] = useState<number>(0);
+    // seatsByCat: Record<categoryLabel, Seat[]>
+    const [seatsByCat, setSeatsByCat] = useState<Record<string, Seat[]>>({});
 
     useEffect(() => {
         setMounted(true);
@@ -79,6 +91,14 @@ export default function SeatingMap({ eventId, isAdminMode = false }: SeatingMapP
         .map((_, i) => i + 1)
         .filter(r => filteredSeats.some(s => s.row === r));
 
+    // Category-aware seat selection helpers
+    const currentPickEntry = pickQueue[pickingIndex] ?? null;
+    const seatsPickedForCurrentCat = currentPickEntry
+        ? (seatsByCat[currentPickEntry.categoryLabel] || []).length
+        : 0;
+    const seatsNeededForCurrentCat = currentPickEntry?.needed ?? 0;
+    const isSequentialMode = pickQueue.length > 0;
+
     const toggleSeat = (seat: Seat) => {
         if (seat.status === 'SOLD') return;
         if (!requiredTickets && !isAdminMode) return; // Must select quantity first in public mode
@@ -87,36 +107,102 @@ export default function SeatingMap({ eventId, isAdminMode = false }: SeatingMapP
 
         // Deselecting a currently selected seat
         if (isSelected) {
-            setSelectedSeats(selectedSeats.filter((s) => s.id !== seat.id));
+            if (isSequentialMode && !isAdminMode) {
+                // Find which category this seat belongs to and deselect from there
+                let found = false;
+                const newSeatsByCat = { ...seatsByCat };
+                for (const [label, seats] of Object.entries(newSeatsByCat)) {
+                    if (seats.some(s => s.id === seat.id)) {
+                        newSeatsByCat[label] = seats.filter(s => s.id !== seat.id);
+                        found = true;
+                        break;
+                    }
+                }
+                if (found) {
+                    setSeatsByCat(newSeatsByCat);
+                    setSelectedSeats(selectedSeats.filter(s => s.id !== seat.id));
+                    // If we had moved past this category, rewind pick index
+                    const catLabel = Object.entries(seatsByCat).find(([_, seats]) => seats.some(s => s.id === seat.id))?.[0];
+                    const queueIdx = pickQueue.findIndex(q => q.categoryLabel === catLabel);
+                    if (queueIdx >= 0 && queueIdx < pickingIndex) {
+                        setPickingIndex(queueIdx);
+                    }
+                }
+            } else {
+                setSelectedSeats(selectedSeats.filter((s) => s.id !== seat.id));
+            }
             return;
         }
 
         if (isAdminMode) {
-            // Admins can just click anywhere to build their list
             setSelectedSeats([...selectedSeats, seat]);
             return;
         }
 
-        // If they already have the required amount and click a NEW seat, clear and start over
+        if (isSequentialMode && currentPickEntry) {
+            // Block seats whose section is disabled for the current category
+            const venueSections = (event?.sections || []) as SeatingSection[];
+            const sectionCfg = venueSections.find(s => s.name === seat.type);
+            if (sectionCfg?.categoryPricing && sectionCfg.categoryPricing[currentPickEntry.categoryLabel]?.enabled === false) return;
+
+            if (seatsPickedForCurrentCat >= seatsNeededForCurrentCat) {
+                // Already filled this category — clicking a new seat starts it over
+                const newSeatsByCat = { ...seatsByCat, [currentPickEntry.categoryLabel]: [] };
+                setSeatsByCat(newSeatsByCat);
+                // Remove those seats from selectedSeats
+                const removedIds = (seatsByCat[currentPickEntry.categoryLabel] || []).map(s => s.id);
+                const updatedSelected = selectedSeats.filter(s => !removedIds.includes(s.id));
+                attemptContiguousSelection(seat, updatedSelected, currentPickEntry.needed, (pickedBlock) => {
+                    const updatedByCat = { ...newSeatsByCat, [currentPickEntry.categoryLabel]: pickedBlock };
+                    setSeatsByCat(updatedByCat);
+                    setSelectedSeats([...updatedSelected, ...pickedBlock]);
+                    if (pickedBlock.length === currentPickEntry.needed) advancePicking(updatedByCat);
+                });
+                return;
+            }
+
+            // Add to current category
+            const newCatSeats = [...(seatsByCat[currentPickEntry.categoryLabel] || []), seat];
+            const newSeatsByCat = { ...seatsByCat, [currentPickEntry.categoryLabel]: newCatSeats };
+            setSeatsByCat(newSeatsByCat);
+            const newSelectedSeats = [...selectedSeats, seat];
+            setSelectedSeats(newSelectedSeats);
+
+            if (newCatSeats.length === currentPickEntry.needed) {
+                advancePicking(newSeatsByCat);
+            }
+            return;
+        }
+
+        // Non-sequential (no categories or admin)
         if (selectedSeats.length === requiredTickets) {
             attemptContiguousSelection(seat, []);
             return;
         }
-
-        // Otherwise, add to current selection (trying to grab a block if possible, or just the one if they are manually picking)
-        // If they haven't selected ANY seats yet, try to grab a full block
         if (selectedSeats.length === 0 && requiredTickets! > 1) {
             attemptContiguousSelection(seat, []);
             return;
         }
-
-        // Enforce limit strictly for manual individual clicks appending to a partial list
         if (selectedSeats.length >= requiredTickets!) return;
-
         setSelectedSeats([...selectedSeats, seat]);
     };
 
-    const attemptContiguousSelection = (clickedSeat: Seat, currentSelectionBase: Seat[]) => {
+    const advancePicking = (currentSeatsByCat: Record<string, Seat[]>) => {
+        const nextIndex = pickingIndex + 1;
+        if (nextIndex >= pickQueue.length) {
+            // All categories filled — done
+        } else {
+            setPickingIndex(nextIndex);
+        }
+    };
+
+    const attemptContiguousSelection = (
+        clickedSeat: Seat,
+        currentSelectionBase: Seat[],
+        sizeOverride?: number,
+        onPicked?: (seats: Seat[]) => void,
+    ) => {
+        const needed = sizeOverride ?? requiredTickets!;
         // 1. Gather all currently available seats in the same row
         const availableInRow = filteredSeats.filter(s =>
             s.row === clickedSeat.row &&
@@ -125,8 +211,9 @@ export default function SeatingMap({ eventId, isAdminMode = false }: SeatingMapP
         ).sort((a, b) => a.col - b.col);
 
         // Not enough seats in the whole row? Just grab the single clicked seat.
-        if (availableInRow.length < requiredTickets!) {
-            setSelectedSeats([...currentSelectionBase, clickedSeat]);
+        if (availableInRow.length < needed) {
+            if (onPicked) onPicked([clickedSeat]);
+            else setSelectedSeats([...currentSelectionBase, clickedSeat]);
             return;
         }
 
@@ -142,20 +229,20 @@ export default function SeatingMap({ eventId, isAdminMode = false }: SeatingMapP
         const segmentLength = segmentEnd - segmentStart + 1;
 
         // If even the contiguous segment is too small, fallback to single seat
-        if (segmentLength < requiredTickets!) {
-            setSelectedSeats([...currentSelectionBase, clickedSeat]);
+        if (segmentLength < needed) {
+            if (onPicked) onPicked([clickedSeat]);
+            else setSelectedSeats([...currentSelectionBase, clickedSeat]);
             return;
         }
 
-        // 3. Evaluate all potential blocks of size `requiredTickets` that contain the clicked seat
+        // 3. Evaluate all potential blocks of size `needed` that contain the clicked seat
         const scoredBlocks: any[] = [];
 
-        // Window can start anywhere from (clickedSeat.col - requiredTickets + 1) up to clickedSeat.col
-        const minStartCol = Math.max(segmentStart, clickedSeat.col - requiredTickets! + 1);
-        const maxStartCol = Math.min(clickedSeat.col, segmentEnd - requiredTickets! + 1);
+        const minStartCol = Math.max(segmentStart, clickedSeat.col - needed + 1);
+        const maxStartCol = Math.min(clickedSeat.col, segmentEnd - needed + 1);
 
         for (let startCol = minStartCol; startCol <= maxStartCol; startCol++) {
-            const endCol = startCol + requiredTickets! - 1;
+            const endCol = startCol + needed - 1;
 
             // Extract the physical seat objects for this block
             const block: Seat[] = [];
@@ -182,7 +269,8 @@ export default function SeatingMap({ eventId, isAdminMode = false }: SeatingMapP
 
         // No blocks available? Fallback
         if (scoredBlocks.length === 0) {
-            setSelectedSeats([...currentSelectionBase, clickedSeat]);
+            if (onPicked) onPicked([clickedSeat]);
+            else setSelectedSeats([...currentSelectionBase, clickedSeat]);
             return;
         }
 
@@ -192,16 +280,55 @@ export default function SeatingMap({ eventId, isAdminMode = false }: SeatingMapP
 
         // 5. If the best option is STILL unsafe, they are forcing a stranded seat
         if (!bestOption.isSafe) {
-            setPendingStrandedSelection({ seats: bestOption.block, base: currentSelectionBase });
-            setShowStrandedConfirm(true);
+            if (onPicked) {
+                // In sequential mode, skip stranded warning — just pick best
+                onPicked(bestOption.block);
+            } else {
+                setPendingStrandedSelection({ seats: bestOption.block, base: currentSelectionBase });
+                setShowStrandedConfirm(true);
+            }
             return;
         }
 
         // 6. Otherwise, safe block found. Select it!
-        setSelectedSeats([...currentSelectionBase, ...bestOption.block]);
+        if (onPicked) onPicked(bestOption.block);
+        else setSelectedSeats([...currentSelectionBase, ...bestOption.block]);
+    };
+
+    // Build ticketSelections for checkout from seatsByCat + categorySelections
+    const buildTicketSelections = () => {
+        const venueSections = (event?.sections || []) as SeatingSection[];
+        return categorySelections.map(cs => {
+            const seats = cs.requiresSeat ? (seatsByCat[cs.categoryLabel] || []) : [];
+            let price = 0;
+            if (seats.length > 0) {
+                const section = venueSections.find(s => s.name === seats[0].type);
+                price = section?.categoryPricing?.[cs.categoryLabel]?.price ?? seats[0].price;
+            }
+            return {
+                sectionName: seats[0]?.type || '',
+                categoryLabel: cs.categoryLabel,
+                price,
+                quantity: cs.quantity,
+                requiresSeat: cs.requiresSeat,
+                seatIds: seats.map(s => s.id),
+            };
+        });
     };
 
     const calculateTotal = () => {
+        if (isSequentialMode && categorySelections.length > 0) {
+            const venueSections = (event?.sections || []) as SeatingSection[];
+            return categorySelections.reduce((sum, cs) => {
+                const seats = cs.requiresSeat ? (seatsByCat[cs.categoryLabel] || []) : [];
+                if (seats.length > 0) {
+                    const section = venueSections.find(s => s.name === seats[0].type);
+                    const price = section?.categoryPricing?.[cs.categoryLabel]?.price ?? seats[0].price;
+                    return sum + price * cs.quantity;
+                }
+                return sum;
+            }, 0);
+        }
         return selectedSeats.reduce((total, seat) => total + seat.price, 0);
     };
 
@@ -211,6 +338,15 @@ export default function SeatingMap({ eventId, isAdminMode = false }: SeatingMapP
 
         // Ensure selected state ALWAYS overrides other colors to be pure white
         if (isSelected) return '!bg-white text-black ring-2 ring-white/30 z-50 shadow-[0_0_8px_rgba(255,255,255,0.6)]';
+
+        // In sequential mode, dim seats whose section is disabled for the current category
+        if (isSequentialMode && currentPickEntry && !isAdminMode) {
+            const venueSections = (event?.sections || []) as SeatingSection[];
+            const sectionCfg = venueSections.find(s => s.name === seat.type);
+            if (sectionCfg?.categoryPricing && sectionCfg.categoryPricing[currentPickEntry.categoryLabel]?.enabled === false) {
+                return '!bg-neutral-800/40 cursor-not-allowed opacity-20';
+            }
+        }
 
         const section = event?.sections?.find((s: any) => s.name === seat.type);
         if (section) return 'hover:opacity-80';
@@ -313,12 +449,22 @@ export default function SeatingMap({ eventId, isAdminMode = false }: SeatingMapP
             <TicketQuantityDialog
                 isOpen={isQuantityDialogOpen}
                 initialQuantity={requiredTickets || 0}
-                onSelectQuantity={(qty) => {
-                    if (qty !== requiredTickets) {
-                        setRequiredTickets(qty);
-                        // Only clear selections if the actual quantity changed
+                categories={(event?.ticketCategories || []) as TicketCategory[]}
+                onSelectQuantity={(totalSeats, catSels) => {
+                    const seatNeeded = totalSeats;
+                    if (seatNeeded !== requiredTickets) {
+                        setRequiredTickets(seatNeeded || null);
                         setSelectedSeats([]);
                     }
+                    const cats = catSels || [];
+                    setCategorySelections(cats);
+                    // Build pick queue: only requiresSeat categories
+                    const queue = cats
+                        .filter(c => c.requiresSeat && c.quantity > 0)
+                        .map(c => ({ ...c, needed: c.quantity }));
+                    setPickQueue(queue);
+                    setPickingIndex(0);
+                    setSeatsByCat({});
                     setIsQuantityDialogOpen(false);
                 }}
             />
@@ -365,6 +511,8 @@ export default function SeatingMap({ eventId, isAdminMode = false }: SeatingMapP
                         lockToken={lockToken}
                         isFree={!!event?.isFree}
                         hasGateway={event?.hasGateway !== false}
+                        sections={event?.sections || []}
+                        ticketSelections={isSequentialMode ? buildTicketSelections() : undefined}
                         onCancel={() => {
                             setShowCheckout(false);
                             if (lockToken) {
@@ -457,6 +605,36 @@ export default function SeatingMap({ eventId, isAdminMode = false }: SeatingMapP
                 </div>
             )
             }
+
+            {/* Sequential Category Picking Banner */}
+            {isSequentialMode && !isAdminMode && currentPickEntry && (
+                <div className="w-full max-w-2xl animate-in fade-in slide-in-from-top-2 duration-300">
+                    <div className="flex flex-col gap-1 px-5 py-3 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl">
+                        <div className="flex items-center gap-3">
+                            <span className="text-[9px] font-black tracking-[0.25em] uppercase text-emerald-500/70">
+                                Step {pickingIndex + 1} of {pickQueue.length}
+                            </span>
+                            <div className="flex gap-1 ml-auto">
+                                {pickQueue.map((q, qi) => (
+                                    <div key={qi} className={cn(
+                                        "w-2 h-2 rounded-full transition-colors",
+                                        qi < pickingIndex ? "bg-emerald-500" :
+                                        qi === pickingIndex ? "bg-emerald-400 ring-2 ring-emerald-400/30" :
+                                        "bg-neutral-700"
+                                    )} />
+                                ))}
+                            </div>
+                        </div>
+                        <p className="text-sm font-black text-white leading-tight">
+                            Selecting seats for: <span className="text-emerald-400">{currentPickEntry.categoryLabel}</span>
+                        </p>
+                        <p className="text-[10px] text-gray-500">
+                            {seatsPickedForCurrentCat} of {seatsNeededForCurrentCat} seat{seatsNeededForCurrentCat !== 1 ? 's' : ''} selected
+                            {currentPickEntry.ageHint && ` · ${currentPickEntry.ageHint}`}
+                        </p>
+                    </div>
+                </div>
+            )}
 
             {/* Stage Screen */}
             <div className="w-full max-w-6xl px-1 sm:px-4 flex flex-col items-center gap-16 transition-all duration-700 animate-in fade-in zoom-in-95">
@@ -578,7 +756,13 @@ export default function SeatingMap({ eventId, isAdminMode = false }: SeatingMapP
                             </div>
                             <Button
                                 onClick={() => isAdminMode ? setShowCheckout(true) : handleLockAndSecure()}
-                                disabled={(!isAdminMode && selectedSeats.length !== requiredTickets) || isLocking || selectedSeats.length === 0 || (!isAdminMode && !event?.isFree && event?.hasGateway === false)}
+                                disabled={
+                                    isLocking ||
+                                    selectedSeats.length === 0 ||
+                                    (!isAdminMode && !event?.isFree && event?.hasGateway === false) ||
+                                    (!isAdminMode && isSequentialMode && selectedSeats.length !== requiredTickets) ||
+                                    (!isAdminMode && !isSequentialMode && selectedSeats.length !== requiredTickets)
+                                }
                                 className="h-12 w-full sm:w-auto px-10 rounded-2xl sm:rounded-full bg-black text-white hover:bg-neutral-900 font-black text-xs uppercase tracking-widest disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 {isLocking ? (

@@ -38,6 +38,7 @@ export async function GET(
         return NextResponse.json({
             ...event,
             sections: (event.location?.sections as any) || [],
+            ticketCategories: (event.location?.ticketCategories as any) || [],
             locationName: event.location?.name,
             organizationSlug: event.organization?.slug || null,
             isFree: event.isFree,

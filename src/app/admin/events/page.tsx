@@ -2,10 +2,11 @@
 
 import { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
-import { Plus, Edit, Trash2, Eye, Armchair, MapPin } from "lucide-react";
+import { Plus, Edit, Trash2, Eye, Armchair, MapPin, LayoutGrid, Ticket } from "lucide-react";
 import AdminDataTable, { type Column } from "@/components/admin/AdminDataTable";
 import EventDialog from "@/components/admin/EventDialog";
 import { StatusDialog, type StatusDialogType } from "@/components/ui/StatusDialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import Link from 'next/link';
 import { authClient } from "@/lib/auth-client";
 
@@ -35,6 +36,8 @@ export default function AdminEventsPage() {
     const [dialogOpen, setDialogOpen] = useState(false);
     const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
     const [noVenueAlert, setNoVenueAlert] = useState(false);
+    const [typePickerOpen, setTypePickerOpen] = useState(false);
+    const [selectedEventType, setSelectedEventType] = useState<"SEAT_SELECTION" | "TICKET_ONLY">("SEAT_SELECTION");
 
     // Status Dialog State
     const [statusConfig, setStatusConfig] = useState<{
@@ -187,7 +190,7 @@ export default function AdminEventsPage() {
                     }
                     setNoVenueAlert(false);
                     setSelectedEvent(null);
-                    setDialogOpen(true);
+                    setTypePickerOpen(true);
                 }}>
                     <Plus size={16} />
                     Create Event
@@ -225,6 +228,53 @@ export default function AdminEventsPage() {
                 pageSize={10}
             />
 
+            {/* Event type picker (shown before EventDialog for new events) */}
+            <Dialog open={typePickerOpen} onOpenChange={setTypePickerOpen}>
+                <DialogContent className="max-w-md border-neutral-800 bg-neutral-950 p-8">
+                    <DialogHeader className="mb-6">
+                        <DialogTitle className="text-2xl font-black tracking-tight text-white">Choose Event Type</DialogTitle>
+                        <p className="text-sm text-gray-500 mt-1">Select how attendees will get their tickets.</p>
+                    </DialogHeader>
+                    <div className="grid gap-3">
+                        {[
+                            {
+                                type: "SEAT_SELECTION" as const,
+                                label: "Seat Selection",
+                                description: "Attendees pick specific seats from an interactive seating map",
+                                icon: LayoutGrid,
+                                color: "emerald",
+                            },
+                            {
+                                type: "TICKET_ONLY" as const,
+                                label: "Tickets Only",
+                                description: "Attendees select ticket types and quantities — no seat map",
+                                icon: Ticket,
+                                color: "violet",
+                            },
+                        ].map(({ type, label, description, icon: Icon, color }) => (
+                            <button
+                                key={type}
+                                type="button"
+                                onClick={() => {
+                                    setSelectedEventType(type);
+                                    setTypePickerOpen(false);
+                                    setDialogOpen(true);
+                                }}
+                                className={`flex items-start gap-4 p-5 rounded-2xl border text-left transition-all hover:border-${color}-500/40 hover:bg-${color}-500/[0.06] border-neutral-800 bg-neutral-900/50 group`}
+                            >
+                                <div className={`w-10 h-10 rounded-xl bg-${color}-500/10 border border-${color}-500/20 flex items-center justify-center shrink-0 mt-0.5 group-hover:bg-${color}-500/20 transition-colors`}>
+                                    <Icon size={18} className={`text-${color}-400`} />
+                                </div>
+                                <div>
+                                    <p className="font-black text-white text-sm">{label}</p>
+                                    <p className="text-xs text-gray-500 mt-0.5">{description}</p>
+                                </div>
+                            </button>
+                        ))}
+                    </div>
+                </DialogContent>
+            </Dialog>
+
             <EventDialog
                 open={dialogOpen}
                 onOpenChange={setDialogOpen}
@@ -232,6 +282,7 @@ export default function AdminEventsPage() {
                 locations={locations}
                 organizations={organizations}
                 onSuccess={fetchData}
+                initialEventType={selectedEvent ? undefined : selectedEventType}
             />
 
             <StatusDialog

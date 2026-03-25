@@ -77,9 +77,10 @@ model Location {
   eventName  String   @default("event-1") @map("event_name")
   rows       Int
   cols       Int
-  sections   Json?    @default("[]")
-  seatingMap Json?    @default("[]") @map("seating_map")
-  levels     String[] @default([])
+  sections         Json?    @default("[]")
+  seatingMap       Json?    @default("[]") @map("seating_map")
+  ticketCategories Json?    @default("[]") @map("ticket_categories")
+  levels           String[] @default([])
   createdAt  DateTime @default(now()) @map("created_at")
   updatedAt  DateTime @default(now()) @updatedAt @map("updated_at")
   createdBy  String   @map("created_by")

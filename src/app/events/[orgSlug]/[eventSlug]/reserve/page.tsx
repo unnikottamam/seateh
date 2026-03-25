@@ -2,7 +2,8 @@ import prisma from '@/lib/prisma';
 import { notFound } from 'next/navigation';
 import SeatingMap from '@/components/SeatingMap';
 import TicketTypesPricing from '@/components/TicketTypesPricing';
-import TicketOnlyReserve, { type TicketTypeConfig } from '@/components/TicketOnlyReserve';
+import TicketOnlyReserve from '@/components/TicketOnlyReserve';
+import { normaliseTicketConfig } from '@/lib/ticketConfig';
 import Footer from '@/components/Footer';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
@@ -66,7 +67,7 @@ export default async function ReservePage({ params }: { params: PageParams }) {
 
     // ── TICKET_ONLY flow ──────────────────────────────────────────────────────
     if (eventType === 'TICKET_ONLY') {
-        const ticketTypes: TicketTypeConfig[] = (typedEvent.ticketTypes as TicketTypeConfig[]) || [];
+        const ticketConfig = normaliseTicketConfig(typedEvent.ticketTypes);
 
         // Compute sold counts per ticket type from completed orders
         const completedOrders = await prisma.order.findMany({
@@ -106,7 +107,7 @@ export default async function ReservePage({ params }: { params: PageParams }) {
                             eventName={event.name}
                             isFree={event.isFree}
                             hasGateway={hasGateway}
-                            ticketTypes={ticketTypes}
+                            ticketConfig={ticketConfig}
                             soldCounts={soldCounts}
                             orgSlug={orgSlug}
                             eventSlug={eventSlug}

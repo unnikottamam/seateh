@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import SeatingMap from '@/components/SeatingMap';
 import TicketTypesPricing from '@/components/TicketTypesPricing';
 import TicketOnlyReserve from '@/components/TicketOnlyReserve';
+import { normaliseTicketConfig } from '@/lib/ticketConfig';
 import TicketOnlyMobileSheet from '@/components/TicketOnlyMobileSheet';
 import { Calendar, MapPin, Ticket, ShieldCheck, ArrowLeft, Clock, HelpCircle, Info, Users, Shield, CreditCard, AlertCircle, CheckCircle, Ban, Camera, Music, Star, Gift, Phone, Baby, Car } from 'lucide-react';
 
@@ -143,16 +144,16 @@ export default async function EventPage({ params }: { params: PageParams }) {
     const typedEvent = event as any;
     const eventType: string = typedEvent.eventType || 'SEAT_SELECTION';
 
-    // Minimum ticket price — from ticket types (TICKET_ONLY) or seating sections (SEAT_SELECTION)
-    const ticketTypesConfig = (typedEvent.ticketTypes as {
-        name: string; price: number; maxTickets: number; description?: string;
-        hasSubTypes?: boolean; subTypes?: { label: string; ageHint?: string; price: number; requiresSeat: boolean }[];
-    }[]) || [];
+    // Parse ticket config (v2)
+    const ticketConfig = normaliseTicketConfig(typedEvent.ticketTypes);
+    const ticketTypesConfig = ticketConfig.ticketTypes || [];
+    const ticketCategories = ticketConfig.categories || [];
 
-    const getMinTypePrice = (tt: typeof ticketTypesConfig[0]) =>
-        tt.hasSubTypes && tt.subTypes?.length
-            ? Math.min(...tt.subTypes.map(st => st.price))
-            : tt.price;
+    // Minimum ticket price — from ticket types (TICKET_ONLY) or seating sections (SEAT_SELECTION)
+    const getMinTypePrice = (tt: (typeof ticketTypesConfig)[0]) => {
+        const prices = Object.values(tt.prices || {});
+        return prices.length > 0 ? Math.min(...prices) : 0;
+    };
 
     const minPrice = eventType === 'TICKET_ONLY'
         ? (ticketTypesConfig.length > 0 ? Math.min(...ticketTypesConfig.map(getMinTypePrice)) : null)
@@ -238,40 +239,27 @@ export default async function EventPage({ params }: { params: PageParams }) {
                                 <div className="rounded-2xl border border-neutral-800 bg-neutral-900/50 overflow-hidden divide-y divide-neutral-800">
                                     {ticketTypesConfig.map((tt) => (
                                         <div key={tt.name}>
-                                            {tt.hasSubTypes && tt.subTypes?.length ? (
-                                                // Sub-type ticket type — show each category
-                                                <div>
-                                                    <div className="px-4 py-2.5 bg-neutral-800/40">
-                                                        <p className="text-sm font-black text-white">{tt.name}</p>
-                                                        {tt.description && <p className="text-xs text-gray-500 mt-0.5">{tt.description}</p>}
-                                                    </div>
-                                                    {tt.subTypes.map((st) => (
-                                                        <div key={st.label} className="flex items-center justify-between px-5 py-2 border-t border-neutral-800/60">
-                                                            <div>
-                                                                <p className="text-xs font-bold text-gray-300">{st.label}</p>
-                                                                {st.ageHint && <p className="text-[10px] text-gray-600 mt-0.5">{st.ageHint}</p>}
-                                                                {!st.requiresSeat && (
-                                                                    <p className="text-[10px] text-amber-400 font-bold mt-0.5">No separate seat needed</p>
-                                                                )}
-                                                            </div>
-                                                            <span className="text-emerald-400 font-black text-sm shrink-0 ml-4">
-                                                                {typedEvent.isFree || st.price === 0 ? 'Free' : `$${st.price}`}
-                                                            </span>
+                                            <div className="px-4 py-2.5 bg-neutral-800/40">
+                                                <p className="text-sm font-black text-white">{tt.name}</p>
+                                                {tt.description && <p className="text-xs text-gray-500 mt-0.5">{tt.description}</p>}
+                                            </div>
+                                            {ticketCategories.map((cat) => {
+                                                const price = tt.prices?.[cat.label] ?? 0;
+                                                return (
+                                                    <div key={cat.label} className="flex items-center justify-between px-5 py-2 border-t border-neutral-800/60">
+                                                        <div>
+                                                            <p className="text-xs font-bold text-gray-300">{cat.label}</p>
+                                                            {cat.ageHint && <p className="text-[10px] text-gray-600 mt-0.5">{cat.ageHint}</p>}
+                                                            {!cat.requiresSeat && (
+                                                                <p className="text-[10px] text-amber-400 font-bold mt-0.5">No separate seat needed</p>
+                                                            )}
                                                         </div>
-                                                    ))}
-                                                </div>
-                                            ) : (
-                                                // Plain ticket type
-                                                <div className="flex items-center justify-between px-4 py-3">
-                                                    <div>
-                                                        <p className="text-sm font-bold text-white">{tt.name}</p>
-                                                        {tt.description && <p className="text-xs text-gray-500 mt-0.5">{tt.description}</p>}
+                                                        <span className="text-emerald-400 font-black text-sm shrink-0 ml-4">
+                                                            {typedEvent.isFree || price === 0 ? 'Free' : `$${price}`}
+                                                        </span>
                                                     </div>
-                                                    <span className="text-emerald-400 font-black text-sm shrink-0 ml-4">
-                                                        {typedEvent.isFree ? 'Free' : `$${tt.price}`}
-                                                    </span>
-                                                </div>
-                                            )}
+                                                );
+                                            })}
                                         </div>
                                     ))}
                                 </div>
@@ -425,7 +413,7 @@ export default async function EventPage({ params }: { params: PageParams }) {
                                     eventName={event.name}
                                     isFree={event.isFree}
                                     hasGateway={hasGateway}
-                                    ticketTypes={ticketTypesConfig}
+                                    ticketConfig={ticketConfig}
                                     soldCounts={soldCounts}
                                     orgSlug={orgSlug}
                                     eventSlug={eventSlug}
@@ -473,7 +461,7 @@ export default async function EventPage({ params }: { params: PageParams }) {
                             eventName={event.name}
                             isFree={event.isFree}
                             hasGateway={hasGateway}
-                            ticketTypes={ticketTypesConfig}
+                            ticketConfig={ticketConfig}
                             soldCounts={soldCounts}
                             orgSlug={orgSlug}
                             eventSlug={eventSlug}

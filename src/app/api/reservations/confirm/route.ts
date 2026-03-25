@@ -60,6 +60,7 @@ export async function POST(req: Request) {
                     seatIds: otp.seatIds,
                     createdBy: null,
                     updatedBy: null,
+                    ...(otp.ticketSelections ? { ticketSelections: otp.ticketSelections } : {}),
                 },
             })
 

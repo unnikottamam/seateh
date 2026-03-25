@@ -5,18 +5,27 @@ import { auth } from '@/lib/auth'
 import { headers } from 'next/headers'
 import { resolveGatewayForEvent } from '@/lib/payments/gateway-resolver'
 
+interface SeatTicketSelection {
+    sectionName: string
+    subType: string
+    price: number
+    quantity: number
+    requiresSeat: boolean
+}
+
 interface CheckoutRequest {
     name: string
     email: string
     seats: { id: string; eventId: string; row: number; col: number; type: string }[]
     lockToken: string
+    ticketSelections?: SeatTicketSelection[]
 }
 
 export async function POST(request: Request) {
     try {
         const session = await auth.api.getSession({ headers: await headers() })
         const body: CheckoutRequest = await request.json()
-        const { name, email, seats, lockToken } = body
+        const { name, email, seats, lockToken, ticketSelections } = body
 
         if (!seats || seats.length === 0) {
             return NextResponse.json({ error: 'No seats selected' }, { status: 400 })
@@ -45,7 +54,11 @@ export async function POST(request: Request) {
             return NextResponse.json({ error: 'Some seats are no longer available', seats: invalid }, { status: 409 })
         }
 
-        const totalAmount = event.isFree ? 0 : dbSeats.reduce((sum, s) => sum + Number(s.price), 0)
+        const totalAmount = event.isFree
+            ? 0
+            : ticketSelections?.length
+                ? ticketSelections.reduce((sum, sel) => sum + sel.price * sel.quantity, 0)
+                : dbSeats.reduce((sum, s) => sum + Number(s.price), 0)
 
         // For free events: short-circuit — CheckoutForm handles OTP flow separately
         // This path only handles paid events
@@ -75,19 +88,28 @@ export async function POST(request: Request) {
                 seatIds,
                 createdBy: session?.user?.id || null,
                 updatedBy: session?.user?.id || null,
+                ...(ticketSelections?.length ? { ticketSelections: ticketSelections as any } : {}),
             },
         })
 
         try {
+            const lineItems = ticketSelections?.length
+                ? ticketSelections.map(sel => ({
+                    name: `${sel.sectionName} — ${sel.subType}`,
+                    price: sel.price,
+                    quantity: sel.quantity,
+                }))
+                : dbSeats.map(seat => ({
+                    name: `Seat ${seat.rowLabel || seat.row}-${seat.colLabel || seat.col} (${seat.level ? seat.level + ' ' : ''}${seat.type})`,
+                    price: Number(seat.price),
+                    quantity: 1,
+                }))
+
             const paymentIntent = await gateway.provider.createIntent({
                 amount: totalAmount,
                 currency: 'cad',
                 orderId: order.id,
-                items: dbSeats.map(seat => ({
-                    name: `Seat ${seat.rowLabel || seat.row}-${seat.colLabel || seat.col} (${seat.level ? seat.level + ' ' : ''}${seat.type})`,
-                    price: Number(seat.price),
-                    quantity: 1,
-                })),
+                items: lineItems,
                 customer: {
                     email: session?.user?.email || email,
                     name: session?.user?.name || name,

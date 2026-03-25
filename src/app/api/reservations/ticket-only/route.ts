@@ -8,9 +8,18 @@ const MAX_OTPS_PER_10_MIN = 3
 interface TicketSelection {
     name: string
     subType?: string
+    categoryLabel?: string
     price: number
     quantity: number
     requiresSeat?: boolean
+}
+
+function extractTicketTypesConfig(raw: unknown): { name: string; maxTickets: number }[] {
+    if (!raw) return []
+    if (Array.isArray(raw)) return raw as { name: string; maxTickets: number }[]
+    const cfg = raw as any
+    if (cfg.version === 2 && Array.isArray(cfg.ticketTypes)) return cfg.ticketTypes
+    return []
 }
 
 export async function POST(req: Request) {
@@ -42,7 +51,7 @@ export async function POST(req: Request) {
         if (!event.isFree) return NextResponse.json({ error: 'This event is not free' }, { status: 400 })
 
         // Validate capacity for each requested ticket type
-        const ticketTypesConfig = (event.ticketTypes as { name: string; maxTickets: number }[]) || []
+        const ticketTypesConfig = extractTicketTypesConfig(event.ticketTypes)
 
         const confirmedOrders = await prisma.order.findMany({
             where: { eventId, status: { in: ['CONFIRMED', 'PAID', 'MANUAL_RESERVED'] } },

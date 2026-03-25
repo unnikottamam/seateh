@@ -24,7 +24,10 @@ import { cn } from "@/lib/utils";
 import { authClient } from "@/lib/auth-client";
 import CloudinaryUpload from "./CloudinaryUpload";
 import EventFaqEditor, { type FaqItem } from "./EventFaqEditor";
-import EventTicketTypesEditor, { type TicketType } from "./EventTicketTypesEditor";
+import EventTicketTypesEditor, {
+    type EventTicketConfig,
+    normaliseTicketConfig,
+} from "./EventTicketTypesEditor";
 
 const CANADIAN_TIMEZONES = [
     { label: "Pacific Time (Vancouver)", value: "America/Vancouver" },
@@ -94,7 +97,7 @@ interface Event {
     locationId: string
     organizationId: string
     faqItems?: FaqItem[] | null
-    ticketTypes?: TicketType[] | null
+    ticketTypes?: unknown | null
 }
 
 interface Location {
@@ -115,6 +118,7 @@ export interface EventDialogProps {
     locations: Location[]
     organizations?: Organization[]
     onSuccess: () => void
+    initialEventType?: "SEAT_SELECTION" | "TICKET_ONLY"
 }
 
 export default function EventDialog({
@@ -123,14 +127,16 @@ export default function EventDialog({
     event,
     locations,
     organizations = [],
-    onSuccess
+    onSuccess,
+    initialEventType,
 }: EventDialogProps) {
     const isEdit = !!event;
     const { data: session } = authClient.useSession();
     const isOrgUser = (session?.user as any)?.role === 'ORGANIZATION';
 
     const [faqItems, setFaqItems] = useState<FaqItem[]>([]);
-    const [ticketTypes, setTicketTypes] = useState<TicketType[]>([]);
+    const [ticketConfig, setTicketConfig] = useState<EventTicketConfig>({ version: 2, categories: [], ticketTypes: [] });
+    const [venueSections, setVenueSections] = useState<{ name: string; color: string; price: number }[]>([]);
 
     const [statusConfig, setStatusConfig] = useState<{
         open: boolean
@@ -199,10 +205,10 @@ export default function EventDialog({
                     organizationId: event.organizationId || defaultOrgId,
                 });
                 setFaqItems(Array.isArray(event.faqItems) ? event.faqItems : []);
-                setTicketTypes(Array.isArray(event.ticketTypes) ? event.ticketTypes : []);
+                setTicketConfig(normaliseTicketConfig(event.ticketTypes));
             } else {
                 reset({
-                    eventType: "SEAT_SELECTION",
+                    eventType: initialEventType || "SEAT_SELECTION",
                     name: "",
                     slug: "",
                     startDate: "",
@@ -218,13 +224,27 @@ export default function EventDialog({
                     organizationId: defaultOrgId
                 });
                 setFaqItems([]);
-                setTicketTypes([]);
+                setTicketConfig({ version: 2, categories: [], ticketTypes: [] });
             }
             setLastResetKey(currentKey);
         } else if (!open && lastResetKey !== null) {
             setLastResetKey(null);
         }
     }, [open, event, reset, locations, organizations, isOrgUser, session, lastResetKey]);
+
+    // Fetch venue sections whenever the selected location changes (for SEAT_SELECTION pricing grid)
+    useEffect(() => {
+        if (!locationIdValue) { setVenueSections([]); return; }
+        fetch(`/api/locations/${locationIdValue}`)
+            .then(r => r.ok ? r.json() : null)
+            .then(data => {
+                if (data?.sections && Array.isArray(data.sections)) {
+                    setVenueSections(data.sections.map((s: any) => ({ name: s.name, color: s.color, price: s.price ?? 0 })));
+                }
+            })
+            .catch(() => { });
+    }, [locationIdValue]);
+
 
     const onSubmit = async (data: EventFormValues) => {
         try {
@@ -237,7 +257,7 @@ export default function EventDialog({
                 body: JSON.stringify({
                     ...data,
                     faqItems,
-                    ticketTypes: data.eventType === 'TICKET_ONLY' ? ticketTypes : undefined,
+                    ticketTypes: ticketConfig,
                     isFree: data.isFree ?? false,
                 }),
             });
@@ -331,13 +351,15 @@ export default function EventDialog({
                             {eventTypeValue === 'TICKET_ONLY' && (
                                 <div className="space-y-2 pt-2">
                                     <div className="flex items-center gap-3 mb-1">
-                                        <span className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-500 ml-1">Ticket Types</span>
+                                        <span className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-500 ml-1">Ticket Types &amp; Categories</span>
                                         <div className="flex-1 h-px bg-white/5" />
                                     </div>
-                                    <p className="text-xs text-gray-500 ml-1">Define ticket categories, prices, and available quantities.</p>
-                                    <EventTicketTypesEditor value={ticketTypes} onChange={setTicketTypes} />
+                                    <p className="text-xs text-gray-500 ml-1">Define shared categories (Adult, Child…) and per-type pricing.</p>
+                                    <EventTicketTypesEditor value={ticketConfig} onChange={setTicketConfig} />
                                 </div>
                             )}
+
+                            {/* Seat Categories & Pricing for SEAT_SELECTION are configured in the Venue/Location */}
 
                             {/* ── Event Poster ── */}
                             <div className="space-y-2">

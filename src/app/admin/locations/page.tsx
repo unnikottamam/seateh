@@ -78,19 +78,19 @@ export default function AdminLocationsPage() {
 
     const columns: Column<Location>[] = [
         {
-            header: "Venue Name",
+            header: "Venue",
             key: "name",
-            className: "font-medium text-white"
+            render: (row) => (
+                <div className="space-y-0.5">
+                    <div className="font-bold text-white">{row.name}</div>
+                    {row.eventName && <div className="text-[11px] text-emerald-400 font-medium">{row.eventName}</div>}
+                </div>
+            )
         },
         {
             header: "Address",
             key: "address",
             className: "text-gray-400 text-xs italic"
-        },
-        {
-            header: "Event Name",
-            key: "eventName",
-            className: "text-emerald-400 font-medium"
         },
         {
             header: "Capacity",

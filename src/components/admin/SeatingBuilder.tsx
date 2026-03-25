@@ -2,17 +2,27 @@
 
 import * as React from 'react';
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { Armchair, Eraser, Grid3X3, Plus, Lock, Layers } from "lucide-react";
+import { Armchair, Eraser, Grid3X3, Plus, Lock, Layers, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn, rowToLabel } from "@/lib/utils";
 import { Select } from "@/components/ui/select";
 import { StatusDialog } from "@/components/ui/StatusDialog";
 import { NumericInput } from "@/components/ui/NumericInput";
 
+export interface SectionSubType {
+    label: string        // e.g. "Adult (16+)", "Child (5-15)", "Lap Child (Under 5)"
+    ageHint?: string     // e.g. "Ages 16 and above" — shown as hint in UI
+    price: number        // Price charged for this category (overrides seat.price)
+    requiresSeat: boolean // false = lap child, no seat needed
+}
+
 export interface SeatingSection {
     name: string
     price: number
     color: string
+    hasSubTypes?: boolean   // legacy
+    subTypes?: SectionSubType[]  // legacy
+    categoryPricing?: Record<string, { price: number; enabled: boolean }>
 }
 
 export interface Seat {
@@ -50,11 +60,23 @@ export default function SeatingBuilder({
     bookedSeats = [],
 }: SeatingBuilderProps) {
     const [grid, setGrid] = useState<Seat[]>([]);
-    const [rows, setRows] = useState(initialRows);
-    const [cols, setCols] = useState(initialCols);
+    const [rows, setRows] = useState(() =>
+        seatingMap.length ? Math.max(...seatingMap.map(s => s.row)) : initialRows
+    );
+    const [cols, setCols] = useState(() =>
+        seatingMap.length ? Math.max(...seatingMap.map(s => s.col)) : initialCols
+    );
     const [tool, setTool] = useState(sections[0]?.name || 'Regular');
-    const [currentLevel, setCurrentLevel] = useState('Main Floor');
-    const [levels, setLevels] = useState(['Main Floor']);
+    const [levels, setLevels] = useState<string[]>(() => {
+        if (!seatingMap.length) return ['Main Floor'];
+        const unique = [...new Set(seatingMap.map(s => s.level))].filter(Boolean) as string[];
+        return unique.length ? unique : ['Main Floor'];
+    });
+    const [currentLevel, setCurrentLevel] = useState<string>(() => {
+        if (!seatingMap.length) return 'Main Floor';
+        const unique = [...new Set(seatingMap.map(s => s.level))].filter(Boolean) as string[];
+        return unique.length ? unique[0] : 'Main Floor';
+    });
 
     // Build lookup structures for booked/locked seats.
     const { bookedSet, bookedMap } = useMemo(() => {
@@ -78,6 +100,13 @@ export default function SeatingBuilder({
     // Status Dialog for adding level
     const [promptOpen, setPromptOpen] = useState(false);
     const [newLevelName, setNewLevelName] = useState("");
+
+    // Level rename / delete state
+    const [renamePromptOpen, setRenamePromptOpen] = useState(false);
+    const [renameLevelValue, setRenameLevelValue] = useState("");
+
+    const isFirstLevel = levels.indexOf(currentLevel) === 0;
+    const currentLevelHasSeats = seatingMap.some(s => s.level === currentLevel && s.status === 'ACTIVE');
 
     useEffect(() => {
         const newGrid: Seat[] = [];
@@ -146,6 +175,25 @@ export default function SeatingBuilder({
             setNewLevelName("");
             setPromptOpen(false);
         }
+    };
+
+    const handleRenameLevel = () => {
+        const trimmed = renameLevelValue.trim();
+        if (!trimmed || trimmed === currentLevel) { setRenamePromptOpen(false); return; }
+        if (levels.includes(trimmed)) return; // name already taken
+        setLevels(prev => prev.map(l => l === currentLevel ? trimmed : l));
+        onChange(seatingMap.map(s => s.level === currentLevel ? { ...s, level: trimmed } : s));
+        setCurrentLevel(trimmed);
+        setRenamePromptOpen(false);
+        setRenameLevelValue("");
+    };
+
+    const handleDeleteLevel = () => {
+        if (isFirstLevel || currentLevelHasSeats) return;
+        const newLevels = levels.filter(l => l !== currentLevel);
+        onChange(seatingMap.filter(s => s.level !== currentLevel));
+        setLevels(newLevels);
+        setCurrentLevel(newLevels[0]);
     };
 
     const getSeatColor = (type: string, status: string) => {
@@ -217,6 +265,27 @@ export default function SeatingBuilder({
                         options={levels.map(l => ({ label: l, value: l }))}
                         className="w-40 h-10"
                     />
+                    <Button
+                        size="sm"
+                        variant="ghost"
+                        title="Rename level"
+                        onClick={() => { setRenameLevelValue(currentLevel); setRenamePromptOpen(true); }}
+                        className="h-10 w-10 rounded-xl bg-neutral-800 border border-neutral-700 hover:bg-neutral-700 text-gray-400 hover:text-white transition-all active:scale-95"
+                    >
+                        <Pencil size={14} />
+                    </Button>
+                    {!isFirstLevel && (
+                        <Button
+                            size="sm"
+                            variant="ghost"
+                            title={currentLevelHasSeats ? "Cannot delete: level has seats" : "Delete level"}
+                            onClick={handleDeleteLevel}
+                            disabled={currentLevelHasSeats}
+                            className="h-10 w-10 rounded-xl bg-neutral-800 border border-neutral-700 hover:bg-red-500/10 hover:border-red-500/30 text-red-500/50 hover:text-red-400 disabled:opacity-30 disabled:cursor-not-allowed transition-all active:scale-95"
+                        >
+                            <Trash2 size={14} />
+                        </Button>
+                    )}
                     <Button
                         size="sm"
                         variant="ghost"
@@ -330,6 +399,19 @@ export default function SeatingBuilder({
                 onInputChange={setNewLevelName}
                 onConfirm={handleAddLevel}
                 confirmLabel="Add Level"
+            />
+            <StatusDialog
+                open={renamePromptOpen}
+                onOpenChange={setRenamePromptOpen}
+                type="info"
+                title="Rename Level"
+                description={`Rename "${currentLevel}" to a new name. All seats on this level will be updated.`}
+                showInput={true}
+                inputPlaceholder="New Level Name"
+                inputValue={renameLevelValue}
+                onInputChange={setRenameLevelValue}
+                onConfirm={handleRenameLevel}
+                confirmLabel="Rename"
             />
         </div>
     );

@@ -17,16 +17,17 @@ import {
 } from "lucide-react"
 import { loadStripe, type Stripe } from "@stripe/stripe-js"
 import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js"
+import { normaliseTicketConfig, type EventTicketConfig } from "./admin/EventTicketTypesEditor"
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
+// Legacy — kept for backwards-compat with pages that still pass the old type
 export interface TicketSubTypeConfig {
     label: string
     ageHint?: string
     price: number
     requiresSeat: boolean
 }
-
 export interface TicketTypeConfig {
     name: string
     price: number
@@ -38,7 +39,7 @@ export interface TicketTypeConfig {
 
 interface TicketSelection {
     name: string
-    subType?: string
+    categoryLabel?: string
     price: number
     quantity: number
     requiresSeat?: boolean
@@ -224,19 +225,7 @@ const contactSchema = z.object({
 type ContactData = z.infer<typeof contactSchema>
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-
-/** Build the initial quantities map keyed by type name or "TypeName::SubLabel" */
-function buildInitialQuantities(ticketTypes: TicketTypeConfig[]): Record<string, number> {
-    const init: Record<string, number> = {}
-    for (const tt of ticketTypes) {
-        if (tt.hasSubTypes && tt.subTypes?.length) {
-            tt.subTypes.forEach(st => { init[`${tt.name}::${st.label}`] = 0 })
-        } else {
-            init[tt.name] = 0
-        }
-    }
-    return init
-}
+// (buildInitialQuantities removed in v2 — quantities initialised inline)
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
@@ -245,7 +234,9 @@ interface Props {
     eventName: string
     isFree: boolean
     hasGateway: boolean
-    ticketTypes: TicketTypeConfig[]
+    /** v2 config object — or legacy TicketTypeConfig[] (auto-normalised) */
+    ticketTypes?: TicketTypeConfig[]
+    ticketConfig?: EventTicketConfig
     soldCounts: Record<string, number>
     orgSlug: string
     eventSlug: string
@@ -259,6 +250,7 @@ export default function TicketOnlyReserve({
     isFree,
     hasGateway,
     ticketTypes,
+    ticketConfig: ticketConfigProp,
     soldCounts,
     orgSlug,
     eventSlug,
@@ -266,9 +258,29 @@ export default function TicketOnlyReserve({
 }: Props) {
     const { data: session } = authClient.useSession()
 
-    const [quantities, setQuantities] = useState<Record<string, number>>(() =>
-        buildInitialQuantities(ticketTypes)
-    )
+    // Normalise: accept either a v2 config object or legacy array
+    const config: EventTicketConfig = ticketConfigProp
+        ? normaliseTicketConfig(ticketConfigProp)
+        : normaliseTicketConfig(ticketTypes)
+
+    const { categories, ticketTypes: configTypes = [] } = config
+
+    // Quantities keyed as "TypeName::CategoryLabel" (with categories) or "TypeName" (no categories)
+    const [quantities, setQuantities] = useState<Record<string, number>>(() => {
+        const init: Record<string, number> = {}
+        configTypes.forEach(tt => {
+            if (categories.length > 0) {
+                categories.forEach(cat => {
+                    if (!(tt.disabledCategories || []).includes(cat.label)) {
+                        init[`${tt.name}::${cat.label}`] = 0
+                    }
+                })
+            } else {
+                init[tt.name] = 0
+            }
+        })
+        return init
+    })
 
     // Checkout dialog state
     const [checkoutOpen, setCheckoutOpen] = useState(false)
@@ -292,50 +304,58 @@ export default function TicketOnlyReserve({
 
     // ── Quantity setters ───────────────────────────────────────────────────────
 
-    /** For plain (no sub-type) ticket types */
-    const setQty = (name: string, val: number) => {
-        const tt = ticketTypes.find(t => t.name === name)
-        if (!tt) return
-        const available = tt.maxTickets - (soldCounts[name] || 0)
-        setQuantities(prev => ({ ...prev, [name]: Math.max(0, Math.min(val, available, 10)) }))
-    }
-
-    /** For sub-type rows — capacity pool is shared at the parent type level */
-    const setSubQty = (typeName: string, subLabel: string, val: number) => {
-        const tt = ticketTypes.find(t => t.name === typeName)
+    const setCatQty = (typeName: string, catLabel: string, val: number) => {
+        const tt = configTypes.find(t => t.name === typeName)
         if (!tt) return
         const totalAvailable = tt.maxTickets - (soldCounts[typeName] || 0)
-        const otherSubQty = (tt.subTypes || [])
-            .filter(st => st.label !== subLabel)
-            .reduce((sum, st) => sum + (quantities[`${typeName}::${st.label}`] || 0), 0)
-        const maxForThis = totalAvailable - otherSubQty
+        const otherCatQty = categories
+            .filter(c => c.label !== catLabel && !(tt.disabledCategories || []).includes(c.label))
+            .reduce((sum, c) => sum + (quantities[`${typeName}::${c.label}`] || 0), 0)
+        const maxForThis = totalAvailable - otherCatQty
         setQuantities(prev => ({
             ...prev,
-            [`${typeName}::${subLabel}`]: Math.max(0, Math.min(val, maxForThis, 10)),
+            [`${typeName}::${catLabel}`]: Math.max(0, Math.min(val, maxForThis, 10)),
+        }))
+    }
+
+    // ── No-category quantity setter ────────────────────────────────────────────
+
+    const setBaseQty = (typeName: string, val: number) => {
+        const tt = configTypes.find(t => t.name === typeName)
+        if (!tt) return
+        const totalAvailable = tt.maxTickets - (soldCounts[typeName] || 0)
+        setQuantities(prev => ({
+            ...prev,
+            [typeName]: Math.max(0, Math.min(val, totalAvailable, 10)),
         }))
     }
 
     // ── Build selections array ─────────────────────────────────────────────────
 
     const selections: TicketSelection[] = []
-    for (const tt of ticketTypes) {
-        if (tt.hasSubTypes && tt.subTypes?.length) {
-            for (const st of tt.subTypes) {
-                const qty = quantities[`${tt.name}::${st.label}`] || 0
+    for (const tt of configTypes) {
+        if (categories.length > 0) {
+            for (const cat of categories) {
+                if ((tt.disabledCategories || []).includes(cat.label)) continue
+                const qty = quantities[`${tt.name}::${cat.label}`] || 0
                 if (qty > 0) {
                     selections.push({
                         name: tt.name,
-                        subType: st.label,
-                        price: st.price,
+                        categoryLabel: cat.label,
+                        price: tt.prices[cat.label] ?? 0,
                         quantity: qty,
-                        requiresSeat: st.requiresSeat,
+                        requiresSeat: cat.requiresSeat,
                     })
                 }
             }
         } else {
             const qty = quantities[tt.name] || 0
             if (qty > 0) {
-                selections.push({ name: tt.name, price: tt.price, quantity: qty })
+                selections.push({
+                    name: tt.name,
+                    price: tt.basePrice || 0,
+                    quantity: qty,
+                })
             }
         }
     }
@@ -487,125 +507,19 @@ export default function TicketOnlyReserve({
     return (
         <>
             <div className={cn("w-full space-y-3", !compact && "max-w-lg mx-auto space-y-4")}>
-                {ticketTypes.map(tt => {
+                {configTypes.length === 0 && (
+                    <p className="text-center text-xs text-gray-600 uppercase tracking-widest font-bold py-4">
+                        No tickets configured for this event.
+                    </p>
+                )}
+                {configTypes.map(tt => {
                     const sold = soldCounts[tt.name] || 0
                     const available = tt.maxTickets - sold
                     const soldOut = available <= 0
-
-                    if (tt.hasSubTypes && tt.subTypes?.length) {
-                        // ── Sub-type ticket card ──────────────────────────────
-                        const totalSelectedForType = tt.subTypes.reduce(
-                            (sum, st) => sum + (quantities[`${tt.name}::${st.label}`] || 0), 0
-                        )
-                        const hasSelection = totalSelectedForType > 0
-
-                        return (
-                            <div
-                                key={tt.name}
-                                className={cn(
-                                    "rounded-2xl border transition-all duration-200",
-                                    compact ? "p-3.5" : "p-5",
-                                    soldOut
-                                        ? "border-neutral-800 bg-neutral-900/30 opacity-60"
-                                        : hasSelection
-                                            ? "border-emerald-500/40 bg-emerald-500/[0.06]"
-                                            : "border-neutral-800 bg-neutral-900/50 hover:border-neutral-700"
-                                )}
-                            >
-                                {/* Type header */}
-                                <div className="flex items-center justify-between gap-2 mb-3">
-                                    <div className="min-w-0">
-                                        <div className="flex items-center gap-2 flex-wrap">
-                                            <p className="font-black text-white text-base leading-tight">{tt.name}</p>
-                                            {soldOut && (
-                                                <span className="px-2 py-0.5 rounded-full bg-red-500/10 border border-red-500/20 text-red-400 text-[9px] font-black uppercase tracking-widest">
-                                                    Sold Out
-                                                </span>
-                                            )}
-                                        </div>
-                                        {tt.description && (
-                                            <p className="text-xs text-gray-500 mt-0.5">{tt.description}</p>
-                                        )}
-                                        {!soldOut && (
-                                            <p className="text-[10px] text-gray-600 font-bold uppercase tracking-widest mt-1">
-                                                {available} left · prices vary by category
-                                            </p>
-                                        )}
-                                    </div>
-                                </div>
-
-                                {/* Sub-type rows */}
-                                {!soldOut && (
-                                    <div className="space-y-2">
-                                        {tt.subTypes.map(st => {
-                                            const key = `${tt.name}::${st.label}`
-                                            const qty = quantities[key] || 0
-                                            const otherQty = tt.subTypes!
-                                                .filter(s => s.label !== st.label)
-                                                .reduce((sum, s) => sum + (quantities[`${tt.name}::${s.label}`] || 0), 0)
-                                            const maxForThis = Math.min(available - otherQty, 10)
-
-                                            return (
-                                                <div
-                                                    key={st.label}
-                                                    className={cn(
-                                                        "flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 border transition-colors",
-                                                        qty > 0
-                                                            ? "border-emerald-500/25 bg-emerald-500/[0.04]"
-                                                            : "border-neutral-700/50 bg-neutral-900/40"
-                                                    )}
-                                                >
-                                                    <div className="min-w-0 flex-1">
-                                                        <div className="flex items-center gap-1.5 flex-wrap">
-                                                            <span className="text-sm font-bold text-white">{st.label}</span>
-                                                            {!st.requiresSeat && (
-                                                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-[9px] font-black uppercase tracking-widest">
-                                                                    <Baby size={9} />
-                                                                    Lap
-                                                                </span>
-                                                            )}
-                                                        </div>
-                                                        {st.ageHint && (
-                                                            <p className="text-[10px] text-gray-600 mt-0.5">{st.ageHint}</p>
-                                                        )}
-                                                        <span className="text-sm font-black text-emerald-400">
-                                                            {isFree ? "Free" : st.price === 0 ? "Free" : `$${st.price}`}
-                                                        </span>
-                                                    </div>
-
-                                                    {/* Qty stepper */}
-                                                    <div className="flex items-center gap-1.5 shrink-0">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setSubQty(tt.name, st.label, qty - 1)}
-                                                            disabled={qty === 0}
-                                                            className="w-8 h-8 rounded-lg border border-neutral-700 flex items-center justify-center text-gray-400 hover:text-white hover:border-neutral-500 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                                                        >
-                                                            <Minus size={12} />
-                                                        </button>
-                                                        <span className="w-7 text-center font-black text-white text-base tabular-nums">
-                                                            {qty}
-                                                        </span>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setSubQty(tt.name, st.label, qty + 1)}
-                                                            disabled={qty >= maxForThis}
-                                                            className="w-8 h-8 rounded-lg border border-neutral-700 flex items-center justify-center text-gray-400 hover:text-white hover:border-emerald-500/50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                                                        >
-                                                            <Plus size={12} />
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                            )
-                                        })}
-                                    </div>
-                                )}
-                            </div>
-                        )
-                    }
-
-                    // ── Plain (no sub-type) ticket card ───────────────────────
-                    const qty = quantities[tt.name] || 0
+                    const totalSelectedForType = categories.length > 0
+                        ? categories.reduce((sum, cat) => sum + (quantities[`${tt.name}::${cat.label}`] || 0), 0)
+                        : (quantities[tt.name] || 0)
+                    const hasSelection = totalSelectedForType > 0
 
                     return (
                         <div
@@ -615,15 +529,16 @@ export default function TicketOnlyReserve({
                                 compact ? "p-3.5" : "p-5",
                                 soldOut
                                     ? "border-neutral-800 bg-neutral-900/30 opacity-60"
-                                    : qty > 0
+                                    : hasSelection
                                         ? "border-emerald-500/40 bg-emerald-500/[0.06]"
                                         : "border-neutral-800 bg-neutral-900/50 hover:border-neutral-700"
                             )}
                         >
-                            <div className="flex items-start justify-between gap-4">
+                            {/* Type header */}
+                            <div className="flex items-center justify-between gap-2 mb-3">
                                 <div className="min-w-0">
-                                    <div className="flex items-center gap-2">
-                                        <p className="font-black text-white text-lg leading-tight">{tt.name}</p>
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                        <p className="font-black text-white text-base leading-tight">{tt.name}</p>
                                         {soldOut && (
                                             <span className="px-2 py-0.5 rounded-full bg-red-500/10 border border-red-500/20 text-red-400 text-[9px] font-black uppercase tracking-widest">
                                                 Sold Out
@@ -631,44 +546,116 @@ export default function TicketOnlyReserve({
                                         )}
                                     </div>
                                     {tt.description && (
-                                        <p className="text-xs text-gray-500 mt-1">{tt.description}</p>
+                                        <p className="text-xs text-gray-500 mt-0.5">{tt.description}</p>
                                     )}
-                                    <div className="flex items-center gap-3 mt-2">
-                                        <span className="text-xl font-black text-emerald-400">
-                                            {isFree ? "Free" : `$${tt.price}`}
-                                        </span>
-                                        {!soldOut && (
-                                            <span className="text-[10px] text-gray-600 font-bold uppercase tracking-widest">
-                                                {available} left
-                                            </span>
-                                        )}
-                                    </div>
+                                    {!soldOut && (
+                                        <p className="text-[10px] text-gray-600 font-bold uppercase tracking-widest mt-1">
+                                            {available} left
+                                        </p>
+                                    )}
                                 </div>
-
-                                {!soldOut && (
-                                    <div className="flex items-center gap-2 shrink-0">
-                                        <button
-                                            type="button"
-                                            onClick={() => setQty(tt.name, qty - 1)}
-                                            disabled={qty === 0}
-                                            className="w-9 h-9 rounded-xl border border-neutral-700 flex items-center justify-center text-gray-400 hover:text-white hover:border-neutral-500 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                                        >
-                                            <Minus size={14} />
-                                        </button>
-                                        <span className="w-8 text-center font-black text-white text-lg tabular-nums">
-                                            {qty}
-                                        </span>
-                                        <button
-                                            type="button"
-                                            onClick={() => setQty(tt.name, qty + 1)}
-                                            disabled={qty >= Math.min(available, 10)}
-                                            className="w-9 h-9 rounded-xl border border-neutral-700 flex items-center justify-center text-gray-400 hover:text-white hover:border-emerald-500/50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                                        >
-                                            <Plus size={14} />
-                                        </button>
-                                    </div>
-                                )}
                             </div>
+
+                            {/* Category rows */}
+                            {!soldOut && categories.length > 0 && (
+                                <div className="space-y-2">
+                                    {categories.filter(cat => !(tt.disabledCategories || []).includes(cat.label)).map(cat => {
+                                        const key = `${tt.name}::${cat.label}`
+                                        const qty = quantities[key] || 0
+                                        const otherQty = categories
+                                            .filter(c => c.label !== cat.label)
+                                            .reduce((sum, c) => sum + (quantities[`${tt.name}::${c.label}`] || 0), 0)
+                                        const maxForThis = Math.min(available - otherQty, 10)
+                                        const price = tt.prices[cat.label] ?? 0
+                                        const isLap = !cat.requiresSeat
+
+                                        return (
+                                            <div
+                                                key={cat.label}
+                                                className={cn(
+                                                    "flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 border transition-colors",
+                                                    qty > 0
+                                                        ? "border-emerald-500/25 bg-emerald-500/[0.04]"
+                                                        : "border-neutral-700/50 bg-neutral-900/40"
+                                                )}
+                                            >
+                                                <div className="min-w-0 flex-1">
+                                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                                        <span className={cn("text-sm font-bold", isLap ? "text-amber-300" : "text-white")}>
+                                                            {cat.label}
+                                                        </span>
+                                                        {isLap && (
+                                                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-[9px] font-black uppercase tracking-widest">
+                                                                <Baby size={9} />
+                                                                Lap
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    {cat.ageHint && (
+                                                        <p className="text-[10px] text-gray-600 mt-0.5">{cat.ageHint}</p>
+                                                    )}
+                                                    <span className="text-sm font-black text-emerald-400">
+                                                        {isFree ? "Free" : price === 0 ? "Free" : `$${price}`}
+                                                    </span>
+                                                </div>
+                                                <div className="flex items-center gap-1.5 shrink-0">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setCatQty(tt.name, cat.label, qty - 1)}
+                                                        disabled={qty === 0}
+                                                        className="w-8 h-8 rounded-lg border border-neutral-700 flex items-center justify-center text-gray-400 hover:text-white hover:border-neutral-500 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                                                    >
+                                                        <Minus size={12} />
+                                                    </button>
+                                                    <span className="w-7 text-center font-black text-white text-base tabular-nums">{qty}</span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setCatQty(tt.name, cat.label, qty + 1)}
+                                                        disabled={qty >= maxForThis}
+                                                        className="w-8 h-8 rounded-lg border border-neutral-700 flex items-center justify-center text-gray-400 hover:text-white hover:border-emerald-500/50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                                                    >
+                                                        <Plus size={12} />
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        )
+                                    })}
+                                </div>
+                            )}
+
+                            {!soldOut && categories.length === 0 && (() => {
+                                const qty = quantities[tt.name] || 0
+                                const price = tt.basePrice || 0
+                                return (
+                                    <div className={cn(
+                                        "flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 border transition-colors",
+                                        qty > 0 ? "border-emerald-500/25 bg-emerald-500/[0.04]" : "border-neutral-700/50 bg-neutral-900/40"
+                                    )}>
+                                        <span className="text-sm font-black text-emerald-400">
+                                            {isFree ? "Free" : price === 0 ? "Free" : `$${price}`}
+                                        </span>
+                                        <div className="flex items-center gap-1.5 shrink-0">
+                                            <button
+                                                type="button"
+                                                onClick={() => setBaseQty(tt.name, qty - 1)}
+                                                disabled={qty === 0}
+                                                className="w-8 h-8 rounded-lg border border-neutral-700 flex items-center justify-center text-gray-400 hover:text-white hover:border-neutral-500 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                                            >
+                                                <Minus size={12} />
+                                            </button>
+                                            <span className="w-7 text-center font-black text-white text-base tabular-nums">{qty}</span>
+                                            <button
+                                                type="button"
+                                                onClick={() => setBaseQty(tt.name, qty + 1)}
+                                                disabled={qty >= Math.min(available, 10)}
+                                                className="w-8 h-8 rounded-lg border border-neutral-700 flex items-center justify-center text-gray-400 hover:text-white hover:border-emerald-500/50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                                            >
+                                                <Plus size={12} />
+                                            </button>
+                                        </div>
+                                    </div>
+                                )
+                            })()}
                         </div>
                     )
                 })}
@@ -682,7 +669,7 @@ export default function TicketOnlyReserve({
                                     <div key={idx} className="flex items-center justify-between px-4 py-2.5">
                                         <span className="text-sm text-gray-400">
                                             <span className="font-black text-white">{sel.quantity}×</span>{" "}
-                                            {sel.subType ? `${sel.name} — ${sel.subType}` : sel.name}
+                                            {sel.categoryLabel ? `${sel.name} — ${sel.categoryLabel}` : sel.name}
                                             {sel.requiresSeat === false && (
                                                 <span className="ml-1.5 text-[9px] text-amber-400 font-black uppercase tracking-widest">(lap)</span>
                                             )}
@@ -736,7 +723,7 @@ export default function TicketOnlyReserve({
                                                     {sel.quantity}
                                                 </span>
                                                 <span className="text-sm font-bold text-white truncate">
-                                                    {sel.subType ? `${sel.name} — ${sel.subType}` : sel.name}
+                                                    {sel.categoryLabel ? `${sel.name} — ${sel.categoryLabel}` : sel.name}
                                                 </span>
                                                 {sel.requiresSeat === false && (
                                                     <Baby size={12} className="text-amber-400 shrink-0" />

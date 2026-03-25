@@ -112,6 +112,7 @@ export async function PUT(
                 cols: body.cols,
                 sections: body.sections,
                 seatingMap: body.seatingMap,
+                ticketCategories: body.ticketCategories !== undefined ? body.ticketCategories : undefined,
                 levels: body.levels,
                 updatedBy: session.user.id,
             },

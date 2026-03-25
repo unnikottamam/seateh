@@ -7,9 +7,18 @@ import { resolveGatewayForEvent } from '@/lib/payments/gateway-resolver'
 interface TicketSelection {
     name: string
     subType?: string
+    categoryLabel?: string
     price: number
     quantity: number
     requiresSeat?: boolean
+}
+
+function extractTicketTypesConfig(raw: unknown): { name: string; maxTickets: number }[] {
+    if (!raw) return []
+    if (Array.isArray(raw)) return raw as { name: string; maxTickets: number }[]
+    const cfg = raw as any
+    if (cfg.version === 2 && Array.isArray(cfg.ticketTypes)) return cfg.ticketTypes
+    return []
 }
 
 export async function POST(request: Request) {
@@ -41,7 +50,7 @@ export async function POST(request: Request) {
         if (event.isFree) return NextResponse.json({ error: 'Use /api/reservations/ticket-only for free events' }, { status: 400 })
 
         // Validate capacity
-        const ticketTypesConfig = (event.ticketTypes as { name: string; maxTickets: number }[]) || []
+        const ticketTypesConfig = extractTicketTypesConfig(event.ticketTypes)
 
         const confirmedOrders = await prisma.order.findMany({
             where: { eventId, status: { in: ['CONFIRMED', 'PAID', 'MANUAL_RESERVED', 'PENDING'] } },
@@ -109,7 +118,7 @@ export async function POST(request: Request) {
             currency: 'cad',
             orderId: order.id,
             items: ticketSelections.map(sel => ({
-                name: sel.subType ? `${sel.name} — ${sel.subType}` : `${sel.name} Ticket`,
+                name: (sel.categoryLabel || sel.subType) ? `${sel.name} — ${sel.categoryLabel || sel.subType}` : `${sel.name} Ticket`,
                 price: sel.price,
                 quantity: sel.quantity,
             })),

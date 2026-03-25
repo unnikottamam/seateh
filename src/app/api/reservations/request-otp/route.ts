@@ -9,7 +9,7 @@ const MAX_OTPS_PER_10_MIN = 3
 export async function POST(req: Request) {
     try {
         const body = await req.json()
-        const { eventId, email, firstName, lastName, seatIds, lockToken } = body
+        const { eventId, email, firstName, lastName, seatIds, lockToken, ticketSelections } = body
 
         if (!eventId || !email || !firstName || !seatIds?.length || !lockToken) {
             return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
@@ -59,6 +59,7 @@ export async function POST(req: Request) {
                 eventId,
                 lockToken,
                 expiresAt,
+                ...(ticketSelections ? { ticketSelections } : {}),
             },
         })
 

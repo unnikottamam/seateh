@@ -47,6 +47,7 @@ export async function POST(request: Request) {
                 cols: body.cols,
                 sections: body.sections,
                 seatingMap: body.seatingMap,
+                ticketCategories: body.ticketCategories || [],
                 levels: body.levels,
                 createdBy: session.user.id,
                 updatedBy: session.user.id,

@@ -2,287 +2,297 @@
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Trash2, Plus, Ticket, Users } from "lucide-react";
+import { NumericInput } from "@/components/ui/NumericInput";
+import { Trash2, Plus, Tag, Ticket } from "lucide-react";
 
-export interface TicketSubType {
-    label: string;        // e.g. "Adult (16+)", "Child (10–15)", "Lap Child (Under 10)"
-    ageHint?: string;     // Optional display hint, e.g. "Ages 16 and above"
-    price: number;
-    requiresSeat: boolean; // false = no separate seat needed (e.g. lap child)
+// Import shared types + helper for use in this file
+import type {
+    TicketCategory,
+    TicketTypeV2,
+    SectionPricing,
+    SectionCategoryPricing,
+    EventTicketConfig,
+    TicketSubType,
+    TicketType,
+} from "@/lib/ticketConfig";
+import { normaliseTicketConfig } from "@/lib/ticketConfig";
+
+// Re-export so other components can still import from here
+export type { TicketCategory, TicketTypeV2, SectionPricing, SectionCategoryPricing, EventTicketConfig, TicketSubType, TicketType };
+export { normaliseTicketConfig };
+
+// ─── Sub-components ───────────────────────────────────────────────────────────
+
+interface CategoriesEditorProps {
+    categories: TicketCategory[]
+    onChange: (cats: TicketCategory[]) => void
 }
 
-export interface TicketType {
-    name: string;
-    price: number;         // Used only when hasSubTypes is false
-    maxTickets: number;    // Total capacity shared across all sub-types
-    description?: string;
-    hasSubTypes?: boolean;
-    subTypes?: TicketSubType[];
-}
+export function CategoriesEditor({ categories, onChange }: CategoriesEditorProps) {
+    const add = () =>
+        onChange([...categories, { label: "", ageHint: "", requiresSeat: true }]);
 
-interface EventTicketTypesEditorProps {
-    value: TicketType[];
-    onChange: (items: TicketType[]) => void;
-}
+    const update = (i: number, field: keyof TicketCategory, val: string | boolean) =>
+        onChange(categories.map((c, idx) => idx === i ? { ...c, [field]: val } : c));
 
-export default function EventTicketTypesEditor({ value, onChange }: EventTicketTypesEditorProps) {
-    const add = () => {
-        onChange([...value, { name: "", price: 0, maxTickets: 100, description: "", hasSubTypes: false, subTypes: [] }]);
-    };
-
-    const update = (index: number, field: keyof TicketType, val: TicketType[keyof TicketType]) => {
-        onChange(value.map((item, i) => i === index ? { ...item, [field]: val } : item));
-    };
-
-    const remove = (index: number) => {
-        onChange(value.filter((_, i) => i !== index));
-    };
-
-    const toggleSubTypes = (index: number) => {
-        const item = value[index];
-        const nextHas = !item.hasSubTypes;
-        onChange(value.map((it, i) => i === index ? {
-            ...it,
-            hasSubTypes: nextHas,
-            subTypes: nextHas && !it.subTypes?.length
-                ? [{ label: "", ageHint: "", price: 0, requiresSeat: true }]
-                : it.subTypes,
-        } : it));
-    };
-
-    const addSubType = (typeIndex: number) => {
-        const item = value[typeIndex];
-        update(typeIndex, "subTypes", [...(item.subTypes || []), { label: "", ageHint: "", price: 0, requiresSeat: true }]);
-    };
-
-    const updateSubType = (typeIndex: number, subIndex: number, field: keyof TicketSubType, val: string | number | boolean) => {
-        const item = value[typeIndex];
-        update(typeIndex, "subTypes", (item.subTypes || []).map((st, i) =>
-            i === subIndex ? { ...st, [field]: val } : st
-        ));
-    };
-
-    const removeSubType = (typeIndex: number, subIndex: number) => {
-        const item = value[typeIndex];
-        update(typeIndex, "subTypes", (item.subTypes || []).filter((_, i) => i !== subIndex));
-    };
+    const remove = (i: number) => onChange(categories.filter((_, idx) => idx !== i));
 
     return (
-        <div className="space-y-3">
-            {value.map((item, i) => (
-                <div key={i} className="rounded-xl border border-neutral-800 bg-neutral-900/50 p-4 space-y-3">
-                    {/* Header */}
+        <div className="space-y-2">
+            {categories.map((cat, i) => (
+                <div key={i} className="rounded-xl border border-neutral-800 bg-neutral-900/50 p-3 space-y-2.5">
                     <div className="flex items-center gap-2">
-                        <div className="flex items-center justify-center w-6 h-6 rounded-lg bg-emerald-500/10 shrink-0">
-                            <Ticket size={12} className="text-emerald-400" />
+                        <div className="flex items-center justify-center w-5 h-5 rounded-md bg-violet-500/10 shrink-0">
+                            <Tag size={10} className="text-violet-400" />
                         </div>
-                        <span className="text-[10px] font-black uppercase tracking-widest text-emerald-500">
-                            Ticket Type {i + 1}
+                        <span className="text-[10px] font-black uppercase tracking-widest text-violet-400">
+                            Category {i + 1}
                         </span>
                         <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
+                            type="button" variant="ghost" size="icon"
                             onClick={() => remove(i)}
-                            className="ml-auto shrink-0 h-7 w-7 text-red-500 hover:text-red-400 hover:bg-red-500/10"
+                            className="ml-auto h-6 w-6 text-red-500 hover:text-red-400 hover:bg-red-500/10"
                         >
-                            <Trash2 size={13} />
+                            <Trash2 size={11} />
                         </Button>
                     </div>
 
-                    {/* Name + Max Tickets */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                        <div className="sm:col-span-2">
-                            <label className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1 block">Name</label>
+                    <div className="grid grid-cols-2 gap-2">
+                        <div>
+                            <label className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1 block">Label</label>
                             <Input
-                                placeholder="VIP, Regular, Student..."
-                                value={item.name}
-                                onChange={(e) => update(i, "name", e.target.value)}
-                                className="h-9 bg-neutral-900 border-neutral-700 rounded-lg text-sm"
+                                placeholder="Adult, Child, Senior…"
+                                value={cat.label}
+                                onChange={e => update(i, "label", e.target.value)}
+                                className="h-8 text-xs bg-neutral-900 border-neutral-700 rounded-md"
                             />
                         </div>
                         <div>
-                            <label className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1 block">Max Tickets</label>
+                            <label className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1 block">
+                                Age / Hint <span className="opacity-50 font-normal normal-case">(optional)</span>
+                            </label>
                             <Input
-                                type="number"
-                                min={1}
-                                step={1}
-                                placeholder="100"
-                                value={item.maxTickets}
-                                onChange={(e) => update(i, "maxTickets", parseInt(e.target.value) || 1)}
-                                className="h-9 bg-neutral-900 border-neutral-700 rounded-lg text-sm"
+                                placeholder="Ages 16+, Under 10…"
+                                value={cat.ageHint || ""}
+                                onChange={e => update(i, "ageHint", e.target.value)}
+                                className="h-8 text-xs bg-neutral-900 border-neutral-700 rounded-md"
                             />
                         </div>
                     </div>
 
-                    {/* Price — only when sub-types are off */}
-                    {!item.hasSubTypes && (
-                        <div>
-                            <label className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1 block">Price ($)</label>
-                            <Input
-                                type="number"
-                                min={0}
-                                step={0.01}
-                                placeholder="0.00"
-                                value={item.price}
-                                onChange={(e) => update(i, "price", parseFloat(e.target.value) || 0)}
-                                className="h-9 bg-neutral-900 border-neutral-700 rounded-lg text-sm"
-                            />
-                        </div>
-                    )}
-
-                    {/* Description */}
-                    <div>
-                        <label className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1 block">Description (optional)</label>
-                        <Input
-                            placeholder="Front row access, meet & greet included..."
-                            value={item.description || ""}
-                            onChange={(e) => update(i, "description", e.target.value)}
-                            className="h-9 bg-neutral-900 border-neutral-700 rounded-lg text-sm"
+                    <label className="flex items-center gap-2 cursor-pointer select-none">
+                        <input
+                            type="checkbox"
+                            checked={!cat.requiresSeat}
+                            onChange={() => update(i, "requiresSeat", !cat.requiresSeat)}
+                            className="w-3.5 h-3.5 rounded accent-amber-400"
                         />
-                    </div>
-
-                    {/* Sub-type pricing toggle */}
-                    <button
-                        type="button"
-                        onClick={() => toggleSubTypes(i)}
-                        className={`w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg border transition-colors text-left ${
-                            item.hasSubTypes
-                                ? "border-emerald-500/30 bg-emerald-500/[0.06] text-emerald-400"
-                                : "border-neutral-700 bg-neutral-900/30 text-gray-500 hover:border-neutral-600 hover:text-gray-400"
-                        }`}
-                    >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                            <Users size={13} className="shrink-0" />
-                            <div className="min-w-0">
-                                <p className="text-[11px] font-black uppercase tracking-wider leading-tight">
-                                    Sub-type Pricing
-                                </p>
-                                <p className="text-[10px] font-normal leading-snug mt-0.5 normal-case tracking-normal opacity-60">
-                                    {item.hasSubTypes
-                                        ? "Prices vary by category (e.g. age groups)"
-                                        : "Enable for age-based or category pricing (Adult, Child, Senior…)"}
-                                </p>
-                            </div>
-                        </div>
-                        {/* Toggle pill */}
-                        <div className={`shrink-0 relative w-7 h-4 rounded-full border transition-all duration-200 ${
-                            item.hasSubTypes
-                                ? "bg-emerald-500/20 border-emerald-500/40"
-                                : "bg-neutral-800 border-neutral-700"
-                        }`}>
-                            <div className={`absolute top-0.5 w-3 h-3 rounded-full transition-all duration-200 ${
-                                item.hasSubTypes ? "left-3.5 bg-emerald-400" : "left-0.5 bg-neutral-600"
-                            }`} />
-                        </div>
-                    </button>
-
-                    {/* Sub-type editor */}
-                    {item.hasSubTypes && (
-                        <div className="space-y-2 pt-1">
-                            <p className="text-[10px] font-black uppercase tracking-wider text-gray-500 px-0.5">Categories</p>
-                            {(item.subTypes || []).map((st, si) => (
-                                <div key={si} className="rounded-lg border border-neutral-700/60 bg-neutral-900/70 p-3 space-y-2.5">
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-[9px] font-black uppercase tracking-widest text-gray-600">
-                                            Category {si + 1}
-                                        </span>
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="icon"
-                                            onClick={() => removeSubType(i, si)}
-                                            className="ml-auto h-6 w-6 text-red-500/70 hover:text-red-400 hover:bg-red-500/10"
-                                        >
-                                            <Trash2 size={11} />
-                                        </Button>
-                                    </div>
-
-                                    <div className="grid grid-cols-2 gap-2">
-                                        <div className="col-span-2 sm:col-span-1">
-                                            <label className="text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1 block">
-                                                Label
-                                            </label>
-                                            <Input
-                                                placeholder="Adult (16+), Child, Senior…"
-                                                value={st.label}
-                                                onChange={(e) => updateSubType(i, si, "label", e.target.value)}
-                                                className="h-8 text-xs bg-neutral-900 border-neutral-700 rounded-md"
-                                            />
-                                        </div>
-                                        <div>
-                                            <label className="text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1 block">
-                                                Price ($)
-                                            </label>
-                                            <Input
-                                                type="number"
-                                                min={0}
-                                                step={0.01}
-                                                placeholder="0.00"
-                                                value={st.price}
-                                                onChange={(e) => updateSubType(i, si, "price", parseFloat(e.target.value) || 0)}
-                                                className="h-8 text-xs bg-neutral-900 border-neutral-700 rounded-md"
-                                            />
-                                        </div>
-                                        <div className="col-span-2 sm:col-span-1">
-                                            <label className="text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1 block">
-                                                Age / Category Hint{" "}
-                                                <span className="normal-case font-normal opacity-50">(optional)</span>
-                                            </label>
-                                            <Input
-                                                placeholder="e.g. Ages 16 and above, Under 10…"
-                                                value={st.ageHint || ""}
-                                                onChange={(e) => updateSubType(i, si, "ageHint", e.target.value)}
-                                                className="h-8 text-xs bg-neutral-900 border-neutral-700 rounded-md"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    {/* Requires own seat toggle */}
-                                    <button
-                                        type="button"
-                                        onClick={() => updateSubType(i, si, "requiresSeat", !st.requiresSeat)}
-                                        className={`flex items-center gap-2 px-2.5 py-1.5 rounded-md border text-[10px] font-bold uppercase tracking-wider transition-colors ${
-                                            st.requiresSeat
-                                                ? "border-neutral-700 bg-neutral-800/50 text-gray-500 hover:border-neutral-600"
-                                                : "border-amber-500/30 bg-amber-500/10 text-amber-400"
-                                        }`}
-                                    >
-                                        <div className={`w-3 h-3 rounded-full border flex-shrink-0 transition-colors ${
-                                            st.requiresSeat
-                                                ? "border-gray-600 bg-neutral-700"
-                                                : "border-amber-400/60 bg-amber-500/30"
-                                        }`} />
-                                        {st.requiresSeat
-                                            ? "Requires own seat / ticket"
-                                            : "No separate seat needed (e.g. lap child)"}
-                                    </button>
-                                </div>
-                            ))}
-
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                onClick={() => addSubType(i)}
-                                className="w-full h-8 border border-dashed border-neutral-700 hover:border-emerald-500/30 rounded-lg text-gray-600 hover:text-emerald-400 text-[10px] font-bold uppercase tracking-widest transition-colors"
-                            >
-                                <Plus size={11} className="mr-1.5" />
-                                Add Category
-                            </Button>
-                        </div>
-                    )}
+                        <span className={`text-[10px] font-bold uppercase tracking-wider ${!cat.requiresSeat ? "text-amber-400" : "text-gray-500"}`}>
+                            No separate seat needed (e.g. lap child)
+                        </span>
+                    </label>
                 </div>
             ))}
 
             <Button
-                type="button"
-                variant="ghost"
+                type="button" variant="ghost"
                 onClick={add}
-                className="w-full h-10 border border-dashed border-neutral-700 hover:border-emerald-500/50 rounded-xl text-gray-500 hover:text-emerald-400 text-xs font-bold uppercase tracking-widest transition-colors"
+                className="w-full h-8 border border-dashed border-neutral-700 hover:border-violet-500/30 rounded-lg text-gray-600 hover:text-violet-400 text-[10px] font-bold uppercase tracking-widest transition-colors"
             >
-                <Plus size={13} className="mr-2" />
-                Add Ticket Type
+                <Plus size={11} className="mr-1.5" />
+                Add Category
             </Button>
+        </div>
+    );
+}
+
+// ─── Main Editor (TICKET_ONLY) ─────────────────────────────────────────────────
+
+interface EventTicketTypesEditorProps {
+    value: EventTicketConfig
+    onChange: (config: EventTicketConfig) => void
+}
+
+export default function EventTicketTypesEditor({ value, onChange }: EventTicketTypesEditorProps) {
+    const { categories, ticketTypes = [] } = value;
+
+    const isCatEnabled = (tt: TicketTypeV2, catLabel: string) =>
+        !(tt.disabledCategories || []).includes(catLabel);
+
+    const setCategories = (cats: TicketCategory[]) => {
+        const labels = new Set(cats.map(c => c.label));
+        const updatedTypes = ticketTypes.map(tt => {
+            const newPrices: Record<string, number> = {};
+            cats.forEach(c => {
+                newPrices[c.label] = c.requiresSeat ? (tt.prices[c.label] ?? 0) : 0;
+            });
+            // prune removed labels from disabledCategories
+            const disabledCategories = (tt.disabledCategories || []).filter(l => labels.has(l));
+            return { ...tt, prices: newPrices, disabledCategories };
+        });
+        onChange({ ...value, categories: cats, ticketTypes: updatedTypes });
+    };
+
+    const addType = () => {
+        const prices: Record<string, number> = {};
+        categories.forEach(c => { prices[c.label] = 0; });
+        onChange({ ...value, ticketTypes: [...ticketTypes, { name: "", maxTickets: 100, description: "", basePrice: 0, prices, disabledCategories: [] }] });
+    };
+
+    const updateType = (i: number, field: keyof Omit<TicketTypeV2, "prices" | "disabledCategories">, val: string | number) => {
+        onChange({ ...value, ticketTypes: ticketTypes.map((t, idx) => idx === i ? { ...t, [field]: val } : t) });
+    };
+
+    const toggleCatEnabled = (typeIdx: number, catLabel: string) => {
+        const tt = ticketTypes[typeIdx];
+        const disabled = tt.disabledCategories || [];
+        const newDisabled = disabled.includes(catLabel)
+            ? disabled.filter(l => l !== catLabel)
+            : [...disabled, catLabel];
+        onChange({ ...value, ticketTypes: ticketTypes.map((t, i) => i === typeIdx ? { ...t, disabledCategories: newDisabled } : t) });
+    };
+
+    const updatePrice = (typeIdx: number, catLabel: string, price: number) => {
+        const cat = categories.find(c => c.label === catLabel);
+        const safePrice = cat?.requiresSeat === false ? 0 : price;
+        onChange({ ...value, ticketTypes: ticketTypes.map((t, i) => i === typeIdx ? { ...t, prices: { ...t.prices, [catLabel]: safePrice } } : t) });
+    };
+
+    const removeType = (i: number) =>
+        onChange({ ...value, ticketTypes: ticketTypes.filter((_, idx) => idx !== i) });
+
+    return (
+        <div className="space-y-4">
+
+            {/* ── Global Categories ── */}
+            <div className="rounded-xl border border-violet-500/20 bg-violet-500/[0.04] p-4 space-y-3">
+                <div className="flex items-center gap-2 flex-wrap">
+                    <Tag size={12} className="text-violet-400 shrink-0" />
+                    <span className="text-[10px] font-black uppercase tracking-widest text-violet-400">Ticket Categories</span>
+                    <span className="text-[10px] text-gray-500 font-normal normal-case tracking-normal ml-1">— optional, shared across all ticket types</span>
+                    <span className="ml-auto text-[9px] text-gray-600 italic">e.g. Adult, Child, Senior</span>
+                </div>
+                {categories.length === 0 && (
+                    <p className="text-[10px] text-gray-600 px-0.5">Add categories to enable per-audience pricing across all ticket types.</p>
+                )}
+                <CategoriesEditor categories={categories} onChange={setCategories} />
+            </div>
+
+            {/* ── Ticket Types ── */}
+            <div className="space-y-3">
+                <div className="flex justify-between items-center bg-black/40 p-4 rounded-2xl border border-neutral-900">
+                    <span className="text-xs font-black text-emerald-400 uppercase tracking-widest">Ticket Types &amp; Pricing</span>
+                    <Button type="button" size="sm" onClick={addType} className="h-8 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-white text-[10px] font-black uppercase">
+                        + Add Type
+                    </Button>
+                </div>
+
+                {ticketTypes.length === 0 && (
+                    <p className="text-[11px] text-gray-600 italic text-center py-2">No ticket types yet. Add one above.</p>
+                )}
+
+                {ticketTypes.map((tt, i) => (
+                    <div key={i} className="bg-neutral-900/50 border border-neutral-800 rounded-2xl overflow-hidden transition-all hover:border-neutral-700 group">
+                        {/* Main row */}
+                        <div className="flex gap-3 p-4 items-end">
+                            <div className="flex-1 min-w-0 space-y-2">
+                                <label className="text-[10px] font-bold text-gray-500 uppercase tracking-tighter block">Name</label>
+                                <Input
+                                    placeholder="VIP, Regular, Student…"
+                                    value={tt.name}
+                                    onChange={e => updateType(i, "name", e.target.value)}
+                                    className="h-10 bg-neutral-950 border-neutral-800 rounded-xl font-bold text-sm"
+                                />
+                            </div>
+                            {categories.length === 0 && (
+                                <div className="w-32 space-y-2 shrink-0">
+                                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-tighter block">Price ($)</label>
+                                    <NumericInput
+                                        value={tt.basePrice ?? 0}
+                                        onChange={val => updateType(i, "basePrice", val)}
+                                        min={0}
+                                        className="h-10"
+                                    />
+                                </div>
+                            )}
+                            <div className="w-36 space-y-2 shrink-0">
+                                <label className="text-[10px] font-bold text-gray-500 uppercase tracking-tighter block">Max Tickets</label>
+                                <NumericInput
+                                    value={tt.maxTickets}
+                                    onChange={val => updateType(i, "maxTickets", val || 1)}
+                                    min={1}
+                                    className="h-10"
+                                />
+                            </div>
+                            <Button
+                                type="button" variant="ghost" size="icon"
+                                onClick={() => removeType(i)}
+                                className="h-10 w-10 text-red-500/50 hover:text-red-500 hover:bg-red-500/10 rounded-xl shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                            >
+                                <Trash2 size={16} />
+                            </Button>
+                        </div>
+
+                        {/* Description */}
+                        <div className="px-4 pb-3">
+                            <label className="text-[10px] font-bold text-gray-500 uppercase tracking-tighter block mb-1">Description <span className="normal-case font-normal opacity-50">(optional)</span></label>
+                            <Input
+                                placeholder="Front row access, meet & greet…"
+                                value={tt.description || ""}
+                                onChange={e => updateType(i, "description", e.target.value)}
+                                className="h-9 bg-neutral-950 border-neutral-800 rounded-xl text-sm"
+                            />
+                        </div>
+
+                        {/* Per-category pricing rows */}
+                        {categories.length > 0 && (
+                            <div className="px-4 pb-4 space-y-2">
+                                <p className="text-[10px] font-black uppercase tracking-wider text-gray-500">Pricing by Category</p>
+                                {categories.map((cat, ci) => {
+                                    const enabled = isCatEnabled(tt, cat.label);
+                                    return (
+                                        <div key={ci} className={`flex items-center gap-3 rounded-lg border px-3 py-2 transition-colors ${
+                                            enabled
+                                                ? "border-neutral-700/60 bg-neutral-900/50"
+                                                : "border-neutral-800/40 bg-neutral-900/20 opacity-50"
+                                        }`}>
+                                            <label className="flex items-center gap-2 cursor-pointer select-none min-w-0 flex-1">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={enabled}
+                                                    onChange={() => toggleCatEnabled(i, cat.label)}
+                                                    className="w-3.5 h-3.5 rounded accent-emerald-500 shrink-0"
+                                                />
+                                                <span className={`text-[11px] font-bold truncate ${!cat.requiresSeat ? "text-amber-400" : "text-gray-300"}`}>
+                                                    {cat.label || <span className="opacity-40 italic">Unnamed</span>}
+                                                </span>
+                                                {cat.ageHint && (
+                                                    <span className="text-[10px] text-gray-600 truncate hidden sm:block">{cat.ageHint}</span>
+                                                )}
+                                            </label>
+                                            {!cat.requiresSeat ? (
+                                                <div className="flex items-center gap-2 shrink-0">
+                                                    <span className="text-[9px] font-black uppercase tracking-wider text-amber-400">No Seat</span>
+                                                    <span className="text-[9px] font-black text-emerald-400">Free</span>
+                                                </div>
+                                            ) : enabled ? (
+                                                <NumericInput
+                                                    value={tt.prices[cat.label] ?? 0}
+                                                    onChange={val => updatePrice(i, cat.label, val)}
+                                                    min={0}
+                                                    className="h-9 w-36 shrink-0"
+                                                />
+                                            ) : (
+                                                <span className="text-[9px] font-black uppercase tracking-wider text-red-500/60 shrink-0">Disabled</span>
+                                            )}
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </div>
+                ))}
+            </div>
         </div>
     );
 }
