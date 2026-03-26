@@ -82,7 +82,7 @@ export async function POST(
                 provider: 'STRIPE',
                 publishableKey,
                 secretKeyEncrypted: encrypt(secretKey),
-                webhookSecretEncrypted: webhookSecret ? encrypt(webhookSecret) : null,
+                webhookSecretEncrypted: encrypt(webhookSecret),
                 isDefault: !!isDefault,
                 createdBy: session.user.id,
                 updatedBy: session.user.id,

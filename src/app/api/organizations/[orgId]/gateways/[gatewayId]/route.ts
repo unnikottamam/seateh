@@ -47,13 +47,10 @@ export async function PUT(
                 publishableKey: publishableKey ?? existing.publishableKey,
                 // Only re-encrypt if a new secret key was provided
                 secretKeyEncrypted: secretKey ? encrypt(secretKey) : existing.secretKeyEncrypted,
-                // null clears it; undefined keeps existing; string re-encrypts
-                webhookSecretEncrypted:
-                    webhookSecret === null
-                        ? null
-                        : webhookSecret
-                        ? encrypt(webhookSecret)
-                        : existing.webhookSecretEncrypted,
+                // Re-encrypt if a new secret was provided, otherwise keep existing
+                webhookSecretEncrypted: webhookSecret
+                    ? encrypt(webhookSecret)
+                    : existing.webhookSecretEncrypted,
                 isDefault: isDefault !== undefined ? !!isDefault : existing.isDefault,
                 updatedBy: session.user.id,
             },
