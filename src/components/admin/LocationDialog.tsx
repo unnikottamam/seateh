@@ -374,8 +374,8 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                         : "sm:max-w-[1200px] w-[95vw] h-[95vh] flex flex-col p-0 overflow-hidden border-neutral-800 bg-neutral-950"
                     }
                 >
-                    <DialogHeader className="p-8 pb-4 pr-12 shrink-0">
-                        <div className="flex items-center gap-3">
+                    <DialogHeader className="p-5 sm:p-8 pb-4 pr-16 shrink-0">
+                        <div className="flex items-center gap-2 flex-wrap">
                             <DialogTitle className="text-3xl font-black tracking-tight bg-gradient-to-r from-emerald-400 to-teal-400 bg-clip-text text-transparent italic">
                                 {isEdit ? 'CONFIGURE VENUE' : 'CREATE NEW VENUE'}
                             </DialogTitle>
@@ -392,7 +392,7 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
 
                     {venueType === "TICKET_ONLY" ? (
                         // ── Simplified form for TICKET_ONLY ─────────────────────────────
-                        <div className="flex-1 overflow-y-auto p-8 space-y-6">
+                        <div className="flex-1 overflow-y-auto p-4 sm:p-8 space-y-6">
                             <div className="space-y-3">
                                 <Label htmlFor="name" className="text-xs font-black text-gray-400 uppercase tracking-widest leading-none">Venue Name <span className="text-red-400">*</span></Label>
                                 <Input id="name" placeholder="The Grand SeatEh Hall" className="h-14 bg-neutral-900 border-neutral-800 rounded-2xl focus:ring-emerald-500/20 text-lg font-bold" {...register("name")} />
@@ -417,13 +417,13 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                                             <button type="button" onClick={() => { setCustomCityMode(false); setValue("city", "", { shouldValidate: false }); }} className="shrink-0 text-gray-500 hover:text-white transition-colors"><X size={18} /></button>
                                         </div>
                                     ) : (
-                                        <Select value={cityValue || ''} onValueChange={(val) => { if (val === '__custom__') { setCustomCityMode(true); setValue("city", "", { shouldValidate: false }); } else { setValue("city", val, { shouldValidate: true }); } }} placeholder="Select city" options={CITY_OPTIONS} className="h-14 text-base font-bold" />
+                                        <Select value={cityValue || ''} onValueChange={(val) => { if (val === '__custom__') { setCustomCityMode(true); setValue("city", "", { shouldValidate: false }); } else { setValue("city", val, { shouldValidate: true }); } }} placeholder="Select city" options={CITY_OPTIONS} className="h-14 text-base font-bold" searchable />
                                     )}
                                     {errors.city && <p className="text-red-500 text-xs mt-1">{errors.city.message}</p>}
                                 </div>
                                 <div className="space-y-3">
                                     <Label className="text-xs font-black text-gray-400 uppercase tracking-widest leading-none">Province <span className="text-red-400">*</span></Label>
-                                    <Select value={provinceValue || ''} onValueChange={(val) => setValue("province", val, { shouldValidate: true })} placeholder="Select province" options={CANADIAN_PROVINCES} className="h-14 text-base font-bold" />
+                                    <Select value={provinceValue || ''} onValueChange={(val) => setValue("province", val, { shouldValidate: true })} placeholder="Select province" options={CANADIAN_PROVINCES} className="h-14 text-base font-bold" searchable />
                                     {errors.province && <p className="text-red-500 text-xs mt-1">{errors.province.message}</p>}
                                 </div>
                             </div>
@@ -436,7 +436,7 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                     ) : (
 
                         <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col overflow-hidden">
-                            <div className="px-8 border-b border-neutral-900 overflow-x-auto no-scrollbar shrink-0">
+                            <div className="px-4 sm:px-8 border-b border-neutral-900 overflow-x-auto no-scrollbar shrink-0">
                                 <TabsList className="bg-transparent gap-6 h-12 p-0 w-max min-w-full">
                                     <TabsTrigger value="general" className="data-[state=active]:bg-transparent data-[state=active]:text-emerald-400 data-[state=active]:border-b-2 data-[state=active]:border-emerald-400 rounded-none h-full px-2 gap-2 shrink-0 font-bold uppercase tracking-tighter">
                                         <MapIcon size={16} /> General Info
@@ -447,7 +447,7 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                                 </TabsList>
                             </div>
 
-                            <div className="flex-1 overflow-y-auto p-8">
+                            <div className="flex-1 overflow-y-auto p-4 sm:p-8">
                                 <TabsContent value="general" className="m-0 space-y-10 focus-visible:outline-none">
                                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
                                         <div className="lg:col-span-2 space-y-8">
@@ -508,6 +508,7 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                                                             placeholder="Select city"
                                                             options={CITY_OPTIONS}
                                                             className="h-14 text-base font-bold"
+                                                            searchable
                                                         />
                                                     )}
                                                     {errors.city && <p className="text-red-500 text-xs mt-1">{errors.city.message}</p>}
@@ -521,6 +522,7 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                                                         placeholder="Select province"
                                                         options={CANADIAN_PROVINCES}
                                                         className="h-14 text-base font-bold"
+                                                        searchable
                                                     />
                                                     {errors.province && <p className="text-red-500 text-xs mt-1">{errors.province.message}</p>}
                                                 </div>
@@ -773,12 +775,12 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
 
                     )} {/* end venueType === SEAT_SELECTION conditional */}
 
-                    <DialogFooter className="p-8 pt-4 border-t border-neutral-900 shrink-0 bg-black/40 flex-wrap gap-2">
+                    <DialogFooter className="p-4 sm:p-8 pt-4 border-t border-neutral-900 shrink-0 bg-black/40 flex-col-reverse sm:flex-row sm:flex-wrap gap-2">
                         <Button
                             type="button"
                             variant="ghost"
                             onClick={() => onOpenChange(false)}
-                            className="h-14 px-8 rounded-2xl hover:bg-neutral-900 text-gray-400 hover:text-white font-black uppercase tracking-widest text-xs transition-colors mr-auto"
+                            className="h-14 px-8 rounded-2xl hover:bg-neutral-900 text-gray-400 hover:text-white font-black uppercase tracking-widest text-xs transition-colors sm:mr-auto"
                         >
                             Cancel
                         </Button>
@@ -791,7 +793,7 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                                 type="button"
                                 onClick={() => handlePublishClick()}
                                 disabled={isSubmitting || isPublishing || (venueType === "SEAT_SELECTION" && seatingMap.length === 0)}
-                                className="h-14 px-8 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase tracking-widest text-xs transition-all shadow-lg shadow-emerald-600/20 disabled:opacity-40"
+                                className="w-full sm:w-auto h-14 px-8 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase tracking-widest text-xs transition-all shadow-lg shadow-emerald-600/20 disabled:opacity-40"
                             >
                                 {isPublishing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                 Publish
@@ -801,7 +803,7 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                             onClick={handleSubmit(onSubmit)}
                             disabled={isSubmitting || isPublishing || (venueType === "SEAT_SELECTION" && seatingMap.length === 0)}
                             title={venueType === "SEAT_SELECTION" && seatingMap.length === 0 ? "Set up seats in the Seating Builder first" : undefined}
-                            className="h-14 px-8 rounded-2xl bg-neutral-700 hover:bg-neutral-600 text-white font-black uppercase tracking-widest text-xs transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                            className="w-full sm:w-auto h-14 px-8 rounded-2xl bg-neutral-700 hover:bg-neutral-600 text-white font-black uppercase tracking-widest text-xs transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                             {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                             {isEdit ? 'SAVE DRAFT' : 'CREATE DRAFT'}

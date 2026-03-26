@@ -1,8 +1,9 @@
 "use client"
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Button } from "@/components/ui/button";
-import { Plus, Edit, Trash2, Eye, Globe, Clock } from "lucide-react";
+import { Plus, Edit, Trash2, Eye, Globe, Clock, Ticket } from "lucide-react";
 import AdminDataTable, { type Column } from "@/components/admin/AdminDataTable";
 import LocationDialog from "@/components/admin/LocationDialog";
 import LocationPreviewDialog from "@/components/admin/LocationPreviewDialog";
@@ -26,9 +27,12 @@ export default function AdminLocationsPage() {
     const { data: session } = authClient.useSession();
     const userRole = (session?.user as any)?.role;
     const userId = session?.user?.id;
+    const searchParams = useSearchParams();
+    const highlightId = searchParams.get('highlight');
 
     const [locations, setLocations] = useState<Location[]>([]);
     const [loading, setLoading] = useState(true);
+    const initialLoadDone = useRef(false);
     const [dialogOpen, setDialogOpen] = useState(false);
     const [selectedLoc, setSelectedLoc] = useState<Location | null>(null);
     const [previewLocation, setPreviewLocation] = useState<Location | null>(null);
@@ -44,13 +48,14 @@ export default function AdminLocationsPage() {
     }>({ open: false, type: "info", title: "", description: "" });
 
     const fetchData = async () => {
-        setLoading(true);
+        if (!initialLoadDone.current) setLoading(true);
         try {
             const res = await fetch('/api/locations');
             if (res.ok) setLocations(await res.json());
         } catch (error) {
             console.error('Failed to fetch data');
         } finally {
+            initialLoadDone.current = true;
             setLoading(false);
         }
     };
@@ -58,6 +63,15 @@ export default function AdminLocationsPage() {
     useEffect(() => {
         fetchData();
     }, []);
+
+    useEffect(() => {
+        if (!highlightId || loading) return;
+        const timer = setTimeout(() => {
+            const row = document.querySelector(`[data-row-id="${highlightId}"]`);
+            row?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 200);
+        return () => clearTimeout(timer);
+    }, [highlightId, loading]);
 
     const handleDelete = async (id: string) => {
         setStatusConfig({
@@ -132,7 +146,18 @@ export default function AdminLocationsPage() {
         {
             header: "Capacity",
             key: "capacity",
-            render: (row) => `${row.rows} Rows x ${row.cols} Cols (${row.rows * row.cols} Total)`
+            render: (row) => {
+                const isTicketsOnly = row.rows === 0 && row.cols === 0;
+                if (isTicketsOnly) {
+                    return (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border bg-violet-500/10 border-violet-500/20 text-violet-400">
+                            <Ticket size={9} />
+                            Tickets Only
+                        </span>
+                    );
+                }
+                return `${row.rows} Rows × ${row.cols} Cols (${row.rows * row.cols} seats)`;
+            }
         },
         {
             header: "Sections",
@@ -232,6 +257,11 @@ export default function AdminLocationsPage() {
                 data={locations}
                 searchKey="name"
                 pageSize={10}
+                rowClassName={(row) => {
+                    if (row.id === highlightId) return 'animate-row-highlight';
+                    if (row.status !== 'PUBLISHED') return 'animate-row-glow';
+                    return '';
+                }}
             />
 
             <LocationDialog

@@ -58,7 +58,7 @@ export function CategoriesEditor({ categories, onChange, showLapOption = true }:
                         </Button>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <div>
                             <label className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1 block">Label</label>
                             <Input
@@ -197,52 +197,58 @@ export default function EventTicketTypesEditor({ value, onChange }: EventTicketT
                 {ticketTypes.map((tt, i) => (
                     <div key={i} className="bg-neutral-900/50 border border-neutral-800 rounded-2xl overflow-hidden transition-all hover:border-neutral-700 group">
                         {/* Main row */}
-                        <div className="flex gap-3 p-4 items-end">
-                            <div className="flex-1 min-w-0 space-y-2">
-                                <label className="text-[10px] font-bold text-gray-500 uppercase tracking-tighter block">
-                                    Name <span className="text-red-400">*</span>
-                                </label>
-                                <Input
-                                    placeholder="VIP, Regular, Student…"
-                                    value={tt.name}
-                                    onChange={e => updateType(i, "name", e.target.value)}
-                                    className={`h-10 bg-neutral-950 rounded-xl font-bold text-sm ${!tt.name.trim() ? "border-red-500/50 focus:ring-red-500/20" : "border-neutral-800"}`}
-                                />
-                                {!tt.name.trim() && (
-                                    <p className="text-[10px] text-red-400 font-bold">Name is required</p>
+                        <div className="p-4 space-y-3">
+                            {/* Name + delete */}
+                            <div className="flex items-start gap-2">
+                                <div className="flex-1 min-w-0 space-y-2">
+                                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-tighter block">
+                                        Name <span className="text-red-400">*</span>
+                                    </label>
+                                    <Input
+                                        placeholder="VIP, Regular, Student…"
+                                        value={tt.name}
+                                        onChange={e => updateType(i, "name", e.target.value)}
+                                        className={`h-10 bg-neutral-950 rounded-xl font-bold text-sm ${!tt.name.trim() ? "border-red-500/50 focus:ring-red-500/20" : "border-neutral-800"}`}
+                                    />
+                                    {!tt.name.trim() && (
+                                        <p className="text-[10px] text-red-400 font-bold">Name is required</p>
+                                    )}
+                                </div>
+                                {ticketTypes.length > 1 && (
+                                    <Button
+                                        type="button" variant="ghost" size="icon"
+                                        onClick={() => removeType(i)}
+                                        className="h-10 w-10 mt-6 text-red-500/50 hover:text-red-500 hover:bg-red-500/10 rounded-xl shrink-0"
+                                    >
+                                        <Trash2 size={16} />
+                                    </Button>
                                 )}
                             </div>
-                            {categories.length === 0 && (
-                                <div className="w-32 space-y-2 shrink-0">
-                                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-tighter block">Price ($)</label>
+                            {/* Price + Max Tickets */}
+                            <div className={`grid gap-3 ${categories.length === 0 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                                {categories.length === 0 && (
+                                    <div className="space-y-2">
+                                        <label className="text-[10px] font-bold text-gray-500 uppercase tracking-tighter block">Price ($)</label>
+                                        <NumericInput
+                                            value={tt.basePrice ?? 0}
+                                            onChange={val => updateType(i, "basePrice", val)}
+                                            min={0}
+                                            className="h-10"
+                                        />
+                                    </div>
+                                )}
+                                <div className="space-y-2">
+                                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-tighter block">
+                                        Max Tickets <span className="text-red-400">*</span>
+                                    </label>
                                     <NumericInput
-                                        value={tt.basePrice ?? 0}
-                                        onChange={val => updateType(i, "basePrice", val)}
-                                        min={0}
+                                        value={tt.maxTickets}
+                                        onChange={val => updateType(i, "maxTickets", val || 1)}
+                                        min={1}
                                         className="h-10"
                                     />
                                 </div>
-                            )}
-                            <div className="w-36 space-y-2 shrink-0">
-                                <label className="text-[10px] font-bold text-gray-500 uppercase tracking-tighter block">
-                                    Max Tickets <span className="text-red-400">*</span>
-                                </label>
-                                <NumericInput
-                                    value={tt.maxTickets}
-                                    onChange={val => updateType(i, "maxTickets", val || 1)}
-                                    min={1}
-                                    className="h-10"
-                                />
                             </div>
-                                            {ticketTypes.length > 1 && (
-                            <Button
-                                type="button" variant="ghost" size="icon"
-                                onClick={() => removeType(i)}
-                                className="h-10 w-10 text-red-500/50 hover:text-red-500 hover:bg-red-500/10 rounded-xl shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
-                            >
-                                <Trash2 size={16} />
-                            </Button>
-                            )}
                         </div>
 
                         {/* Description */}

@@ -92,6 +92,24 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Unpublished row highlight animation */
+@keyframes row-glow {
+  0%, 100% { background-color: rgba(245, 158, 11, 0.03); }
+  50% { background-color: rgba(245, 158, 11, 0.08); }
+}
+.animate-row-glow {
+  animation: row-glow 3s ease-in-out infinite;
+}
+
+/* Targeted row highlight (e.g. navigated from another page) */
+@keyframes row-highlight {
+  0%, 100% { background-color: rgba(245, 158, 11, 0.08); box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.35); }
+  50% { background-color: rgba(245, 158, 11, 0.18); box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.6); }
+}
+.animate-row-highlight {
+  animation: row-highlight 1.4s ease-in-out infinite;
+}
+
 /* Thin modal scrollbar */
 .scrollbar-thin {
   scrollbar-width: thin;

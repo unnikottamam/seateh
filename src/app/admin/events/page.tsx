@@ -1,8 +1,8 @@
 "use client"
 
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Button } from "@/components/ui/button";
-import { Plus, Edit, Trash2, Eye, Armchair, MapPin, LayoutGrid, Ticket, Globe, Clock, CheckCircle2 } from "lucide-react";
+import { Plus, Edit, Trash2, Eye, Armchair, MapPin, LayoutGrid, Ticket, Globe, Clock, CheckCircle2, CreditCard, AlertTriangle, Loader2 } from "lucide-react";
 import AdminDataTable, { type Column } from "@/components/admin/AdminDataTable";
 import EventDialog from "@/components/admin/EventDialog";
 import EventPreviewDialog from "@/components/admin/EventPreviewDialog";
@@ -27,6 +27,7 @@ interface Event {
     locationName?: string
     status: string
     locationStatus?: string
+    isFree?: boolean
 }
 
 export default function AdminEventsPage() {
@@ -37,6 +38,7 @@ export default function AdminEventsPage() {
     const [locations, setLocations] = useState<any[]>([]);
     const [organizations, setOrganizations] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    const initialLoadDone = useRef(false);
     const [dialogOpen, setDialogOpen] = useState(false);
     const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
     const [noVenueAlert, setNoVenueAlert] = useState(false);
@@ -46,6 +48,15 @@ export default function AdminEventsPage() {
     const [previewEvent, setPreviewEvent] = useState<Event | null>(null);
     const [previewOpen, setPreviewOpen] = useState(false);
 
+    // Gateway Picker State
+    const [gatewayPickerOpen, setGatewayPickerOpen] = useState(false);
+    const [gatewayPickerGateways, setGatewayPickerGateways] = useState<any[]>([]);
+    const [gatewayPickerLoading, setGatewayPickerLoading] = useState(false);
+    const [gatewayPickerSubmitting, setGatewayPickerSubmitting] = useState(false);
+    const [selectedGatewayId, setSelectedGatewayId] = useState<string | null>(null);
+    const [pendingPublishEvent, setPendingPublishEvent] = useState<Event | null>(null);
+    const [pendingPublishAction, setPendingPublishAction] = useState<'submit' | 'approve' | null>(null);
+
     // Status Dialog State
     const [statusConfig, setStatusConfig] = useState<{
         open: boolean
@@ -53,10 +64,11 @@ export default function AdminEventsPage() {
         title: string
         description: string
         onConfirm?: () => void
+        action?: React.ReactNode
     }>({ open: false, type: "info", title: "", description: "" });
 
     const fetchData = async (adminFetch = false) => {
-        setLoading(true);
+        if (!initialLoadDone.current) setLoading(true);
         try {
             const requests: Promise<Response>[] = [fetch('/api/events'), fetch('/api/locations')];
             if (adminFetch) requests.push(fetch('/api/users'));
@@ -77,6 +89,7 @@ export default function AdminEventsPage() {
         } catch (error) {
             console.error('Failed to fetch data');
         } finally {
+            initialLoadDone.current = true;
             setLoading(false);
         }
     };
@@ -117,54 +130,82 @@ export default function AdminEventsPage() {
     const userRole = (session?.user as any)?.role;
     const isAdmin = userRole === 'ADMIN' || userRole === 'SUPER_ADMIN';
 
-    const handleSubmitForReview = async (event: Event) => {
-        if (event.locationStatus !== 'PUBLISHED') {
+    const openGatewayPicker = async (event: Event, action: 'submit' | 'approve') => {
+        if (action === 'submit' && event.locationStatus !== 'PUBLISHED') {
             setStatusConfig({
-                open: true,
-                type: "error",
+                open: true, type: "error",
                 title: "Venue Not Published",
-                description: "The venue for this event must be published before you can submit it for review."
+                description: "The venue for this event must be published before you can submit it for review.",
+                action: (
+                    <Link href={`/admin/locations?highlight=${event.locationId}`}>
+                        <Button size="sm" className="w-full bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-xl">
+                            Go to Venue →
+                        </Button>
+                    </Link>
+                ),
             });
             return;
         }
-        setStatusConfig({
-            open: true,
-            type: "confirm",
-            title: "Submit Event for Review?",
-            description: "Your event will be submitted to SeatEh administrators for review. Once approved it will go live. You will not be able to retract it.",
-            onConfirm: async () => {
-                try {
-                    const res = await fetch(`/api/events/${event.id}/publish`, { method: 'POST' });
-                    if (res.ok) {
-                        fetchData(isAdmin);
-                    } else {
-                        const err = await res.json();
-                        setStatusConfig({ open: true, type: "error", title: "Submission Failed", description: err.error || "Failed to submit event." });
-                    }
-                } catch { console.error('Failed to submit for review'); }
+
+        // Free events skip gateway picker — go straight to confirmation
+        if (event.isFree) {
+            const title = action === 'submit' ? "Submit Event for Review?" : "Approve & Publish Event?";
+            const description = action === 'submit'
+                ? "Your event will be submitted to administrators for review. Once approved it will go live."
+                : `Publishing "${event.name}" will make it visible to the public immediately. This cannot be undone.`;
+            setStatusConfig({
+                open: true, type: "confirm", title, description,
+                onConfirm: () => executePublish(event, action, null),
+            });
+            return;
+        }
+
+        const orgId = isAdmin ? event.organizationId : (session?.user as any)?.id;
+        setPendingPublishEvent(event);
+        setPendingPublishAction(action);
+        setSelectedGatewayId(null);
+        setGatewayPickerGateways([]);
+        setGatewayPickerLoading(true);
+        setGatewayPickerOpen(true);
+
+        try {
+            const res = await fetch(`/api/organizations/${orgId}/gateways`);
+            if (res.ok) {
+                const gws = await res.json();
+                setGatewayPickerGateways(gws);
+                const def = gws.find((g: any) => g.isDefault);
+                if (def) setSelectedGatewayId(def.id);
             }
-        });
+        } finally {
+            setGatewayPickerLoading(false);
+        }
     };
 
-    const handleApprove = async (event: Event) => {
-        setStatusConfig({
-            open: true,
-            type: "confirm",
-            title: "Approve & Publish Event?",
-            description: `Publishing "${event.name}" will make it visible to the public immediately. This cannot be undone.`,
-            onConfirm: async () => {
-                try {
-                    const res = await fetch(`/api/events/${event.id}/publish`, { method: 'POST' });
-                    if (res.ok) {
-                        fetchData(isAdmin);
-                    } else {
-                        const err = await res.json();
-                        setStatusConfig({ open: true, type: "error", title: "Approval Failed", description: err.error || "Failed to publish event." });
-                    }
-                } catch { console.error('Failed to approve'); }
+    const executePublish = async (event: Event, action: 'submit' | 'approve', gatewayId: string | null) => {
+        setGatewayPickerSubmitting(true);
+        try {
+            const res = await fetch(`/api/events/${event.id}/publish`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ paymentGatewayId: gatewayId }),
+            });
+            setGatewayPickerOpen(false);
+            if (res.ok) {
+                fetchData(isAdmin);
+            } else {
+                const err = await res.json();
+                setStatusConfig({
+                    open: true, type: "error",
+                    title: action === 'submit' ? "Submission Failed" : "Approval Failed",
+                    description: err.error || "Operation failed."
+                });
             }
-        });
+        } catch { console.error('Failed to publish event'); }
+        finally { setGatewayPickerSubmitting(false); }
     };
+
+    const handleSubmitForReview = (event: Event) => openGatewayPicker(event, 'submit');
+    const handleApprove = (event: Event) => openGatewayPicker(event, 'approve');
 
     const columns: Column<Event>[] = [
         {
@@ -432,6 +473,113 @@ export default function AdminEventsPage() {
                 onOpenChange={(open) => setStatusConfig(prev => ({ ...prev, open }))}
                 {...statusConfig}
             />
+
+            {/* Payment Gateway Picker */}
+            <Dialog open={gatewayPickerOpen} onOpenChange={(open) => { if (!gatewayPickerSubmitting) setGatewayPickerOpen(open); }}>
+                <DialogContent
+                    onOpenChange={(open) => { if (!gatewayPickerSubmitting) setGatewayPickerOpen(open); }}
+                    className="max-w-md border-neutral-800 bg-neutral-950"
+                >
+                    <DialogHeader className="mb-2">
+                        <div className="flex items-center gap-3 mb-3">
+                            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0">
+                                <CreditCard size={18} className="text-emerald-400" />
+                            </div>
+                            <div>
+                                <DialogTitle className="text-lg font-black tracking-tight text-white">
+                                    {pendingPublishAction === 'submit' ? 'Submit for Review' : 'Approve & Publish'}
+                                </DialogTitle>
+                                <p className="text-xs text-gray-500 mt-0.5">
+                                    {pendingPublishAction === 'submit'
+                                        ? 'Select which payment gateway will process ticket sales.'
+                                        : 'Select the payment gateway for this event.'}
+                                </p>
+                            </div>
+                        </div>
+                    </DialogHeader>
+
+                    <div className="space-y-3 pb-2">
+                        {gatewayPickerLoading ? (
+                            <div className="flex items-center justify-center py-8 gap-2 text-gray-500">
+                                <Loader2 size={16} className="animate-spin" />
+                                <span className="text-sm">Loading payment gateways…</span>
+                            </div>
+                        ) : gatewayPickerGateways.length === 0 ? (
+                            <div className="rounded-2xl border border-amber-500/30 bg-amber-500/[0.06] p-4 space-y-3">
+                                <div className="flex items-start gap-3">
+                                    <AlertTriangle size={16} className="text-amber-400 shrink-0 mt-0.5" />
+                                    <div>
+                                        <p className="text-sm font-black text-amber-300">Payment Setup Incomplete</p>
+                                        <p className="text-xs text-amber-400/80 mt-1 leading-relaxed">
+                                            You don't have any payment gateways configured. Add a Stripe account before publishing paid events.
+                                        </p>
+                                    </div>
+                                </div>
+                                <Link href="/admin/profile#payment-gateway">
+                                    <Button size="sm" className="w-full bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-xl mt-1">
+                                        Go to Payment Settings
+                                    </Button>
+                                </Link>
+                            </div>
+                        ) : (
+                            <div className="space-y-2">
+                                {gatewayPickerGateways.map((gw) => (
+                                    <button
+                                        key={gw.id}
+                                        type="button"
+                                        onClick={() => setSelectedGatewayId(gw.id)}
+                                        className={`w-full flex items-center gap-3 p-3.5 rounded-xl border text-left transition-all ${
+                                            selectedGatewayId === gw.id
+                                                ? 'border-emerald-500/50 bg-emerald-500/[0.08] ring-1 ring-emerald-500/30'
+                                                : 'border-neutral-800 bg-neutral-900/50 hover:border-neutral-700 hover:bg-neutral-800/50'
+                                        }`}
+                                    >
+                                        <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
+                                            selectedGatewayId === gw.id ? 'border-emerald-400' : 'border-neutral-600'
+                                        }`}>
+                                            {selectedGatewayId === gw.id && (
+                                                <div className="w-2 h-2 rounded-full bg-emerald-400" />
+                                            )}
+                                        </div>
+                                        <div className="flex-1 min-w-0">
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-sm font-bold text-white">{gw.label}</span>
+                                                {gw.isDefault && (
+                                                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[9px] font-black uppercase tracking-widest bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
+                                                        Default
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <p className="text-xs text-gray-500 mt-0.5 truncate">
+                                                Stripe · {gw.publishableKey?.slice(0, 14)}…
+                                            </p>
+                                        </div>
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="flex flex-col-reverse sm:flex-row gap-2 pt-2 border-t border-neutral-800">
+                        <Button
+                            variant="ghost"
+                            className="flex-1 sm:flex-none text-gray-400 hover:text-white"
+                            onClick={() => setGatewayPickerOpen(false)}
+                            disabled={gatewayPickerSubmitting}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            className="flex-1 sm:flex-none gap-2"
+                            disabled={(gatewayPickerGateways.length > 0 && !selectedGatewayId) || gatewayPickerLoading || gatewayPickerSubmitting}
+                            onClick={() => pendingPublishEvent && executePublish(pendingPublishEvent, pendingPublishAction!, selectedGatewayId)}
+                        >
+                            {gatewayPickerSubmitting && <Loader2 size={14} className="animate-spin" />}
+                            {pendingPublishAction === 'submit' ? 'Submit for Review' : 'Approve & Publish'}
+                        </Button>
+                    </div>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

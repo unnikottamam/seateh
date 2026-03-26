@@ -342,8 +342,8 @@ export default function EventDialog({
         <>
             <Dialog open={open} onOpenChange={onOpenChange}>
                 <DialogContent onOpenChange={onOpenChange} className="sm:max-w-4xl p-0 border-neutral-800 bg-neutral-950">
-                    <DialogHeader className="p-6 pb-0 pr-12">
-                        <div className="flex items-center gap-3">
+                    <DialogHeader className="p-6 pb-0 pr-16">
+                        <div className="flex items-center gap-2 flex-wrap">
                             <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-emerald-400 to-teal-300 bg-clip-text text-transparent">
                                 {isEdit ? 'Edit Event Details' : 'Create New Event'}
                             </DialogTitle>
@@ -590,6 +590,7 @@ export default function EventDialog({
                                     placeholder="Select timezone"
                                     options={CANADIAN_TIMEZONES}
                                     className="h-11"
+                                    searchable
                                 />
                                 {errors.timezone && <p className="text-red-500 text-xs mt-1 ml-1">{errors.timezone.message}</p>}
                             </div>
@@ -644,12 +645,12 @@ export default function EventDialog({
                         )} {/* end event details conditional */}
 
                         {(eventTypeValue !== 'TICKET_ONLY' || isEdit || ticketStep === 'details') && (
-                        <DialogFooter className="pt-4 border-t border-neutral-800 flex-wrap gap-2">
+                        <DialogFooter className="pt-4 border-t border-neutral-800 flex-col-reverse sm:flex-row sm:flex-wrap gap-2">
                             <Button
                                 type="button"
                                 variant="ghost"
                                 onClick={() => onOpenChange(false)}
-                                className="mr-auto h-11 px-6 rounded-xl hover:bg-neutral-900 text-gray-400 hover:text-white transition-colors font-bold"
+                                className="sm:mr-auto h-11 px-6 rounded-xl hover:bg-neutral-900 text-gray-400 hover:text-white transition-colors font-bold"
                             >
                                 Cancel
                             </Button>

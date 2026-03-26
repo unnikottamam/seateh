@@ -34,6 +34,7 @@ export interface AdminDataTableProps<T> {
     searchKey: keyof T
     filterOptions?: FilterOption[]
     pageSize?: number
+    rowClassName?: (item: T) => string
 }
 
 export default function AdminDataTable<T extends { id?: string | number }>({
@@ -41,7 +42,8 @@ export default function AdminDataTable<T extends { id?: string | number }>({
     data,
     searchKey,
     filterOptions = [],
-    pageSize = 10
+    pageSize = 10,
+    rowClassName,
 }: AdminDataTableProps<T>) {
     const [searchQuery, setSearchQuery] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
@@ -108,7 +110,7 @@ export default function AdminDataTable<T extends { id?: string | number }>({
                 </div>
             </div>
 
-            <div className="border rounded-lg border-neutral-800 bg-neutral-900 overflow-hidden">
+            <div className="border rounded-lg border-neutral-800 bg-neutral-900 overflow-hidden overflow-x-auto">
                 <Table>
                     <TableHeader>
                         <TableRow className="border-neutral-800 hover:bg-transparent">
@@ -128,7 +130,7 @@ export default function AdminDataTable<T extends { id?: string | number }>({
                             </TableRow>
                         ) : (
                             paginatedData.map((item, idx) => (
-                                <TableRow key={item.id || idx} className="border-neutral-800 hover:bg-neutral-800/50">
+                                <TableRow key={item.id || idx} data-row-id={item.id} className={cn("border-neutral-800 hover:bg-neutral-800/50", rowClassName?.(item))}>
                                     {columns.map((col) => (
                                         <TableCell key={col.header} className={cn("text-gray-300", col.className)}>
                                             {col.render ? col.render(item) : (item as any)[col.key]}

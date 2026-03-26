@@ -15,6 +15,10 @@ export async function POST(
         }
         const { id } = params;
         const role = (session.user as any).role;
+        const body = request.headers.get('content-type')?.includes('application/json')
+            ? await request.json().catch(() => ({}))
+            : {};
+        const { paymentGatewayId } = body as { paymentGatewayId?: string | null };
 
         const event = await prisma.event.findUnique({
             where: { id },
@@ -47,7 +51,11 @@ export async function POST(
 
             const updated = await prisma.event.update({
                 where: { id },
-                data: { status: 'PENDING_REVIEW', updatedBy: session.user.id },
+                data: {
+                    status: 'PENDING_REVIEW',
+                    updatedBy: session.user.id,
+                    ...(paymentGatewayId ? { paymentGatewayId } : {}),
+                },
             });
 
             // Notify all super admins by email
@@ -84,7 +92,11 @@ export async function POST(
         // ── ADMIN / SUPER_ADMIN: approve and publish ─────────────────────────
         const updated = await prisma.event.update({
             where: { id },
-            data: { status: 'PUBLISHED', updatedBy: session.user.id },
+            data: {
+                status: 'PUBLISHED',
+                updatedBy: session.user.id,
+                ...(paymentGatewayId !== undefined ? { paymentGatewayId: paymentGatewayId || null } : {}),
+            },
         });
 
         return NextResponse.json(updated);
