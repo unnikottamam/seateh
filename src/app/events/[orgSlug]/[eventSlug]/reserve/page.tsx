@@ -27,22 +27,28 @@ function formatDate(date: Date, timezone: string) {
 export default async function ReservePage({ params }: { params: PageParams }) {
     const { orgSlug, eventSlug } = params;
 
-    const event = await prisma.event.findFirst({
-        where: { slug: eventSlug },
-        include: {
-            organization: {
-                include: {
-                    paymentGateways: {
-                        where: { isDefault: true },
-                        select: { id: true },
-                        take: 1,
+    const [event, requiredFaqs] = await Promise.all([
+        prisma.event.findFirst({
+            where: { slug: eventSlug },
+            include: {
+                organization: {
+                    include: {
+                        paymentGateways: {
+                            where: { isDefault: true },
+                            select: { id: true },
+                            take: 1,
+                        },
                     },
                 },
+                location: true,
+                paymentGateway: { select: { id: true } },
             },
-            location: true,
-            paymentGateway: { select: { id: true } },
-        },
-    });
+        }),
+        prisma.faqTemplate.findMany({
+            where: { required: true },
+            orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+        }).catch(() => []),
+    ]);
 
     if (!event || event.organization?.slug !== orgSlug) {
         notFound();
@@ -50,6 +56,12 @@ export default async function ReservePage({ params }: { params: PageParams }) {
 
     const typedEvent = event as any;
     const eventType: string = typedEvent.eventType || 'SEAT_SELECTION';
+
+    // Merge required FAQ templates + event-specific FAQ items
+    const eventFaqItems = (typedEvent.faqItems as { question: string; answer: string; icon?: string | null }[]) || [];
+    const requiredFaqsMapped = requiredFaqs.map((f: any) => ({ question: f.question, answer: f.answer, icon: f.icon as string | null | undefined }));
+    const requiredQuestions = new Set(requiredFaqsMapped.map((f: any) => f.question.toLowerCase()));
+    const mergedFaqItems = [...requiredFaqsMapped, ...eventFaqItems.filter((f: any) => !requiredQuestions.has(f.question.toLowerCase()))];
     const sections = (event.location?.sections as any[]) || [];
     const startDate = new Date(event.startDate);
 
@@ -120,6 +132,7 @@ export default async function ReservePage({ params }: { params: PageParams }) {
                             soldCounts={soldCounts}
                             orgSlug={orgSlug}
                             eventSlug={eventSlug}
+                            faqs={mergedFaqItems}
                         />
                     </div>
                 </main>
@@ -149,7 +162,7 @@ export default async function ReservePage({ params }: { params: PageParams }) {
                         <TicketTypesPricing sections={sections} />
                     </div>
                     <div className="w-full">
-                        <SeatingMap eventId={event.id} />
+                        <SeatingMap eventId={event.id} faqs={mergedFaqItems} />
                     </div>
                 </div>
             </main>

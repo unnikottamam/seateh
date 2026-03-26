@@ -93,13 +93,11 @@ export async function POST(request: Request) {
         }
 
         const totalAmount = ticketSelections.reduce((sum, t) => sum + t.price * t.quantity, 0)
-        const customerName = session?.user?.name || name
-        const customerEmail = session?.user?.email || email
 
         const order = await prisma.order.create({
             data: {
-                name: customerName,
-                email: customerEmail,
+                name,
+                email,
                 userId: session?.user?.id || null,
                 eventId,
                 total: totalAmount,
@@ -123,10 +121,7 @@ export async function POST(request: Request) {
                 price: sel.price,
                 quantity: sel.quantity,
             })),
-            customer: {
-                email: customerEmail,
-                name: customerName,
-            },
+            customer: { email, name },
         })
 
         return NextResponse.json({

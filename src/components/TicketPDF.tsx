@@ -1,7 +1,6 @@
 import { Document, Page, Text, View, StyleSheet, Image, Font } from '@react-pdf/renderer';
 import React from 'react';
 
-// Register Inter font for a modern look
 Font.register({
     family: 'Inter',
     fonts: [
@@ -11,78 +10,51 @@ Font.register({
     ]
 });
 
-const styles = StyleSheet.create({
+const S = StyleSheet.create({
     page: {
         backgroundColor: '#f3f4f6',
         padding: 40,
-        fontFamily: 'Inter'
+        fontFamily: 'Inter',
     },
-    headerRow: {
-        marginBottom: 30
+
+    // ── Page header ────────────────────────────────────────────────────────────
+    pageHeader: {
+        marginBottom: 28,
     },
-    mainTitle: {
-        fontSize: 28,
+    pageTitle: {
+        fontSize: 26,
         fontWeight: 700,
-        color: '#111827'
+        color: '#111827',
     },
-    subTitle: {
-        fontSize: 12,
+    pageSubtitle: {
+        fontSize: 11,
         color: '#6b7280',
-        marginTop: 4
+        marginTop: 3,
     },
+
+    // ── Ticket shell ───────────────────────────────────────────────────────────
     ticket: {
         flexDirection: 'row',
         backgroundColor: '#ffffff',
         borderRadius: 12,
         overflow: 'hidden',
-        marginBottom: 20,
-        minHeight: 220,
-        border: '1pt solid #e5e7eb'
+        marginBottom: 18,
+        minHeight: 200,
+        border: '1pt solid #e5e7eb',
     },
+
+    // ── Accent strip (left edge) ───────────────────────────────────────────────
+    accent: {
+        width: 6,
+        backgroundColor: '#10b981',
+    },
+
+    // ── Main content area ──────────────────────────────────────────────────────
     leftCol: {
-        width: '70%',
-        padding: 24,
+        flex: 1,
+        padding: 22,
         borderRight: '2pt dashed #e5e7eb',
-        position: 'relative'
-    },
-    rightCol: {
-        width: '30%',
-        backgroundColor: '#fafafa',
-        padding: 24,
-        alignItems: 'center',
-        justifyContent: 'center'
-    },
-    header: {
-        fontSize: 10,
-        color: '#6b7280',
-        textTransform: 'uppercase',
-        marginBottom: 4,
-        fontWeight: 600,
-        letterSpacing: 1
-    },
-    title: {
-        fontSize: 24,
-        fontWeight: 700,
-        color: '#111827',
-        marginBottom: 12
-    },
-    infoRow: {
-        flexDirection: 'row',
-        marginTop: 16
-    },
-    infoCol: {
-        flex: 1
-    },
-    label: {
-        fontSize: 9,
-        color: '#9ca3af',
-        textTransform: 'uppercase',
-        marginBottom: 4
-    },
-    value: {
-        fontSize: 12,
-        color: '#374151',
-        fontWeight: 600
+        position: 'relative',
     },
     cutoutTop: {
         position: 'absolute',
@@ -92,7 +64,7 @@ const styles = StyleSheet.create({
         height: 24,
         borderRadius: 12,
         backgroundColor: '#f3f4f6',
-        border: '1pt solid #e5e7eb'
+        border: '1pt solid #e5e7eb',
     },
     cutoutBottom: {
         position: 'absolute',
@@ -102,26 +74,213 @@ const styles = StyleSheet.create({
         height: 24,
         borderRadius: 12,
         backgroundColor: '#f3f4f6',
-        border: '1pt solid #e5e7eb'
+        border: '1pt solid #e5e7eb',
     },
-    qrCode: {
-        width: 100,
-        height: 100,
-        marginBottom: 12
+
+    admitBadge: {
+        backgroundColor: '#f0fdf4',
+        borderRadius: 4,
+        paddingHorizontal: 8,
+        paddingVertical: 3,
+        alignSelf: 'flex-start',
+        marginBottom: 10,
     },
-    seatText: {
-        fontSize: 18,
+    admitText: {
+        fontSize: 9,
         fontWeight: 700,
-        color: '#10b981',
-        textAlign: 'center'
+        color: '#16a34a',
+        textTransform: 'uppercase',
+        letterSpacing: 1.2,
     },
-    seatSubtext: {
+
+    eventName: {
+        fontSize: 20,
+        fontWeight: 700,
+        color: '#111827',
+        marginBottom: 14,
+        lineHeight: 1.2,
+    },
+
+    infoGrid: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 12,
+        marginTop: 2,
+    },
+    infoBlock: {
+        minWidth: '45%',
+        marginBottom: 10,
+    },
+    infoLabel: {
+        fontSize: 8,
+        color: '#9ca3af',
+        textTransform: 'uppercase',
+        letterSpacing: 0.8,
+        marginBottom: 3,
+        fontWeight: 600,
+    },
+    infoValue: {
+        fontSize: 11,
+        color: '#1f2937',
+        fontWeight: 600,
+    },
+
+    // Ticket type pill
+    typePill: {
+        marginTop: 14,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+    },
+    typePillBadge: {
+        backgroundColor: '#ecfdf5',
+        borderRadius: 6,
+        paddingHorizontal: 10,
+        paddingVertical: 4,
+        border: '1pt solid #a7f3d0',
+    },
+    typePillText: {
+        fontSize: 11,
+        fontWeight: 700,
+        color: '#065f46',
+    },
+    typePillSub: {
         fontSize: 10,
         color: '#6b7280',
+    },
+
+    // ── Right stub (QR + seat/ticket info) ────────────────────────────────────
+    rightCol: {
+        width: 140,
+        backgroundColor: '#fafafa',
+        padding: 18,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    qrCode: {
+        width: 90,
+        height: 90,
+        marginBottom: 10,
+    },
+    stubPrimary: {
+        fontSize: 15,
+        fontWeight: 700,
+        color: '#10b981',
+        textAlign: 'center',
+    },
+    stubSecondary: {
+        fontSize: 9,
+        color: '#6b7280',
+        textAlign: 'center',
+        marginTop: 2,
+        textTransform: 'uppercase',
+        letterSpacing: 0.6,
+    },
+    stubPrice: {
+        marginTop: 8,
+        fontSize: 12,
+        fontWeight: 700,
+        color: '#374151',
+        textAlign: 'center',
+    },
+    stubOrderId: {
         marginTop: 4,
-        textTransform: 'uppercase'
-    }
+        fontSize: 8,
+        color: '#9ca3af',
+        textAlign: 'center',
+    },
 });
+
+// ── Helpers ────────────────────────────────────────────────────────────────────
+
+function formatDate(eventDate: any, eventEndDate: any, tz: string): string {
+    const s = eventDate ? new Date(eventDate) : null;
+    const e = eventEndDate ? new Date(eventEndDate) : null;
+    if (!s) return 'TBA';
+    try {
+        const dateOpts: any = { month: 'short', day: 'numeric', year: 'numeric', timeZone: tz };
+        const timeOpts: any = { hour: '2-digit', minute: '2-digit', timeZone: tz };
+        const dateStr = new Intl.DateTimeFormat('en-US', dateOpts).format(s);
+        const startTime = new Intl.DateTimeFormat('en-US', timeOpts).format(s);
+        const tzLabel = tz.split('/').pop()?.replace('_', ' ') ?? tz;
+        if (e && s.toDateString() === e.toDateString()) {
+            const endTime = new Intl.DateTimeFormat('en-US', timeOpts).format(e);
+            return `${dateStr}, ${startTime} – ${endTime} (${tzLabel})`;
+        }
+        if (e) {
+            const endDate = new Intl.DateTimeFormat('en-US', dateOpts).format(e);
+            const endTime = new Intl.DateTimeFormat('en-US', timeOpts).format(e);
+            return `${dateStr} ${startTime} – ${endDate} ${endTime} (${tzLabel})`;
+        }
+        return `${dateStr}, ${startTime} (${tzLabel})`;
+    } catch {
+        return s.toLocaleString();
+    }
+}
+
+// ── Shared ticket shell ────────────────────────────────────────────────────────
+
+interface TicketShellProps {
+    eventName: string;
+    dateDisplay: string;
+    venue: string;
+    orderId: string;
+    leftContent: React.ReactNode;
+    stubTopLine: string;
+    stubTopLabel: string;
+    stubPrice: string;
+    qrData: string;
+}
+
+function TicketShell({ eventName, dateDisplay, venue, orderId, leftContent, stubTopLine, stubTopLabel, stubPrice, qrData }: TicketShellProps) {
+    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(qrData)}`;
+    return (
+        <View style={S.ticket} wrap={false}>
+            {/* Emerald accent strip */}
+            <View style={S.accent} />
+
+            {/* Left: details */}
+            <View style={S.leftCol}>
+                <View style={S.cutoutTop as any} />
+                <View style={S.cutoutBottom as any} />
+
+                <View style={S.admitBadge}>
+                    <Text style={S.admitText}>Admit One</Text>
+                </View>
+
+                <Text style={S.eventName}>{eventName}</Text>
+
+                <View style={S.infoGrid}>
+                    <View style={S.infoBlock}>
+                        <Text style={S.infoLabel}>Date & Time</Text>
+                        <Text style={S.infoValue}>{dateDisplay}</Text>
+                    </View>
+                    <View style={S.infoBlock}>
+                        <Text style={S.infoLabel}>Venue</Text>
+                        <Text style={S.infoValue}>{venue}</Text>
+                    </View>
+                    <View style={S.infoBlock}>
+                        <Text style={S.infoLabel}>Order ID</Text>
+                        <Text style={S.infoValue}>{orderId.split('-')[0].toUpperCase()}</Text>
+                    </View>
+                </View>
+
+                {leftContent}
+            </View>
+
+            {/* Right: QR + stub info */}
+            <View style={S.rightCol}>
+                <Image style={S.qrCode} src={qrUrl} />
+                <Text style={S.stubPrimary}>{stubTopLine}</Text>
+                <Text style={S.stubSecondary}>{stubTopLabel}</Text>
+                <Text style={S.stubPrice}>{stubPrice}</Text>
+                <Text style={S.stubOrderId}>#{orderId.split('-')[0].toUpperCase()}</Text>
+            </View>
+        </View>
+    );
+}
+
+// ── Props ──────────────────────────────────────────────────────────────────────
 
 export interface TicketPDFProps {
     order: any;
@@ -130,92 +289,123 @@ export interface TicketPDFProps {
     eventDate: any;
     eventEndDate?: any;
     timezone?: string;
+    ticketSelections?: {
+        name: string;
+        categoryLabel?: string;
+        subType?: string;
+        price: number;
+        quantity: number;
+    }[];
 }
 
-export const TicketPDF: React.FC<TicketPDFProps> = ({ order, eventName, locationName, eventDate, eventEndDate, timezone }) => {
-    const tz = timezone || 'America/Vancouver';
-    const s = eventDate ? new Date(eventDate) : null;
-    const e = eventEndDate ? new Date(eventEndDate) : null;
-    
-    let dateDisplay = 'TBA';
-    if (s) {
-        try {
-            const dateOptions: any = { month: 'short', day: 'numeric', year: 'numeric', timeZone: tz };
-            const timeOptions: any = { hour: '2-digit', minute: '2-digit', timeZone: tz };
-            
-            const dateStr = new Intl.DateTimeFormat('en-US', dateOptions).format(s);
-            const startTimeStr = new Intl.DateTimeFormat('en-US', timeOptions).format(s);
-            
-            if (e && s.toDateString() === e.toDateString()) {
-                const endTimeStr = new Intl.DateTimeFormat('en-US', timeOptions).format(e);
-                dateDisplay = `${dateStr}, ${startTimeStr} - ${endTimeStr}`;
-            } else if (e) {
-                const endDateStr = new Intl.DateTimeFormat('en-US', dateOptions).format(e);
-                const endTimeStr = new Intl.DateTimeFormat('en-US', timeOptions).format(e);
-                dateDisplay = `${dateStr} ${startTimeStr} - ${endDateStr} ${endTimeStr}`;
-            } else {
-                dateDisplay = `${dateStr}, ${startTimeStr}`;
+// ── Component ──────────────────────────────────────────────────────────────────
+
+export const TicketPDF: React.FC<TicketPDFProps> = ({
+    order,
+    eventName,
+    locationName,
+    eventDate,
+    eventEndDate,
+    timezone,
+    ticketSelections = [],
+}) => {
+    const tz = timezone || 'UTC';
+    const dateDisplay = formatDate(eventDate, eventEndDate, tz);
+    const venue = locationName || 'See event details';
+    const isTicketOnly = (!order.seats || order.seats.length === 0) && ticketSelections.length > 0;
+
+    // For ticket-only: expand each selection by quantity into individual ticket entries
+    const expandedTickets: { name: string; subType?: string; categoryLabel?: string; price: number; index: number; total: number }[] = [];
+    if (isTicketOnly) {
+        ticketSelections.forEach((sel) => {
+            for (let i = 0; i < sel.quantity; i++) {
+                expandedTickets.push({
+                    name: sel.name,
+                    subType: sel.subType,
+                    categoryLabel: sel.categoryLabel,
+                    price: sel.price,
+                    index: i + 1,
+                    total: sel.quantity,
+                });
             }
-            // Add timezone short name
-            dateDisplay += ` (${tz.split('/').pop()?.replace('_', ' ')})`;
-        } catch (err) {
-            dateDisplay = s.toLocaleString();
-        }
+        });
     }
 
+    const totalTickets = isTicketOnly
+        ? expandedTickets.length
+        : order.seats?.length || 0;
+
     return (
-    <Document>
-        <Page size="A4" style={styles.page}>
-            <View style={styles.headerRow}>
-                <Text style={styles.mainTitle}>Your Tickets</Text>
-                <Text style={styles.subTitle}>Order #{order.id}</Text>
-                <Text style={styles.subTitle}>Prepared for {order.name || 'Manual Reservation'}{order.email ? ` (${order.email})` : ''}</Text>
-            </View>
+        <Document>
+            <Page size="A4" style={S.page}>
+                {/* Page header */}
+                <View style={S.pageHeader}>
+                    <Text style={S.pageTitle}>{isTicketOnly ? 'Your Tickets' : 'Your Tickets'}</Text>
+                    <Text style={S.pageSubtitle}>Order #{order.id.split('-')[0].toUpperCase()} · {totalTickets} ticket{totalTickets !== 1 ? 's' : ''}</Text>
+                    <Text style={S.pageSubtitle}>
+                        Issued to {order.name || 'Guest'}{order.email ? ` · ${order.email}` : ''}
+                    </Text>
+                </View>
 
-            {order.seats.map((seat: any) => {
-                const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${order.id}-${seat.id}`;
-                return (
-                    <View style={styles.ticket} key={seat.id} wrap={false}>
-                        <View style={styles.leftCol}>
-                            <View style={styles.cutoutTop as any} />
-                            <View style={styles.cutoutBottom as any} />
+                {/* ── Ticket-only tickets ─────────────────────────────────────── */}
+                {isTicketOnly && expandedTickets.map((t, idx) => {
+                    const label = [t.name, t.subType || t.categoryLabel].filter(Boolean).join(' · ');
+                    const qrData = `${order.id}-t${idx}`;
+                    const stubLine = t.total > 1 ? `${t.index} / ${t.total}` : t.name;
+                    const stubLabel = t.total > 1 ? t.name : 'Ticket';
 
-                            <Text style={styles.header}>Admit One</Text>
-                            <Text style={styles.title}>{eventName}</Text>
-
-                            <View style={styles.infoRow}>
-                                <View style={styles.infoCol}>
-                                    <Text style={styles.label}>Date & Time</Text>
-                                    <Text style={styles.value}>{dateDisplay}</Text>
+                    return (
+                        <TicketShell
+                            key={idx}
+                            eventName={eventName}
+                            dateDisplay={dateDisplay}
+                            venue={venue}
+                            orderId={order.id}
+                            qrData={qrData}
+                            stubTopLine={stubLine}
+                            stubTopLabel={stubLabel}
+                            stubPrice={`$${t.price.toFixed(2)}`}
+                            leftContent={
+                                <View style={S.typePill}>
+                                    <View style={S.typePillBadge}>
+                                        <Text style={S.typePillText}>{label}</Text>
+                                    </View>
+                                    {t.total > 1 && (
+                                        <Text style={S.typePillSub}>Ticket {t.index} of {t.total}</Text>
+                                    )}
                                 </View>
-                                <View style={styles.infoCol}>
-                                    <Text style={styles.label}>Location</Text>
-                                    <Text style={styles.value}>{locationName || 'Main Venue'}</Text>
-                                </View>
-                            </View>
+                            }
+                        />
+                    );
+                })}
 
-                            <View style={styles.infoRow}>
-                                <View style={styles.infoCol}>
-                                    <Text style={styles.label}>Ticket Type</Text>
-                                    <Text style={styles.value}>{seat.type} / {seat.level}</Text>
-                                </View>
-                                <View style={styles.infoCol}>
-                                    <Text style={styles.label}>Order ID</Text>
-                                    <Text style={styles.value}>{order.id.split('-')[0]}</Text>
-                                </View>
-                            </View>
-                        </View>
+                {/* ── Seated tickets ──────────────────────────────────────────── */}
+                {!isTicketOnly && order.seats?.map((seat: any) => {
+                    const qrData = `${order.id}-${seat.id}`;
+                    const ticketType = [seat.type, seat.level].filter(Boolean).join(' / ');
 
-                        <View style={styles.rightCol}>
-                            <Image style={styles.qrCode} src={qrUrl} />
-                            <Text style={styles.seatText}>Row {seat.rowLabel || seat.row}</Text>
-                            <Text style={styles.seatText}>Seat {seat.colLabel || seat.col}</Text>
-                            <Text style={styles.seatSubtext}>${seat.price} PAID</Text>
-                        </View>
-                    </View>
-                );
-            })}
-        </Page>
-    </Document>
-        );
+                    return (
+                        <TicketShell
+                            key={seat.id}
+                            eventName={eventName}
+                            dateDisplay={dateDisplay}
+                            venue={venue}
+                            orderId={order.id}
+                            qrData={qrData}
+                            stubTopLine={`Row ${seat.rowLabel || seat.row}`}
+                            stubTopLabel={`Seat ${seat.colLabel || seat.col}`}
+                            stubPrice={`$${Number(seat.price).toFixed(2)}`}
+                            leftContent={
+                                <View style={S.typePill}>
+                                    <View style={S.typePillBadge}>
+                                        <Text style={S.typePillText}>{ticketType}</Text>
+                                    </View>
+                                </View>
+                            }
+                        />
+                    );
+                })}
+            </Page>
+        </Document>
+    );
 };

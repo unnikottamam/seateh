@@ -73,7 +73,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ received: true });
 }
 
-async function finalizeOrder(orderId: string | undefined | null, email: string | null | undefined) {
+async function finalizeOrder(orderId: string | undefined | null, stripeEmail: string | null | undefined) {
     if (!orderId) return;
 
     const order = await prisma.order.findUnique({ where: { id: orderId } });
@@ -91,7 +91,9 @@ async function finalizeOrder(orderId: string | undefined | null, email: string |
         });
     }
 
-    if (email) {
-        await sendOrderConfirmationEmail(orderId, email);
+    // Use email from Stripe event; fall back to what we stored on the order
+    const emailTo = stripeEmail || order.email;
+    if (emailTo) {
+        await sendOrderConfirmationEmail(orderId, emailTo);
     }
 }

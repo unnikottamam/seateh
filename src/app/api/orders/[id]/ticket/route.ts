@@ -43,6 +43,7 @@ export async function GET(request: Request, { params }: { params: { id: string }
             eventEndDate: order.event?.endDate,
             timezone: order.event?.timezone,
             locationName: (order.event as any)?.location?.name,
+            ticketSelections: (order as any).ticketSelections ?? [],
         });
 
         const stream = await renderToStream(element as any);

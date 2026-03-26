@@ -13,8 +13,9 @@ import { StatusDialog } from "@/components/ui/StatusDialog"
 import { cn } from "@/lib/utils"
 import {
     Ticket, Minus, Plus, Loader2, Mail, ShieldCheck,
-    RefreshCw, AlertCircle, ArrowRight, Baby, Download,
+    RefreshCw, AlertCircle, ArrowRight, Baby, Download, FileText,
 } from "lucide-react"
+import TermsAndConditionsModal from "@/components/TermsAndConditionsModal"
 import { loadStripe, type Stripe } from "@stripe/stripe-js"
 import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js"
 import { normaliseTicketConfig, type EventTicketConfig } from "./admin/EventTicketTypesEditor"
@@ -246,6 +247,7 @@ interface Props {
     eventSlug: string
     /** compact=true when embedded in sidebar/inline — removes outer max-width centering */
     compact?: boolean
+    faqs?: { question: string; answer: string; icon?: string | null }[]
 }
 
 export default function TicketOnlyReserve({
@@ -259,8 +261,11 @@ export default function TicketOnlyReserve({
     orgSlug,
     eventSlug,
     compact = false,
+    faqs = [],
 }: Props) {
     const { data: session } = authClient.useSession()
+    const [termsOpen, setTermsOpen] = useState(false)
+    const [termsAccepted, setTermsAccepted] = useState(false)
 
     // Normalise: accept either a v2 config object or legacy array
     const config: EventTicketConfig = ticketConfigProp
@@ -817,14 +822,36 @@ export default function TicketOnlyReserve({
                                         </div>
                                     </div>
                                 )}
+                                {/* T&C consent */}
+                                <div className="flex items-start gap-3 p-3.5 rounded-xl border border-neutral-800 bg-neutral-900/40">
+                                    <input
+                                        type="checkbox"
+                                        id="tc-ticket"
+                                        checked={termsAccepted}
+                                        onChange={e => setTermsAccepted(e.target.checked)}
+                                        className="mt-0.5 w-4 h-4 rounded border-neutral-600 bg-neutral-800 accent-emerald-500 cursor-pointer shrink-0"
+                                    />
+                                    <label htmlFor="tc-ticket" className="text-xs text-gray-400 leading-relaxed cursor-pointer">
+                                        I agree to the{" "}
+                                        <button
+                                            type="button"
+                                            onClick={() => setTermsOpen(true)}
+                                            className="text-emerald-400 hover:text-emerald-300 underline underline-offset-2 font-bold"
+                                        >
+                                            Terms & Conditions
+                                        </button>
+                                        {" "}for this event.
+                                    </label>
+                                </div>
+
                                 <div className="flex items-center gap-3 pt-2 mt-1 border-t border-neutral-800">
                                     <Button type="button" variant="ghost" className="mr-auto hover:bg-neutral-900 text-gray-500 hover:text-white h-10 px-4 rounded-xl" onClick={closeCheckout}>
                                         Cancel
                                     </Button>
                                     <Button
                                         type="submit"
-                                        disabled={isSubmitting || (!isFree && !hasGateway)}
-                                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-black h-10 px-5 rounded-xl shadow-lg shadow-emerald-600/20"
+                                        disabled={isSubmitting || (!isFree && !hasGateway) || !termsAccepted}
+                                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-black h-10 px-5 rounded-xl shadow-lg shadow-emerald-600/20 disabled:opacity-50"
                                     >
                                         {isSubmitting
                                             ? <><Loader2 className="animate-spin w-4 h-4 mr-2" />Please wait…</>
@@ -870,6 +897,12 @@ export default function TicketOnlyReserve({
                 open={statusConfig.open}
                 onOpenChange={(o: boolean) => setStatusConfig((p: any) => ({ ...p, open: o }))}
                 {...statusConfig}
+            />
+
+            <TermsAndConditionsModal
+                open={termsOpen}
+                onClose={() => setTermsOpen(false)}
+                faqs={faqs}
             />
         </>
     )

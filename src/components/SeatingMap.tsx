@@ -26,9 +26,10 @@ import PaymentSuccessDialog from './PaymentSuccessDialog';
 export interface SeatingMapProps {
     eventId: string;
     isAdminMode?: boolean;
+    faqs?: { question: string; answer: string; icon?: string | null }[];
 }
 
-export default function SeatingMap({ eventId, isAdminMode = false }: SeatingMapProps) {
+export default function SeatingMap({ eventId, isAdminMode = false, faqs = [] }: SeatingMapProps) {
     const [selectedSeats, setSelectedSeats] = useState<Seat[]>([]);
     const [currentLevel, setCurrentLevel] = useState('Main Floor');
     const [showCheckout, setShowCheckout] = useState(false);
@@ -513,6 +514,7 @@ export default function SeatingMap({ eventId, isAdminMode = false }: SeatingMapP
                         hasGateway={event?.hasGateway !== false}
                         sections={event?.sections || []}
                         ticketSelections={isSequentialMode ? buildTicketSelections() : undefined}
+                        faqs={faqs}
                         onCancel={() => {
                             setShowCheckout(false);
                             if (lockToken) {

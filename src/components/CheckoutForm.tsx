@@ -3,6 +3,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { authClient } from "@/lib/auth-client"
 import { Loader2, Mail, ShieldCheck, RefreshCw, Minus, Plus, Baby, AlertCircle, Users } from "lucide-react"
+import TermsAndConditionsModal from "@/components/TermsAndConditionsModal"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
@@ -681,6 +682,7 @@ export interface CheckoutFormProps {
     sections?: SeatingSection[]
     /** Pre-built ticket selections from sequential seat picking (v2) */
     ticketSelections?: SeatTicketSelection[]
+    faqs?: { question: string; answer: string; icon?: string | null }[]
     onCancel: () => void
     onSuccess: (orderId: string) => void
 }
@@ -693,11 +695,14 @@ export default function CheckoutForm({
     hasGateway = true,
     sections = [],
     ticketSelections: incomingTicketSelections = [],
+    faqs = [],
     onCancel,
     onSuccess,
 }: CheckoutFormProps) {
     const { data: session } = authClient.useSession()
     const [step, setStep] = useState<'contact' | 'attendees' | 'otp' | 'stripe'>('contact')
+    const [termsOpen, setTermsOpen] = useState(false)
+    const [termsAccepted, setTermsAccepted] = useState(false)
     const [otpData, setOtpData] = useState<{ otpId: string; expiresAt: string } | null>(null)
     const [stripeData, setStripeData] = useState<{ clientSecret: string; orderId: string; publishableKey: string } | null>(null)
     const [stripePromise, setStripePromise] = useState<Promise<Stripe | null> | null>(null)
@@ -923,11 +928,33 @@ export default function CheckoutForm({
                         <p className="text-xs text-gray-400">Next step: add details for each attendee.</p>
                     </div>
                 )}
+                {/* T&C consent */}
+                <div className="flex items-start gap-3 p-3 rounded-xl border border-neutral-800 bg-neutral-900/40">
+                    <input
+                        type="checkbox"
+                        id="tc-checkout"
+                        checked={termsAccepted}
+                        onChange={e => setTermsAccepted(e.target.checked)}
+                        className="mt-0.5 w-4 h-4 rounded border-neutral-600 bg-neutral-800 accent-emerald-500 cursor-pointer shrink-0"
+                    />
+                    <label htmlFor="tc-checkout" className="text-xs text-gray-400 leading-relaxed cursor-pointer">
+                        I agree to the{" "}
+                        <button
+                            type="button"
+                            onClick={() => setTermsOpen(true)}
+                            className="text-emerald-400 hover:text-emerald-300 underline underline-offset-2 font-bold"
+                        >
+                            Terms & Conditions
+                        </button>
+                        {" "}for this event.
+                    </label>
+                </div>
+
                 <div className="flex justify-end gap-3 mt-2">
                     <Button type="button" variant="ghost" className="hover:bg-neutral-900 text-gray-400 hover:text-white" onClick={() => setShowCancelConfirm(true)}>
                         Cancel
                     </Button>
-                    <Button type="submit" disabled={isSubmitting || (!isFree && !hasGateway)}>
+                    <Button type="submit" disabled={isSubmitting || (!isFree && !hasGateway) || !termsAccepted}>
                         {isSubmitting
                             ? <><Loader2 className="animate-spin w-4 h-4 mr-2" />Please wait...</>
                             : selectedSeats.length > 1
@@ -939,6 +966,7 @@ export default function CheckoutForm({
             </form>
             <StatusDialog open={statusConfig.open} onOpenChange={(o: boolean) => setStatusConfig((p: any) => ({ ...p, open: o }))} {...statusConfig} />
             <StatusDialog open={showCancelConfirm} onOpenChange={setShowCancelConfirm} type="confirm" title="Cancel Checkout?" description="Are you sure? The seats you have selected will be released." cancelLabel="Yes, Release Seats" confirmLabel="Keep Seats" onConfirm={() => setShowCancelConfirm(false)} onCancelClick={onCancel} />
+            <TermsAndConditionsModal open={termsOpen} onClose={() => setTermsOpen(false)} faqs={faqs} />
         </>
     )
 }

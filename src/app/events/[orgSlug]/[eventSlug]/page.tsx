@@ -424,6 +424,7 @@ export default async function EventPage({ params }: { params: PageParams }) {
                                     soldCounts={soldCounts}
                                     orgSlug={orgSlug}
                                     eventSlug={eventSlug}
+                                    faqs={mergedFaqItems}
                                     compact
                                 />
                             </div>

@@ -77,8 +77,8 @@ export async function POST(request: Request) {
 
         const order = await prisma.order.create({
             data: {
-                name: session?.user?.name || name,
-                email: session?.user?.email || email,
+                name,
+                email,
                 userId: session?.user?.id || null,
                 eventId,
                 total: totalAmount,
@@ -111,10 +111,7 @@ export async function POST(request: Request) {
                 orderId: order.id,
                 gatewayId: gateway.id,
                 items: lineItems,
-                customer: {
-                    email: session?.user?.email || email,
-                    name: session?.user?.name || name,
-                },
+                customer: { email, name },
             })
 
             return NextResponse.json({
