@@ -259,8 +259,7 @@ export default function RegisterPage() {
           <Link href="/" className="text-xl font-black tracking-tight hover:opacity-80 transition-opacity">
             Seat<span className="text-emerald-400">Eh</span>
           </Link>
-          <p className="text-xs text-gray-600 uppercase tracking-widest">© {new Date().getFullYear()} SeatEh · Smarter Ticketing for Live Events</p>
-          <Link href="/admin" className="text-xs text-gray-600 hover:text-gray-400 transition-colors">Admin Dashboard</Link>
+          <p className="text-xs text-gray-600 uppercase tracking-widest">© 2026 SeatEh · Smarter Ticketing for Live Events</p>
         </div>
       </footer>
     </div>

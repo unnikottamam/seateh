@@ -1,35 +1,40 @@
 "use client"
 
 import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, ArrowLeft, MailCheck, CheckCircle2, ArrowRight } from "lucide-react";
 import Link from 'next/link';
-import React from 'react';
 import { authClient } from '@/lib/auth-client';
 
+const formSchema = z.object({
+    email: z.string().min(1, "Email address is required").email("Please enter a valid email address"),
+});
+
+type ForgotPasswordValues = z.infer<typeof formSchema>;
+
 export default function ForgotPasswordPage() {
-    const [email, setEmail] = useState("");
-    const [loading, setLoading] = useState(false);
     const [success, setSuccess] = useState(false);
-    const [error, setError] = useState("");
+    const [serverError, setServerError] = useState("");
 
-    const onSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setLoading(true);
-        setError("");
+    const { register, handleSubmit, getValues, formState: { errors, isSubmitting } } = useForm<ForgotPasswordValues>({
+        resolver: zodResolver(formSchema),
+    });
 
+    const onSubmit = async (data: ForgotPasswordValues) => {
+        setServerError("");
         try {
             await authClient.requestPasswordReset({
-                email,
+                email: data.email,
                 redirectTo: `${window.location.origin}/reset-password`,
             });
             setSuccess(true);
         } catch {
-            setError("Something went wrong. Please try again.");
-        } finally {
-            setLoading(false);
+            setServerError("Something went wrong. Please try again.");
         }
     };
 
@@ -78,7 +83,7 @@ export default function ForgotPasswordPage() {
                                     <CheckCircle2 className="text-emerald-400 shrink-0 mt-0.5" size={18} />
                                     <div className="text-emerald-400 text-sm">
                                         <p className="font-bold mb-1">Check your inbox</p>
-                                        <p className="opacity-80 font-medium">If an account exists for <span className="font-black">{email}</span>, a reset link is on its way.</p>
+                                        <p className="opacity-80 font-medium">If an account exists for <span className="font-black">{getValues("email")}</span>, a reset link is on its way.</p>
                                     </div>
                                 </div>
                                 <Button className="w-full h-12 bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase tracking-widest text-xs rounded-xl shadow-lg shadow-emerald-500/20" asChild>
@@ -86,10 +91,10 @@ export default function ForgotPasswordPage() {
                                 </Button>
                             </div>
                         ) : (
-                            <form onSubmit={onSubmit} className="space-y-6">
-                                {error && (
+                            <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+                                {serverError && (
                                     <div className="p-3 bg-red-500/10 border border-red-500/20 text-red-400 text-[10px] font-bold uppercase tracking-widest rounded-lg">
-                                        {error}
+                                        {serverError}
                                     </div>
                                 )}
 
@@ -100,18 +105,17 @@ export default function ForgotPasswordPage() {
                                         type="email"
                                         placeholder="name@example.com"
                                         className="h-12 bg-neutral-950/50 border-neutral-800 focus:ring-emerald-500/20 font-medium rounded-xl"
-                                        value={email}
-                                        onChange={(e) => setEmail(e.target.value)}
-                                        required
+                                        {...register("email")}
                                     />
+                                    {errors.email && <p className="text-red-500 text-[10px] font-bold uppercase tracking-wider">{errors.email.message}</p>}
                                 </div>
 
                                 <Button
                                     type="submit"
-                                    disabled={loading}
+                                    disabled={isSubmitting}
                                     className="w-full h-12 bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase tracking-widest text-xs transition-all shadow-lg shadow-emerald-500/20 rounded-xl"
                                 >
-                                    {loading
+                                    {isSubmitting
                                         ? <Loader2 className="w-4 h-4 animate-spin" />
                                         : <span className="flex items-center gap-2">Send Reset Link <ArrowRight size={14} /></span>
                                     }
@@ -127,8 +131,7 @@ export default function ForgotPasswordPage() {
                     <Link href="/" className="text-xl font-black tracking-tight hover:opacity-80 transition-opacity">
                         Seat<span className="text-emerald-400">Eh</span>
                     </Link>
-                    <p className="text-xs text-gray-600 uppercase tracking-widest">© {new Date().getFullYear()} SeatEh · Smarter Ticketing for Live Events</p>
-                    <Link href="/admin" className="text-xs text-gray-600 hover:text-gray-400 transition-colors">Admin Dashboard</Link>
+                    <p className="text-xs text-gray-600 uppercase tracking-widest">© 2026 SeatEh · Smarter Ticketing for Live Events</p>
                 </div>
             </footer>
         </div>
