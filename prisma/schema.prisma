@@ -33,7 +33,7 @@ model PaymentGateway {
   provider               String   @default("STRIPE")
   publishableKey         String   @map("publishable_key")
   secretKeyEncrypted     String   @map("secret_key_encrypted")
-  webhookSecretEncrypted String?  @map("webhook_secret_encrypted")
+  webhookSecretEncrypted String   @map("webhook_secret_encrypted")
   isDefault              Boolean  @default(false) @map("is_default")
   createdAt              DateTime @default(now()) @map("created_at")
   updatedAt              DateTime @default(now()) @updatedAt @map("updated_at")

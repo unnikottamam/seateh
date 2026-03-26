@@ -165,6 +165,13 @@ function PaymentGatewaySection({ userId, sectionRef, highlighted }: { userId: st
                             </div>
                             <div className="space-y-2">
                                 <Label className="text-xs text-gray-400 uppercase tracking-widest">Webhook Secret <span className="text-red-400 ml-1 normal-case tracking-normal font-normal">Required for payments</span></Label>
+                                <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-neutral-900/80 border border-neutral-700">
+                                    <span className="text-[10px] text-gray-500 uppercase tracking-widest shrink-0">Stripe Endpoint URL</span>
+                                    <code className="text-[11px] text-emerald-400 font-mono flex-1 truncate select-all">
+                                        {(typeof window !== 'undefined' ? window.location.origin : process.env.NEXT_PUBLIC_APP_URL || '')}/api/webhooks/payments
+                                    </code>
+                                </div>
+                                <p className="text-[10px] text-gray-600">Register this URL in your Stripe Dashboard → Developers → Webhooks, then paste the signing secret below.</p>
                                 <Input type="password" value={form.webhookSecret} onChange={e => setForm(p => ({ ...p, webhookSecret: e.target.value }))} placeholder="whsec_..." className="h-10 bg-neutral-900 border-neutral-800 text-white font-mono text-xs" required />
                             </div>
                             <div className="flex items-center gap-3 cursor-pointer" onClick={() => setForm(p => ({ ...p, isDefault: !p.isDefault }))}>

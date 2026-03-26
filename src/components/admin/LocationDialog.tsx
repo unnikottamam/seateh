@@ -107,6 +107,7 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
     const [bookedSeats, setBookedSeats] = useState<BookedSeat[]>([]);
     const [lockedSections, setLockedSections] = useState<Record<string, { minPrice: number }>>({});
     const [lockedCategories, setLockedCategories] = useState<string[]>([]);
+    const [lockedSectionCategories, setLockedSectionCategories] = useState<Record<string, Record<string, number>>>({});
     const [sections, setSections] = useState<SeatingSection[]>([
         { name: 'VIP', price: 100, color: '#f59e0b' },
         { name: 'Regular', price: 50, color: '#2563eb' }
@@ -163,6 +164,7 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                         setBookedSeats(data.bookedSeats || []);
                         setLockedSections(data.lockedSections || {});
                         setLockedCategories(data.lockedCategories || []);
+                        setLockedSectionCategories(data.lockedSectionCategories || {});
                     })
                     .catch(() => setBookedSeats([]));
             } else {
@@ -174,6 +176,7 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                 setBookedSeats([]);
                 setLockedSections({});
                 setLockedCategories([]);
+                setLockedSectionCategories({});
                 setSections([
                     { name: 'VIP', price: 100, color: '#f59e0b' },
                     { name: 'Regular', price: 50, color: '#2563eb' }
@@ -673,12 +676,17 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                                                                                             <span className="text-[9px] font-black text-emerald-400">Free</span>
                                                                                         </div>
                                                                                     ) : enabled ? (
-                                                                                        <NumericInput
-                                                                                            value={getCatPrice(idx, cat.label)}
-                                                                                            onChange={(val) => setCatPrice(idx, cat.label, val)}
-                                                                                            min={0}
-                                                                                            className="h-9 w-36 shrink-0"
-                                                                                        />
+                                                                                        <div className="flex flex-col items-end gap-0.5 shrink-0">
+                                                                                            <NumericInput
+                                                                                                value={getCatPrice(idx, cat.label)}
+                                                                                                onChange={(val) => setCatPrice(idx, cat.label, val)}
+                                                                                                min={lockedSectionCategories[section.name]?.[cat.label] ?? 0}
+                                                                                                className="h-9 w-36"
+                                                                                            />
+                                                                                            {lockedSectionCategories[section.name]?.[cat.label] !== undefined && (
+                                                                                                <span className="text-[9px] text-amber-400">min ${lockedSectionCategories[section.name][cat.label]}</span>
+                                                                                            )}
+                                                                                        </div>
                                                                                     ) : (
                                                                                         <span className="text-[9px] font-black uppercase tracking-wider text-red-500/60 shrink-0">Disabled</span>
                                                                                     )}

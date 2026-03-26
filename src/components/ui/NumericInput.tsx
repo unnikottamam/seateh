@@ -30,9 +30,19 @@ const NumericInput = React.forwardRef<HTMLInputElement, NumericInputProps>(
             onChange?.(val)
         }
 
+        const handleBlur = () => {
+            if (min !== undefined && value < min) onChange?.(min)
+            else if (max !== undefined && value > max) onChange?.(max)
+        }
+
+        const isBelowMin = min !== undefined && value < min;
+
         return (
             <div className={cn(
-                "relative flex items-center min-w-[120px] bg-neutral-950 border border-neutral-800 rounded-xl overflow-hidden focus-within:ring-1 focus-within:ring-emerald-500/50 focus-within:border-emerald-500/50 transition-all",
+                "relative flex items-center min-w-[120px] bg-neutral-950 border rounded-xl overflow-hidden focus-within:ring-1 transition-all",
+                isBelowMin
+                    ? "border-red-500/70 focus-within:ring-red-500/40 focus-within:border-red-500/70"
+                    : "border-neutral-800 focus-within:ring-emerald-500/50 focus-within:border-emerald-500/50",
                 className
             )}>
                 <button
@@ -49,6 +59,7 @@ const NumericInput = React.forwardRef<HTMLInputElement, NumericInputProps>(
                     ref={ref}
                     value={value}
                     onChange={handleChange}
+                    onBlur={handleBlur}
                     className="h-10 w-full bg-transparent border-none text-center font-black text-sm focus-visible:ring-0 focus-visible:ring-offset-0 px-10 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                 />
                 <button

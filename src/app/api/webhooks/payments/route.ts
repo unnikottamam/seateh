@@ -12,43 +12,40 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'Missing signature' }, { status: 400 });
     }
 
-    // ── Resolve which org's webhook secret to use ─────────────────────────────
+    // ── Resolve which org's gateway to use ────────────────────────────────────
     // Parse the raw payload (unsigned) to extract gatewayId from metadata.
     // We use this only to look up the right signing secret — the actual event
     // object we trust comes from constructEvent() after signature verification.
     let webhookSecret: string | undefined;
+    let secretKey: string | undefined;
+
     try {
         const raw = JSON.parse(payload);
-        const gatewayId: string | undefined =
-            raw?.data?.object?.metadata?.gatewayId;
+        const gatewayId: string | undefined = raw?.data?.object?.metadata?.gatewayId;
 
         if (gatewayId) {
             const gw = await prisma.paymentGateway.findUnique({
                 where: { id: gatewayId },
                 select: { webhookSecretEncrypted: true, secretKeyEncrypted: true },
             });
-            if (gw?.webhookSecretEncrypted) {
+            if (gw) {
                 webhookSecret = decrypt(gw.webhookSecretEncrypted);
+                secretKey = decrypt(gw.secretKeyEncrypted);
             }
         }
     } catch {
-        // Parsing failed — fall through to env var fallback
+        // Parsing failed — will reject below
     }
 
-    // Fall back to global env var (covers local dev with Stripe CLI)
-    if (!webhookSecret) {
-        webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
-    }
-
-    if (!webhookSecret) {
-        console.error('Webhook secret not configured for this request.');
+    if (!webhookSecret || !secretKey) {
+        console.error('Webhook: could not resolve org gateway from payload metadata.');
         return NextResponse.json({ error: 'Webhook secret not configured' }, { status: 400 });
     }
 
-    // ── Verify signature with the resolved secret ─────────────────────────────
+    // ── Verify signature with the org's webhook secret ────────────────────────
     let event: Stripe.Event;
     try {
-        const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || '');
+        const stripe = new Stripe(secretKey);
         event = stripe.webhooks.constructEvent(payload, signature, webhookSecret);
     } catch (err: any) {
         console.error('Webhook signature verification failed:', err.message);

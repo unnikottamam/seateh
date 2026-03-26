@@ -6,7 +6,7 @@ export interface ResolvedGateway {
     id: string
     publishableKey: string
     secretKey: string
-    webhookSecret: string | null
+    webhookSecret: string
     provider: StripeProvider
 }
 
@@ -37,13 +37,13 @@ export async function resolveGatewayForEvent(eventId: string): Promise<ResolvedG
     if (!gw) return null
 
     const secretKey = decrypt(gw.secretKeyEncrypted)
-    const webhookSecret = gw.webhookSecretEncrypted ? decrypt(gw.webhookSecretEncrypted) : null
+    const webhookSecret = decrypt(gw.webhookSecretEncrypted)
 
     return {
         id: gw.id,
         publishableKey: gw.publishableKey,
         secretKey,
         webhookSecret,
-        provider: new StripeProvider(secretKey, webhookSecret ?? undefined),
+        provider: new StripeProvider(secretKey, webhookSecret),
     }
 }

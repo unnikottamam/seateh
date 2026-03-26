@@ -310,6 +310,38 @@ export default function EventDialog({
 
     const onSubmit = async (data: EventFormValues) => {
         try {
+            // Client-side price floor validation for TICKET_ONLY events
+            if (data.eventType === 'TICKET_ONLY' && ticketConstraints) {
+                for (const tt of ticketConfig.ticketTypes || []) {
+                    const constraint = ticketConstraints.lockedTicketTypes?.[tt.name];
+                    if (!constraint) continue;
+                    if (ticketConfig.categories.length === 0) {
+                        // Base price check
+                        if ((tt.basePrice ?? 0) < constraint.minBasePrice) {
+                            setStatusConfig({
+                                open: true, type: 'error',
+                                title: 'Price Reduction Not Allowed',
+                                description: `"${tt.name}" price cannot be reduced below $${constraint.minBasePrice} — customers have already paid this amount.`,
+                            });
+                            return;
+                        }
+                    } else {
+                        // Per-category price check
+                        for (const [catLabel, minCatPrice] of Object.entries(constraint.minCatPrices)) {
+                            const newCatPrice = tt.prices?.[catLabel] ?? 0;
+                            if (newCatPrice < minCatPrice) {
+                                setStatusConfig({
+                                    open: true, type: 'error',
+                                    title: 'Price Reduction Not Allowed',
+                                    description: `"${tt.name} — ${catLabel}" price cannot be reduced below $${minCatPrice} — customers have already paid this amount.`,
+                                });
+                                return;
+                            }
+                        }
+                    }
+                }
+            }
+
             const url = isEdit ? `/api/events/${event?.id}` : '/api/events';
             const method = isEdit ? 'PUT' : 'POST';
 

@@ -2,23 +2,16 @@ import Stripe from 'stripe'
 import { PaymentProvider, type PaymentIntentData, type PaymentIntentResult } from './interface'
 
 export class StripeProvider extends PaymentProvider {
-    private stripe: Stripe | null
-    private webhookSecret: string | undefined
+    private stripe: Stripe
+    private webhookSecret: string
 
-    constructor(secretKey?: string, webhookSecret?: string) {
+    constructor(secretKey: string, webhookSecret: string) {
         super()
-        const key = secretKey ?? process.env.STRIPE_SECRET_KEY
-        this.stripe = key ? new Stripe(key) : null
-        this.webhookSecret = webhookSecret ?? process.env.STRIPE_WEBHOOK_SECRET
-        if (!this.stripe) {
-            console.warn('StripeProvider: no secret key provided — running in mock mode.')
-        }
+        this.stripe = new Stripe(secretKey)
+        this.webhookSecret = webhookSecret
     }
 
     async createIntent({ amount, currency = 'cad', orderId, gatewayId, customer }: PaymentIntentData): Promise<PaymentIntentResult> {
-        if (!this.stripe) {
-            return { id: `mock_${Date.now()}`, clientSecret: 'mock_secret' }
-        }
         const paymentIntent = await this.stripe.paymentIntents.create({
             amount: this.formatAmount(amount),
             currency,
@@ -34,12 +27,6 @@ export class StripeProvider extends PaymentProvider {
     }
 
     async verifyWebhook(payload: string, signature: string): Promise<any> {
-        if (!this.stripe || !this.webhookSecret) {
-            throw new Error('Stripe or webhook secret is not configured.')
-        }
         return this.stripe.webhooks.constructEvent(payload, signature, this.webhookSecret)
     }
 }
-
-// Default singleton using env vars (backward-compatible)
-export const stripeProvider = new StripeProvider()

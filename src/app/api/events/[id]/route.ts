@@ -86,6 +86,42 @@ export async function PUT(
             }
         }
 
+        // Validate price floors for TICKET_ONLY events: prevent reducing prices below what customers paid
+        if (body.ticketTypes) {
+            const incomingTypes: any[] = body.ticketTypes?.ticketTypes || [];
+            if (incomingTypes.length > 0) {
+                const orders = await prisma.order.findMany({
+                    where: { eventId: id, status: { in: ['PENDING', 'CONFIRMED', 'PAID', 'MANUAL_RESERVED'] } },
+                    select: { ticketSelections: true },
+                });
+                for (const order of orders) {
+                    const sels = order.ticketSelections as any[];
+                    if (!Array.isArray(sels)) continue;
+                    for (const sel of sels) {
+                        if (!sel.name) continue;
+                        const incoming = incomingTypes.find((t: any) => t.name === sel.name);
+                        if (!incoming) continue;
+                        const soldPrice = sel.price ?? 0;
+                        if (sel.subType) {
+                            const newCatPrice = incoming.prices?.[sel.subType] ?? 0;
+                            if (newCatPrice < soldPrice) {
+                                return NextResponse.json({
+                                    error: `Cannot reduce "${sel.name} — ${sel.subType}" price below $${soldPrice} (customers have already paid this amount).`
+                                }, { status: 400 });
+                            }
+                        } else {
+                            const newBasePrice = incoming.basePrice ?? 0;
+                            if (newBasePrice < soldPrice) {
+                                return NextResponse.json({
+                                    error: `Cannot reduce "${sel.name}" price below $${soldPrice} (customers have already paid this amount).`
+                                }, { status: 400 });
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // Update event
         const updatedEvent = await prisma.event.update({
             where: { id },

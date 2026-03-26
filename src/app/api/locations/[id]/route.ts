@@ -27,7 +27,7 @@ export async function GET(
             ? await prisma.seat.findMany({
                 where: {
                     eventId: { in: eventIds },
-                    status: 'SOLD',
+                    status: { in: ['SOLD', 'MANUAL_RESERVED'] },
                 },
                 select: { row: true, col: true, level: true, type: true, status: true, price: true },
             })
@@ -42,13 +42,15 @@ export async function GET(
             };
         }
 
-        // Build locked category labels from ticketSelections on orders for these events
+        // Build locked category labels + per-section-category min prices from orders
         const lockedCategories: string[] = [];
+        // lockedSectionCategories: { [sectionName]: { [catLabel]: minPrice } }
+        const lockedSectionCategories: Record<string, Record<string, number>> = {};
         if (eventIds.length > 0) {
             const orders = await prisma.order.findMany({
                 where: {
                     eventId: { in: eventIds },
-                    status: { in: ['CONFIRMED', 'PAID', 'MANUAL_RESERVED'] },
+                    status: { in: ['PENDING', 'CONFIRMED', 'PAID', 'MANUAL_RESERVED'] },
                 },
                 select: { ticketSelections: true },
             });
@@ -58,6 +60,14 @@ export async function GET(
                 if (!Array.isArray(sels)) continue;
                 for (const sel of sels) {
                     if (sel.subType) labelSet.add(sel.subType);
+                    // Track per-section-category min prices (SEAT_SELECTION orders have sectionName)
+                    if (sel.sectionName && sel.subType && sel.price != null) {
+                        if (!lockedSectionCategories[sel.sectionName]) lockedSectionCategories[sel.sectionName] = {};
+                        const prev = lockedSectionCategories[sel.sectionName][sel.subType];
+                        lockedSectionCategories[sel.sectionName][sel.subType] = prev !== undefined
+                            ? Math.min(prev, sel.price)
+                            : sel.price;
+                    }
                 }
             }
             Array.from(labelSet).forEach(l => lockedCategories.push(l));
@@ -73,6 +83,7 @@ export async function GET(
             name: location.name,
             lockedSections,
             lockedCategories,
+            lockedSectionCategories,
         });
     } catch (error: any) {
         console.error('Error fetching location booking data:', error);
@@ -107,9 +118,9 @@ export async function PUT(
             const bookedSeats = await prisma.seat.findMany({
                 where: {
                     eventId: { in: eventIds },
-                    status: 'SOLD',
+                    status: { in: ['SOLD', 'MANUAL_RESERVED'] },
                 },
-                select: { row: true, col: true, level: true, type: true, status: true },
+                select: { row: true, col: true, level: true, type: true, status: true, price: true },
             });
 
             if (bookedSeats.length > 0) {
@@ -135,6 +146,41 @@ export async function PUT(
                         error: `Cannot modify ${conflictingSeats.length} seat(s) that are already sold or booked:\n${seatList}`,
                         conflictingSeats,
                     }, { status: 409 });
+                }
+
+                // Validate section price floors: prevent reducing below minimum sold seat price
+                if (body.sections && Array.isArray(body.sections) && bookedSeats.length > 0) {
+                    const soldMinBySectionName: Record<string, number> = {};
+                    for (const seat of bookedSeats) {
+                        if ((seat as any).price != null) {
+                            const prev = soldMinBySectionName[seat.type];
+                            soldMinBySectionName[seat.type] = prev !== undefined
+                                ? Math.min(prev, (seat as any).price)
+                                : (seat as any).price;
+                        }
+                    }
+                    for (const section of body.sections as any[]) {
+                        const minPrice = soldMinBySectionName[section.name];
+                        if (minPrice !== undefined && section.price < minPrice) {
+                            return NextResponse.json({
+                                error: `Cannot reduce "${section.name}" section price below $${minPrice} (customers have already paid this amount).`
+                            }, { status: 400 });
+                        }
+                        // Validate per-category prices within this section
+                        if (section.categoryPricing) {
+                            for (const [catLabel, catData] of Object.entries(section.categoryPricing as Record<string, any>)) {
+                                // catData has { price, enabled }
+                                if (!catData.enabled) continue;
+                                // We don't have per-category-per-section sold price server-side here,
+                                // so use the section's overall min as a conservative floor
+                                if (minPrice !== undefined && catData.price < minPrice) {
+                                    return NextResponse.json({
+                                        error: `Cannot reduce "${section.name} — ${catLabel}" price below $${minPrice} (customers have already paid this amount).`
+                                    }, { status: 400 });
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
