@@ -49,7 +49,7 @@ function StripePaymentForm({ total, orderId, onCancel, onSuccess }: {
     const [isProcessing, setIsProcessing] = useState(false)
     const [message, setMessage] = useState<string | null>(null)
 
-    const handleSubmit = async (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.SyntheticEvent) => {
         e.preventDefault()
         if (!stripe || !elements) return
         setIsProcessing(true)
@@ -113,8 +113,11 @@ function OtpStep({ otpId, expiresAt, firstName, lastName, email, seatCount, onSu
     const secs = String(secondsLeft % 60).padStart(2, '0')
     const expired = secondsLeft === 0
 
+    const confirmingRef = useRef(false)
     const handleConfirm = async () => {
         if (code.length !== 6) { setError('Please enter the 6-digit code.'); return }
+        if (confirmingRef.current) return
+        confirmingRef.current = true
         setLoading(true)
         setError(null)
         try {
@@ -130,6 +133,7 @@ function OtpStep({ otpId, expiresAt, firstName, lastName, email, seatCount, onSu
             setError('An error occurred. Please try again.')
         } finally {
             setLoading(false)
+            confirmingRef.current = false
         }
     }
 

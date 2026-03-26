@@ -15,6 +15,13 @@ export interface OrderConfirmationProps {
         type: string;
         price: number;
     }[];
+    ticketSelections?: {
+        name: string;
+        categoryLabel?: string;
+        subType?: string;
+        price: number;
+        quantity: number;
+    }[];
     eventName: string;
     eventDate: any;
     eventEndDate?: any;
@@ -22,7 +29,11 @@ export interface OrderConfirmationProps {
     locationName?: string;
 }
 
-const OrderConfirmationEmail: React.FC<OrderConfirmationProps> = ({ orderId, name, total, seats, eventName, eventDate, eventEndDate, timezone, locationName }) => {
+const OrderConfirmationEmail: React.FC<OrderConfirmationProps> = ({ orderId, name, total, seats, ticketSelections, eventName, eventDate, eventEndDate, timezone, locationName }) => {
+    const isTicketOnly = (!seats || seats.length === 0) && ticketSelections && ticketSelections.length > 0
+    const totalQty = isTicketOnly
+        ? ticketSelections!.reduce((sum, t) => sum + t.quantity, 0)
+        : seats?.length || 0
     const tz = timezone || 'America/Vancouver';
     const s = eventDate ? new Date(eventDate) : null;
     const e = eventEndDate ? new Date(eventEndDate) : null;
@@ -69,7 +80,7 @@ const OrderConfirmationEmail: React.FC<OrderConfirmationProps> = ({ orderId, nam
             {/* Header Section */}
             <div style={{ backgroundColor: '#10b981', padding: '40px', textAlign: 'center' }}>
                 <div style={{ fontSize: '12px', fontWeight: '900', letterSpacing: '0.3em', textTransform: 'uppercase', color: 'rgba(0,0,0,0.4)', marginBottom: '12px' }}>
-                    Purchase Confirmed
+                    {total === 0 ? 'Booking Confirmed' : 'Purchase Confirmed'}
                 </div>
                 <h1 style={{ fontSize: '32px', fontWeight: '900', margin: 0, color: '#000000', letterSpacing: '-0.04em' }}>
                     Enjoy the Show!
@@ -92,16 +103,48 @@ const OrderConfirmationEmail: React.FC<OrderConfirmationProps> = ({ orderId, nam
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '24px', borderBottom: '1px solid #262626', paddingBottom: '16px' } as any}>
                         <div>
                             <div style={{ fontSize: '10px', fontWeight: '900', color: '#525252', letterSpacing: '0.1em', textTransform: 'uppercase' }}>Items</div>
-                            <div style={{ fontSize: '18px', fontWeight: '900' }}>{seats.length} Tickets</div>
+                            <div style={{ fontSize: '18px', fontWeight: '900' }}>{totalQty} Ticket{totalQty !== 1 ? 's' : ''}</div>
                         </div>
                         <div style={{ textAlign: 'right' }}>
-                            <div style={{ fontSize: '10px', fontWeight: '900', color: '#525252', letterSpacing: '0.1em', textTransform: 'uppercase' }}>Total Paid</div>
-                            <div style={{ fontSize: '24px', fontWeight: '900', color: '#10b981' }}>${total}</div>
+                            <div style={{ fontSize: '10px', fontWeight: '900', color: '#525252', letterSpacing: '0.1em', textTransform: 'uppercase' }}>{total === 0 ? 'Total' : 'Total Paid'}</div>
+                            <div style={{ fontSize: '24px', fontWeight: '900', color: '#10b981' }}>{total === 0 ? 'Free' : `$${total}`}</div>
                         </div>
                     </div>
 
                     <div>
-                        {seats.map((seat, i) => (
+                        {isTicketOnly ? ticketSelections!.map((sel, i) => (
+                            <div key={i} style={{
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                padding: '12px',
+                                backgroundColor: '#171717',
+                                borderRadius: '12px',
+                                marginBottom: '8px'
+                            } as any}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' } as any}>
+                                    <div style={{
+                                        width: '40px',
+                                        height: '40px',
+                                        backgroundColor: '#262626',
+                                        borderRadius: '8px',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        fontSize: '18px'
+                                    } as any}>
+                                        🎟️
+                                    </div>
+                                    <div>
+                                        <div style={{ fontSize: '14px', fontWeight: '700' }}>
+                                            {sel.name}{sel.categoryLabel ? ` — ${sel.categoryLabel}` : sel.subType ? ` — ${sel.subType}` : ''}
+                                        </div>
+                                        <div style={{ fontSize: '10px', color: '#525252', fontWeight: '900', textTransform: 'uppercase' }}>QTY: {sel.quantity}</div>
+                                    </div>
+                                </div>
+                                <div style={{ fontWeight: '900', fontSize: '14px' }}>{sel.price === 0 ? 'Free' : `$${sel.price * sel.quantity}`}</div>
+                            </div>
+                        )) : seats.map((seat, i) => (
                             <div key={i} style={{
                                 display: 'flex',
                                 justifyContent: 'space-between',

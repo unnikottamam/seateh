@@ -229,7 +229,7 @@ export default function EventDialog({
                     fetch(`/api/events/${event.id}/constraints`)
                         .then(r => r.ok ? r.json() : null)
                         .then(data => { if (data) setTicketConstraints(data); })
-                        .catch(() => {});
+                        .catch(() => { });
                 } else {
                     setTicketConstraints(undefined);
                 }
@@ -359,11 +359,10 @@ export default function EventDialog({
                             <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-emerald-400 to-teal-300 bg-clip-text text-transparent">
                                 {isEdit ? 'Edit Event Details' : 'Create New Event'}
                             </DialogTitle>
-                            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border ${
-                                eventTypeValue === 'TICKET_ONLY'
-                                    ? 'bg-violet-500/10 border-violet-500/20 text-violet-400'
-                                    : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
-                            }`}>
+                            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border ${eventTypeValue === 'TICKET_ONLY'
+                                ? 'bg-violet-500/10 border-violet-500/20 text-violet-400'
+                                : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
+                                }`}>
                                 {eventTypeValue === 'TICKET_ONLY' ? <Ticket size={10} /> : <LayoutGrid size={10} />}
                                 {eventTypeValue === 'TICKET_ONLY' ? 'Tickets Only' : 'Seat Selection'}
                             </span>
@@ -432,7 +431,7 @@ export default function EventDialog({
                                         }
                                         title={
                                             (ticketConfig.ticketTypes || []).length === 0 ? "Add at least one ticket type to continue" :
-                                            (ticketConfig.ticketTypes || []).some(t => !t.name.trim()) ? "All ticket types must have a name" : undefined
+                                                (ticketConfig.ticketTypes || []).some(t => !t.name.trim()) ? "All ticket types must have a name" : undefined
                                         }
                                         className="h-11 px-8 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold transition-all gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
                                     >
@@ -444,262 +443,262 @@ export default function EventDialog({
 
                         {/* ── Event details form (SEAT_SELECTION always, TICKET_ONLY after step 1) ── */}
                         {(eventTypeValue !== 'TICKET_ONLY' || isEdit || ticketStep === 'details') && (
-                        <div className="space-y-4">
+                            <div className="space-y-4">
 
-                            {/* ── TICKET_ONLY: collapsible ticket config section ── */}
-                            {eventTypeValue === 'TICKET_ONLY' && (
-                                <div className="rounded-xl border border-violet-500/20 bg-violet-500/[0.04] overflow-hidden">
-                                    <button
-                                        type="button"
-                                        onClick={() => setTicketConfigEditing(v => !v)}
-                                        className="w-full flex items-center justify-between px-4 py-3 hover:bg-violet-500/[0.04] transition-colors"
-                                    >
-                                        <div className="flex items-center gap-2">
-                                            <Ticket size={14} className="text-violet-400" />
-                                            <span className="text-[11px] font-black uppercase tracking-widest text-violet-400">Ticket Types &amp; Categories</span>
-                                            <span className="text-[10px] text-gray-600 normal-case tracking-normal font-normal">
-                                                — {(ticketConfig.ticketTypes || []).length} type{(ticketConfig.ticketTypes || []).length !== 1 ? 's' : ''}
-                                                {ticketConfig.categories.length > 0 && `, ${ticketConfig.categories.length} categor${ticketConfig.categories.length !== 1 ? 'ies' : 'y'}`}
-                                            </span>
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-[10px] font-black uppercase tracking-widest text-gray-500">
-                                                {ticketConfigEditing ? 'Collapse' : 'Edit'}
-                                            </span>
-                                            {ticketConfigEditing ? <ChevronDown size={14} className="text-gray-500" /> : <Pencil size={12} className="text-gray-500" />}
-                                        </div>
-                                    </button>
-                                    {ticketConfigEditing && (
-                                        <div className="px-4 pb-4 space-y-3 border-t border-violet-500/10">
-                                            <EventTicketTypesEditor value={ticketConfig} onChange={setTicketConfig} constraints={ticketConstraints} />
-                                            <Button
-                                                type="button"
-                                                size="sm"
-                                                onClick={() => setTicketConfigEditing(false)}
-                                                className="w-full h-9 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-black uppercase tracking-widest"
-                                            >
-                                                Confirm Changes
-                                            </Button>
-                                        </div>
-                                    )}
+                                {/* ── TICKET_ONLY: collapsible ticket config section ── */}
+                                {eventTypeValue === 'TICKET_ONLY' && (
+                                    <div className="rounded-xl border border-violet-500/20 bg-violet-500/[0.04] overflow-hidden">
+                                        <button
+                                            type="button"
+                                            onClick={() => setTicketConfigEditing(v => !v)}
+                                            className="w-full flex items-center justify-between px-4 py-3 hover:bg-violet-500/[0.04] transition-colors"
+                                        >
+                                            <div className="flex items-center gap-2">
+                                                <Ticket size={14} className="text-violet-400" />
+                                                <span className="text-[11px] font-black uppercase tracking-widest text-violet-400">Ticket Types &amp; Categories</span>
+                                                <span className="text-[10px] text-gray-600 normal-case tracking-normal font-normal">
+                                                    — {(ticketConfig.ticketTypes || []).length} type{(ticketConfig.ticketTypes || []).length !== 1 ? 's' : ''}
+                                                    {ticketConfig.categories.length > 0 && `, ${ticketConfig.categories.length} categor${ticketConfig.categories.length !== 1 ? 'ies' : 'y'}`}
+                                                </span>
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-[10px] font-black uppercase tracking-widest text-gray-500">
+                                                    {ticketConfigEditing ? 'Collapse' : 'Edit'}
+                                                </span>
+                                                {ticketConfigEditing ? <ChevronDown size={14} className="text-gray-500" /> : <Pencil size={12} className="text-gray-500" />}
+                                            </div>
+                                        </button>
+                                        {ticketConfigEditing && (
+                                            <div className="px-4 pb-4 space-y-3 border-t border-violet-500/10">
+                                                <EventTicketTypesEditor value={ticketConfig} onChange={setTicketConfig} constraints={ticketConstraints} />
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    onClick={() => setTicketConfigEditing(false)}
+                                                    className="w-full h-9 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-black uppercase tracking-widest"
+                                                >
+                                                    Confirm Changes
+                                                </Button>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+
+                                {/* ── Event Poster ── */}
+                                <div className="space-y-2">
+                                    <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-500 ml-1">Event Poster</Label>
+                                    <CloudinaryUpload
+                                        value={imageValue || undefined}
+                                        onChange={(url) => setValue("image", url, { shouldValidate: true })}
+                                        onRemove={() => setValue("image", null, { shouldValidate: true })}
+                                    />
                                 </div>
-                            )}
 
-                            {/* ── Event Poster ── */}
-                            <div className="space-y-2">
-                                <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-500 ml-1">Event Poster</Label>
-                                <CloudinaryUpload
-                                    value={imageValue || undefined}
-                                    onChange={(url) => setValue("image", url, { shouldValidate: true })}
-                                    onRemove={() => setValue("image", null, { shouldValidate: true })}
-                                />
-                            </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="name" className="text-sm font-medium text-gray-300 ml-1">Event Name</Label>
+                                    <Input
+                                        id="name"
+                                        placeholder="Summer Music Festival"
+                                        className="h-11 bg-neutral-900 border-neutral-800 rounded-xl focus:ring-2 focus:ring-emerald-500/20"
+                                        {...register("name")}
+                                    />
+                                    {errors.name && <p className="text-red-500 text-xs mt-1 ml-1">{errors.name.message}</p>}
+                                </div>
 
-                            <div className="space-y-2">
-                                <Label htmlFor="name" className="text-sm font-medium text-gray-300 ml-1">Event Name</Label>
-                                <Input
-                                    id="name"
-                                    placeholder="Summer Music Festival"
-                                    className="h-11 bg-neutral-900 border-neutral-800 rounded-xl focus:ring-2 focus:ring-emerald-500/20"
-                                    {...register("name")}
-                                />
-                                {errors.name && <p className="text-red-500 text-xs mt-1 ml-1">{errors.name.message}</p>}
-                            </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="slug" className="text-sm font-medium text-gray-300 ml-1">URL Slug</Label>
+                                    <Input
+                                        id="slug"
+                                        placeholder="summer-music-festival"
+                                        className="h-11 bg-neutral-900 border-neutral-800 rounded-xl focus:ring-2 focus:ring-emerald-500/20 font-mono text-sm"
+                                        {...register("slug")}
+                                    />
+                                    {errors.slug && <p className="text-red-500 text-xs mt-1 ml-1">{errors.slug.message}</p>}
+                                </div>
 
-                            <div className="space-y-2">
-                                <Label htmlFor="slug" className="text-sm font-medium text-gray-300 ml-1">URL Slug</Label>
-                                <Input
-                                    id="slug"
-                                    placeholder="summer-music-festival"
-                                    className="h-11 bg-neutral-900 border-neutral-800 rounded-xl focus:ring-2 focus:ring-emerald-500/20 font-mono text-sm"
-                                    {...register("slug")}
-                                />
-                                {errors.slug && <p className="text-red-500 text-xs mt-1 ml-1">{errors.slug.message}</p>}
-                            </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="youtubeVideoUrl" className="text-sm font-medium text-gray-300 ml-1">YouTube Video Link (Optional)</Label>
+                                    <Input
+                                        id="youtubeVideoUrl"
+                                        placeholder="https://www.youtube.com/watch?v=..."
+                                        className="h-11 bg-neutral-900 border-neutral-800 rounded-xl focus:ring-2 focus:ring-emerald-500/20"
+                                        {...register("youtubeVideoUrl")}
+                                    />
+                                    {errors.youtubeVideoUrl && <p className="text-red-500 text-xs mt-1 ml-1">{errors.youtubeVideoUrl.message}</p>}
+                                </div>
 
-                            <div className="space-y-2">
-                                <Label htmlFor="youtubeVideoUrl" className="text-sm font-medium text-gray-300 ml-1">YouTube Video Link (Optional)</Label>
-                                <Input
-                                    id="youtubeVideoUrl"
-                                    placeholder="https://www.youtube.com/watch?v=..."
-                                    className="h-11 bg-neutral-900 border-neutral-800 rounded-xl focus:ring-2 focus:ring-emerald-500/20"
-                                    {...register("youtubeVideoUrl")}
-                                />
-                                {errors.youtubeVideoUrl && <p className="text-red-500 text-xs mt-1 ml-1">{errors.youtubeVideoUrl.message}</p>}
-                            </div>
+                                <div className="space-y-2">
+                                    <Label className="text-sm font-medium text-gray-300 ml-1">Event Description</Label>
+                                    <RichTextEditor
+                                        id={event?.id || 'new'}
+                                        value={descriptionValue || ""}
+                                        onChange={(val) => setValue("description", val, { shouldValidate: true })}
+                                        placeholder="Tell people more about your event..."
+                                    />
+                                    {errors.description && <p className="text-red-500 text-xs mt-1 ml-1">{errors.description.message}</p>}
+                                </div>
 
-                            <div className="space-y-2">
-                                <Label className="text-sm font-medium text-gray-300 ml-1">Event Description</Label>
-                                <RichTextEditor
-                                    id={event?.id || 'new'}
-                                    value={descriptionValue || ""}
-                                    onChange={(val) => setValue("description", val, { shouldValidate: true })}
-                                    placeholder="Tell people more about your event..."
-                                />
-                                {errors.description && <p className="text-red-500 text-xs mt-1 ml-1">{errors.description.message}</p>}
-                            </div>
+                                <div className="flex items-center gap-3 p-4 bg-neutral-900/50 border border-neutral-800 rounded-2xl group hover:border-emerald-500/30 transition-colors cursor-pointer" onClick={() => setValue("refundable", !refundableValue, { shouldValidate: true })}>
+                                    <div className="relative flex items-center">
+                                        <input
+                                            type="checkbox"
+                                            id="refundable-dialog"
+                                            checked={!!refundableValue}
+                                            onChange={(e) => setValue("refundable", e.target.checked, { shouldValidate: true })}
+                                            className="w-5 h-5 rounded border-neutral-700 bg-neutral-800 text-emerald-500 focus:ring-emerald-500/20 transition-all cursor-pointer accent-emerald-500"
+                                            onClick={(e) => e.stopPropagation()}
+                                        />
+                                    </div>
+                                    <div className="flex flex-col">
+                                        <Label htmlFor="refundable-dialog" className="text-sm font-bold text-gray-200 cursor-pointer select-none">
+                                            Refundable Tickets
+                                        </Label>
+                                        <p className="text-[10px] text-gray-500 uppercase tracking-widest font-black leading-none mt-1">
+                                            Allow refunds up to 24h before
+                                        </p>
+                                    </div>
+                                </div>
 
-                            <div className="flex items-center gap-3 p-4 bg-neutral-900/50 border border-neutral-800 rounded-2xl group hover:border-emerald-500/30 transition-colors cursor-pointer" onClick={() => setValue("refundable", !refundableValue, { shouldValidate: true })}>
-                                <div className="relative flex items-center">
+                                <div className="flex items-center gap-3 p-4 bg-neutral-900/50 border border-neutral-800 rounded-2xl group hover:border-emerald-500/30 transition-colors cursor-pointer" onClick={() => setValue("isFree", !isFreeValue, { shouldValidate: true })}>
                                     <input
                                         type="checkbox"
-                                        id="refundable-dialog"
-                                        checked={!!refundableValue}
-                                        onChange={(e) => setValue("refundable", e.target.checked, { shouldValidate: true })}
-                                        className="w-5 h-5 rounded border-neutral-700 bg-neutral-800 text-emerald-500 focus:ring-emerald-500/20 transition-all cursor-pointer accent-emerald-500"
-                                        onClick={(e) => e.stopPropagation()}
+                                        id="is-free-dialog"
+                                        checked={!!isFreeValue}
+                                        onChange={e => setValue("isFree", e.target.checked)}
+                                        className="w-5 h-5 rounded border-neutral-700 bg-neutral-800 text-emerald-500 accent-emerald-500 cursor-pointer"
+                                        onClick={e => e.stopPropagation()}
+                                    />
+                                    <div className="flex flex-col">
+                                        <Label htmlFor="is-free-dialog" className="text-sm font-bold text-gray-200 cursor-pointer select-none">
+                                            Free Event
+                                        </Label>
+                                        <p className="text-[10px] text-gray-500 uppercase tracking-widest font-black leading-none mt-1">
+                                            No payment required — OTP verification only
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <DateTimePicker
+                                        label="Start Date & Time"
+                                        value={startDateValue}
+                                        onChange={(val) => setValue("startDate", val, { shouldValidate: true })}
+                                        error={errors.startDate?.message}
+                                    />
+                                    <DateTimePicker
+                                        label="End Date & Time"
+                                        value={endDateValue}
+                                        onChange={(val) => setValue("endDate", val, { shouldValidate: true })}
+                                        error={errors.endDate?.message}
                                     />
                                 </div>
-                                <div className="flex flex-col">
-                                    <Label htmlFor="refundable-dialog" className="text-sm font-bold text-gray-200 cursor-pointer select-none">
-                                        Refundable Tickets
-                                    </Label>
-                                    <p className="text-[10px] text-gray-500 uppercase tracking-widest font-black leading-none mt-1">
-                                        Allow refunds up to 24h before
-                                    </p>
-                                </div>
-                            </div>
 
-                            <div className="flex items-center gap-3 p-4 bg-neutral-900/50 border border-neutral-800 rounded-2xl group hover:border-emerald-500/30 transition-colors cursor-pointer" onClick={() => setValue("isFree", !isFreeValue, { shouldValidate: true })}>
-                                <input
-                                    type="checkbox"
-                                    id="is-free-dialog"
-                                    checked={!!isFreeValue}
-                                    onChange={e => setValue("isFree", e.target.checked)}
-                                    className="w-5 h-5 rounded border-neutral-700 bg-neutral-800 text-emerald-500 accent-emerald-500 cursor-pointer"
-                                    onClick={e => e.stopPropagation()}
-                                />
-                                <div className="flex flex-col">
-                                    <Label htmlFor="is-free-dialog" className="text-sm font-bold text-gray-200 cursor-pointer select-none">
-                                        Free Event
-                                    </Label>
-                                    <p className="text-[10px] text-gray-500 uppercase tracking-widest font-black leading-none mt-1">
-                                        No payment required — OTP verification only
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <DateTimePicker
-                                    label="Start Date & Time"
-                                    value={startDateValue}
-                                    onChange={(val) => setValue("startDate", val, { shouldValidate: true })}
-                                    error={errors.startDate?.message}
-                                />
-                                <DateTimePicker
-                                    label="End Date & Time"
-                                    value={endDateValue}
-                                    onChange={(val) => setValue("endDate", val, { shouldValidate: true })}
-                                    error={errors.endDate?.message}
-                                />
-                            </div>
-
-                            <div className="space-y-2">
-                                <Label htmlFor="timezone" className="text-sm font-medium text-gray-300 ml-1">Timezone</Label>
-                                <Select
-                                    value={timezoneValue}
-                                    onValueChange={(val) => setValue("timezone", val)}
-                                    placeholder="Select timezone"
-                                    options={CANADIAN_TIMEZONES}
-                                    className="h-11"
-                                    searchable
-                                />
-                                {errors.timezone && <p className="text-red-500 text-xs mt-1 ml-1">{errors.timezone.message}</p>}
-                            </div>
-
-                            <div className="space-y-2">
-                                <Label htmlFor="locationId" className="text-sm font-medium text-gray-300 ml-1">
-                                    Location / Venue
-                                    {eventTypeValue === 'TICKET_ONLY' && (
-                                        <span className="ml-2 text-[10px] font-black uppercase tracking-widest text-gray-500">(used for address only)</span>
-                                    )}
-                                </Label>
-                                <Select
-                                    value={locationIdValue}
-                                    onValueChange={(val) => setValue("locationId", val)}
-                                    placeholder="Select a venue"
-                                    disabled={isEdit}
-                                    options={locations.filter(loc => {
-                                        const hasMap = Array.isArray(loc.seatingMap) ? loc.seatingMap.length > 0 : !!loc.seatingMap;
-                                        return eventTypeValue === 'SEAT_SELECTION' ? hasMap : !hasMap;
-                                    }).map(loc => ({ label: loc.name, value: loc.id }))}
-                                    className="h-11"
-                                />
-                                {errors.locationId && <p className="text-red-500 text-xs mt-1 ml-1">{errors.locationId.message}</p>}
-                            </div>
-
-                            {/* Organization selector — only visible to admins/super admins */}
-                            {!isOrgUser && (
                                 <div className="space-y-2">
-                                    <Label htmlFor="organizationId" className="text-sm font-medium text-gray-300 ml-1">
-                                        Organization <span className="text-red-400">*</span>
+                                    <Label htmlFor="timezone" className="text-sm font-medium text-gray-300 ml-1">Timezone</Label>
+                                    <Select
+                                        value={timezoneValue}
+                                        onValueChange={(val) => setValue("timezone", val)}
+                                        placeholder="Select timezone"
+                                        options={CANADIAN_TIMEZONES}
+                                        className="h-11"
+                                        searchable
+                                    />
+                                    {errors.timezone && <p className="text-red-500 text-xs mt-1 ml-1">{errors.timezone.message}</p>}
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label htmlFor="locationId" className="text-sm font-medium text-gray-300 ml-1">
+                                        Location / Venue
+                                        {eventTypeValue === 'TICKET_ONLY' && (
+                                            <span className="ml-2 text-[10px] font-black uppercase tracking-widest text-gray-500">(used for address only)</span>
+                                        )}
                                     </Label>
                                     <Select
-                                        value={organizationIdValue}
-                                        onValueChange={(val) => setValue("organizationId", val, { shouldValidate: true })}
-                                        placeholder="Select an organization"
-                                        options={organizations.map(org => ({ label: org.name || org.email, value: org.id }))}
+                                        value={locationIdValue}
+                                        onValueChange={(val) => setValue("locationId", val)}
+                                        placeholder="Select a venue"
+                                        disabled={isEdit}
+                                        options={locations.filter(loc => {
+                                            const hasMap = Array.isArray(loc.seatingMap) ? loc.seatingMap.length > 0 : !!loc.seatingMap;
+                                            return eventTypeValue === 'SEAT_SELECTION' ? hasMap : !hasMap;
+                                        }).map(loc => ({ label: loc.name, value: loc.id }))}
                                         className="h-11"
                                     />
-                                    {errors.organizationId && <p className="text-red-500 text-xs mt-1 ml-1">{errors.organizationId.message}</p>}
+                                    {errors.locationId && <p className="text-red-500 text-xs mt-1 ml-1">{errors.locationId.message}</p>}
                                 </div>
-                            )}
 
-                            <div className="space-y-2 pt-2">
-                                <div className="flex items-center gap-3 mb-1">
-                                    <span className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-500 ml-1">Event Info & FAQ</span>
-                                    <div className="flex-1 h-px bg-white/5" />
+                                {/* Organization selector — only visible to admins/super admins */}
+                                {!isOrgUser && (
+                                    <div className="space-y-2">
+                                        <Label htmlFor="organizationId" className="text-sm font-medium text-gray-300 ml-1">
+                                            Organization <span className="text-red-400">*</span>
+                                        </Label>
+                                        <Select
+                                            value={organizationIdValue}
+                                            onValueChange={(val) => setValue("organizationId", val, { shouldValidate: true })}
+                                            placeholder="Select an organization"
+                                            options={organizations.map(org => ({ label: org.name || org.email, value: org.id }))}
+                                            className="h-11"
+                                        />
+                                        {errors.organizationId && <p className="text-red-500 text-xs mt-1 ml-1">{errors.organizationId.message}</p>}
+                                    </div>
+                                )}
+
+                                <div className="space-y-2 pt-2">
+                                    <div className="flex items-center gap-3 mb-1">
+                                        <span className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-500 ml-1">Event Info & FAQ</span>
+                                        <div className="flex-1 h-px bg-white/5" />
+                                    </div>
+                                    <p className="text-xs text-gray-500 ml-1">Add Q&amp;A items that will be displayed on the event page.</p>
+                                    <EventFaqEditor value={faqItems} onChange={setFaqItems} />
                                 </div>
-                                <p className="text-xs text-gray-500 ml-1">Add Q&amp;A items that will be displayed on the event page.</p>
-                                <EventFaqEditor value={faqItems} onChange={setFaqItems} />
                             </div>
-                        </div>
                         )} {/* end event details conditional */}
 
                         {(eventTypeValue !== 'TICKET_ONLY' || isEdit || ticketStep === 'details') && (
-                        <DialogFooter className="pt-4 border-t border-neutral-800 flex-col-reverse sm:flex-row sm:flex-wrap gap-2">
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                onClick={() => onOpenChange(false)}
-                                className="sm:mr-auto h-11 px-6 rounded-xl hover:bg-neutral-900 text-gray-400 hover:text-white transition-colors font-bold"
-                            >
-                                Cancel
-                            </Button>
-                            {event?.status !== 'PUBLISHED' && event?.status !== 'PENDING_REVIEW' && (
-                                selectedLocationStatus !== 'PUBLISHED' && eventTypeValue !== 'TICKET_ONLY' ? (
-                                    <span title={isOrgUser ? "Publish the venue first before submitting this event for review" : "Publish the venue first before publishing this event"}>
+                            <DialogFooter className="pt-4 border-t border-neutral-800 flex-col-reverse sm:flex-row sm:flex-wrap gap-2">
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    onClick={() => onOpenChange(false)}
+                                    className="sm:mr-auto h-11 px-6 rounded-xl hover:bg-neutral-900 text-gray-400 hover:text-white transition-colors font-bold"
+                                >
+                                    Cancel
+                                </Button>
+                                {event?.status !== 'PUBLISHED' && event?.status !== 'PENDING_REVIEW' && (
+                                    selectedLocationStatus !== 'PUBLISHED' && eventTypeValue !== 'TICKET_ONLY' ? (
+                                        <span title={isOrgUser ? "Publish the venue first before submitting this event for review" : "Publish the venue first before publishing this event"}>
+                                            <Button
+                                                type="button"
+                                                disabled
+                                                className="h-11 px-8 rounded-xl bg-emerald-600 text-white font-medium opacity-40 cursor-not-allowed"
+                                            >
+                                                <Globe size={14} className="mr-2" />
+                                                {isOrgUser ? 'Submit for Review' : 'Publish'}
+                                            </Button>
+                                        </span>
+                                    ) : (
                                         <Button
                                             type="button"
-                                            disabled
-                                            className="h-11 px-8 rounded-xl bg-emerald-600 text-white font-medium opacity-40 cursor-not-allowed"
+                                            onClick={handlePublishClick}
+                                            disabled={isSubmitting || isPublishing}
+                                            className="h-11 px-8 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-medium transition-all shadow-lg shadow-emerald-600/20"
                                         >
+                                            {isPublishing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                             <Globe size={14} className="mr-2" />
                                             {isOrgUser ? 'Submit for Review' : 'Publish'}
                                         </Button>
-                                    </span>
-                                ) : (
-                                    <Button
-                                        type="button"
-                                        onClick={handlePublishClick}
-                                        disabled={isSubmitting || isPublishing}
-                                        className="h-11 px-8 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-medium transition-all shadow-lg shadow-emerald-600/20"
-                                    >
-                                        {isPublishing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                        <Globe size={14} className="mr-2" />
-                                        {isOrgUser ? 'Submit for Review' : 'Publish'}
-                                    </Button>
-                                )
-                            )}
-                            <Button
-                                type="submit"
-                                disabled={isSubmitting || isPublishing}
-                                className="h-11 px-8 rounded-xl bg-neutral-700 hover:bg-neutral-600 text-white font-medium transition-all"
-                            >
-                                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                {isEdit ? 'Save Changes' : 'Create Draft'}
-                            </Button>
-                        </DialogFooter>
+                                    )
+                                )}
+                                <Button
+                                    type="submit"
+                                    disabled={isSubmitting || isPublishing}
+                                    className="h-11 px-8 rounded-xl bg-neutral-700 hover:bg-neutral-600 text-white font-medium transition-all"
+                                >
+                                    {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                    {isEdit ? 'Save Changes' : 'Create Draft'}
+                                </Button>
+                            </DialogFooter>
                         )} {/* end footer conditional */}
                     </form>
                 </DialogContent>

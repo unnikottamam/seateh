@@ -52,6 +52,7 @@ export async function sendOrderConfirmationEmail(orderId: string, email: string)
                 name: order.name || 'Customer',
                 total: Number(order.total),
                 seats: normalizedSeats as any,
+                ticketSelections: (order as any).ticketSelections as any,
                 eventName: order.event?.name || 'Unknown Event',
                 eventDate: order.event?.startDate,
                 eventEndDate: order.event?.endDate,

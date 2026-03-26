@@ -36,7 +36,7 @@ function PaymentGatewaySection({ userId, sectionRef, highlighted }: { userId: st
             .finally(() => setLoading(false))
     }, [userId])
 
-    const handleAdd = async (e: React.FormEvent) => {
+    const handleAdd = async (e: React.SyntheticEvent) => {
         e.preventDefault()
         setFormError('')
         setSaving(true)

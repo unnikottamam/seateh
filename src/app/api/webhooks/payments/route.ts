@@ -53,7 +53,7 @@ async function finalizeOrder(orderId: string | undefined, email: string | null |
 
     await prisma.order.update({
         where: { id: orderId },
-        data: { 
+        data: {
             status: 'PAID',
             updatedBy: order.userId || null
         }

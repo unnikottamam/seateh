@@ -1,7 +1,7 @@
 "use client"
 
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Calendar, MapPin, Globe, Ticket, LayoutGrid, Tag } from "lucide-react";
+import { Calendar, MapPin, Ticket, LayoutGrid, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import { normaliseTicketConfig } from "@/components/admin/EventTicketTypesEditor";
@@ -93,11 +93,6 @@ export default function EventPreviewDialog({ open, onOpenChange, event, location
                 {/* Preview banner */}
                 <div className="bg-blue-500/10 border-b border-blue-500/20 px-6 py-2 flex items-center gap-3 shrink-0">
                     <span className="text-[10px] font-black uppercase tracking-widest text-blue-400">Preview Mode — Public View</span>
-                    {event.status === 'PUBLISHED' && (
-                        <span className="ml-auto inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest border bg-emerald-500/10 border-emerald-500/20 text-emerald-400">
-                            <Globe size={9} /> Published
-                        </span>
-                    )}
                 </div>
 
                 <div className="overflow-y-auto flex-1">
@@ -113,11 +108,10 @@ export default function EventPreviewDialog({ open, onOpenChange, event, location
                         {/* Header */}
                         <div className="space-y-2">
                             <div className="flex items-center gap-2 flex-wrap">
-                                <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest border ${
-                                    isSeated
+                                <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest border ${isSeated
                                         ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
                                         : 'bg-violet-500/10 border-violet-500/20 text-violet-400'
-                                }`}>
+                                    }`}>
                                     {isSeated ? <LayoutGrid size={9} /> : <Ticket size={9} />}
                                     {isSeated ? 'Seat Selection' : 'Tickets Only'}
                                 </span>

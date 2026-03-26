@@ -13,7 +13,7 @@ import { StatusDialog } from "@/components/ui/StatusDialog"
 import { cn } from "@/lib/utils"
 import {
     Ticket, Minus, Plus, Loader2, Mail, ShieldCheck,
-    RefreshCw, AlertCircle, ArrowRight, Baby,
+    RefreshCw, AlertCircle, ArrowRight, Baby, Download,
 } from "lucide-react"
 import { loadStripe, type Stripe } from "@stripe/stripe-js"
 import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js"
@@ -63,7 +63,7 @@ function StripePaymentForm({
     const [processing, setProcessing] = useState(false)
     const [message, setMessage] = useState<string | null>(null)
 
-    const handleSubmit = async (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.SyntheticEvent) => {
         e.preventDefault()
         if (!stripe || !elements) return
         setProcessing(true)
@@ -139,8 +139,11 @@ function OtpStep({
     const secs = String(secondsLeft % 60).padStart(2, "0")
     const expired = secondsLeft === 0
 
+    const confirmingRef = useRef(false)
     const handleConfirm = async () => {
         if (code.length !== 6) { setError("Please enter the 6-digit code."); return }
+        if (confirmingRef.current) return
+        confirmingRef.current = true
         setLoading(true)
         setError(null)
         try {
@@ -156,6 +159,7 @@ function OtpStep({
             setError("An error occurred. Please try again.")
         } finally {
             setLoading(false)
+            confirmingRef.current = false
         }
     }
 
@@ -478,6 +482,14 @@ export default function TicketOnlyReserve({
                             Tickets confirmed. Check your email for your receipt.
                         </p>
                     </div>
+                    <Button
+                        size="sm"
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold"
+                        onClick={() => window.open(`/api/orders/${orderId}/ticket`, '_blank')}
+                    >
+                        <Download size={14} className="mr-1.5" />
+                        Download Ticket
+                    </Button>
                 </div>
             )
         }
@@ -492,8 +504,15 @@ export default function TicketOnlyReserve({
                         Your tickets have been confirmed. Check your email for a confirmation and receipt.
                     </p>
                 </div>
-                <div className="flex items-center gap-3 mt-2">
-                    <Button asChild className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl px-6 h-11 font-bold">
+                <div className="flex flex-col sm:flex-row items-center gap-3 mt-2">
+                    <Button
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl px-6 h-11 font-bold"
+                        onClick={() => window.open(`/api/orders/${orderId}/ticket`, '_blank')}
+                    >
+                        <Download size={16} className="mr-2" />
+                        Download Ticket PDF
+                    </Button>
+                    <Button asChild variant="outline" className="border-neutral-700 hover:bg-neutral-800 text-gray-300 rounded-xl px-6 h-11 font-bold">
                         <a href={`/events/${orgSlug}/${eventSlug}`}>
                             Back to Event
                         </a>

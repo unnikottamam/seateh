@@ -86,6 +86,17 @@ export async function POST(req: Request) {
         const totalQty = ticketSelections.reduce((sum, t) => sum + t.quantity, 0)
 
         const result = await prisma.$transaction(async (tx) => {
+            // Atomically claim the OTP — only the first concurrent request wins.
+            // PostgreSQL's row-level lock on UPDATE ensures exactly one transaction
+            // flips verified from false→true; all others get count=0 and are rejected.
+            const claimed = await tx.reservationOtp.updateMany({
+                where: { id: otpId, verified: false },
+                data: { verified: true },
+            })
+            if (claimed.count === 0) {
+                throw new Error('OTP_ALREADY_USED')
+            }
+
             const order = await tx.order.create({
                 data: {
                     name,
@@ -102,11 +113,6 @@ export async function POST(req: Request) {
                 } as any,
             })
 
-            await tx.reservationOtp.update({
-                where: { id: otpId },
-                data: { verified: true },
-            })
-
             return order
         })
 
@@ -118,7 +124,10 @@ export async function POST(req: Request) {
         }
 
         return NextResponse.json({ success: true, orderId: result.id })
-    } catch (error) {
+    } catch (error: any) {
+        if (error?.message === 'OTP_ALREADY_USED') {
+            return NextResponse.json({ error: 'This code has already been used.' }, { status: 409 })
+        }
         console.error('Ticket-only OTP confirm error:', error)
         return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
     }

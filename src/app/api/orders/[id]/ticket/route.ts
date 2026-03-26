@@ -25,9 +25,9 @@ export async function GET(request: Request, { params }: { params: { id: string }
             return NextResponse.json({ error: 'Order not found' }, { status: 404 });
         }
 
-        const ALLOWED_STATUSES = ['PAID', 'MANUAL_RESERVED'];
+        const ALLOWED_STATUSES = ['PAID', 'MANUAL_RESERVED', 'CONFIRMED'];
         if (!ALLOWED_STATUSES.includes(order.status)) {
-            return NextResponse.json({ error: 'Order is not paid or reserved' }, { status: 400 });
+            return NextResponse.json({ error: 'Order is not confirmed or reserved' }, { status: 400 });
         }
 
         const seats = await prisma.seat.findMany({

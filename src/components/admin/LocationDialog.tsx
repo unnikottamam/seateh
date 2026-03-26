@@ -593,101 +593,101 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                                                     {sections.map((section, idx) => {
                                                         const sectionLock = lockedSections[section.name];
                                                         return (
-                                                        <div key={idx} className="bg-neutral-900/50 border border-neutral-800 rounded-2xl overflow-hidden transition-all hover:border-neutral-700 group">
-                                                            {/* Main row */}
-                                                            <div className="flex gap-4 p-4 items-end">
-                                                                <div className="flex-1 space-y-2">
-                                                                    <Label className="text-[10px] font-bold text-gray-500 uppercase tracking-tighter">Name</Label>
-                                                                    <Input
-                                                                        value={section.name}
-                                                                        onChange={(e) => updateSection(idx, 'name', e.target.value)}
-                                                                        className="h-10 bg-neutral-950 border-neutral-800 rounded-xl font-bold text-sm"
-                                                                    />
-                                                                </div>
-                                                                {categories.length === 0 && (
-                                                                    <div className="w-36 space-y-2">
-                                                                        <Label className="text-[10px] font-bold text-gray-500 uppercase tracking-tighter">
-                                                                            Price ($)
-                                                                            {sectionLock && (
-                                                                                <span className="ml-1 text-amber-400 normal-case font-normal">(min ${sectionLock.minPrice})</span>
-                                                                            )}
-                                                                        </Label>
-                                                                        <NumericInput
-                                                                            value={section.price}
-                                                                            onChange={(val) => updateSection(idx, 'price', val)}
-                                                                            min={sectionLock?.minPrice ?? 0}
-                                                                            className="h-10 !bg-neutral-950"
+                                                            <div key={idx} className="bg-neutral-900/50 border border-neutral-800 rounded-2xl overflow-hidden transition-all hover:border-neutral-700 group">
+                                                                {/* Main row */}
+                                                                <div className="flex gap-4 p-4 items-end">
+                                                                    <div className="flex-1 space-y-2">
+                                                                        <Label className="text-[10px] font-bold text-gray-500 uppercase tracking-tighter">Name</Label>
+                                                                        <Input
+                                                                            value={section.name}
+                                                                            onChange={(e) => updateSection(idx, 'name', e.target.value)}
+                                                                            className="h-10 bg-neutral-950 border-neutral-800 rounded-xl font-bold text-sm"
                                                                         />
                                                                     </div>
-                                                                )}
-                                                                <div className="w-max space-y-2">
-                                                                    <Label className="text-[10px] font-bold text-gray-500 uppercase tracking-tighter">Color</Label>
-                                                                    <ColorPicker
-                                                                        value={section.color}
-                                                                        onChange={(val) => updateSection(idx, 'color', val)}
-                                                                        className="h-10 w-32"
-                                                                    />
-                                                                </div>
-                                                                {sectionLock ? (
-                                                                    <div className="h-10 w-10 flex items-center justify-center shrink-0" title="Cannot delete — has existing orders">
-                                                                        <Lock size={14} className="text-amber-400" />
+                                                                    {categories.length === 0 && (
+                                                                        <div className="w-36 space-y-2">
+                                                                            <Label className="text-[10px] font-bold text-gray-500 uppercase tracking-tighter">
+                                                                                Price ($)
+                                                                                {sectionLock && (
+                                                                                    <span className="ml-1 text-amber-400 normal-case font-normal">(min ${sectionLock.minPrice})</span>
+                                                                                )}
+                                                                            </Label>
+                                                                            <NumericInput
+                                                                                value={section.price}
+                                                                                onChange={(val) => updateSection(idx, 'price', val)}
+                                                                                min={sectionLock?.minPrice ?? 0}
+                                                                                className="h-10 !bg-neutral-950"
+                                                                            />
+                                                                        </div>
+                                                                    )}
+                                                                    <div className="w-max space-y-2">
+                                                                        <Label className="text-[10px] font-bold text-gray-500 uppercase tracking-tighter">Color</Label>
+                                                                        <ColorPicker
+                                                                            value={section.color}
+                                                                            onChange={(val) => updateSection(idx, 'color', val)}
+                                                                            className="h-10 w-32"
+                                                                        />
                                                                     </div>
-                                                                ) : (
-                                                                    <Button
-                                                                        variant="ghost"
-                                                                        size="icon"
-                                                                        onClick={() => removeSection(idx)}
-                                                                        className="h-10 w-10 text-red-500/50 hover:text-red-500 hover:bg-red-500/10 rounded-xl shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
-                                                                    >
-                                                                        <Trash2 size={16} />
-                                                                    </Button>
-                                                                )}
-                                                            </div>
+                                                                    {sectionLock ? (
+                                                                        <div className="h-10 w-10 flex items-center justify-center shrink-0" title="Cannot delete — has existing orders">
+                                                                            <Lock size={14} className="text-amber-400" />
+                                                                        </div>
+                                                                    ) : (
+                                                                        <Button
+                                                                            variant="ghost"
+                                                                            size="icon"
+                                                                            onClick={() => removeSection(idx)}
+                                                                            className="h-10 w-10 text-red-500/50 hover:text-red-500 hover:bg-red-500/10 rounded-xl shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                                                                        >
+                                                                            <Trash2 size={16} />
+                                                                        </Button>
+                                                                    )}
+                                                                </div>
 
-                                                            {/* Per-category pricing (only when categories defined) */}
-                                                            {categories.length > 0 && (
-                                                                <div className="px-4 pb-4 space-y-2">
-                                                                    <p className="text-[10px] font-black uppercase tracking-wider text-gray-500">Pricing by Category</p>
-                                                                    {categories.map((cat, ci) => {
-                                                                        const enabled = getCatEnabled(idx, cat.label);
-                                                                        return (
-                                                                            <div key={ci} className={`flex items-center gap-3 rounded-lg border px-3 py-2 transition-colors ${enabled
+                                                                {/* Per-category pricing (only when categories defined) */}
+                                                                {categories.length > 0 && (
+                                                                    <div className="px-4 pb-4 space-y-2">
+                                                                        <p className="text-[10px] font-black uppercase tracking-wider text-gray-500">Pricing by Category</p>
+                                                                        {categories.map((cat, ci) => {
+                                                                            const enabled = getCatEnabled(idx, cat.label);
+                                                                            return (
+                                                                                <div key={ci} className={`flex items-center gap-3 rounded-lg border px-3 py-2 transition-colors ${enabled
                                                                                     ? 'border-neutral-700/60 bg-neutral-900/50'
                                                                                     : 'border-neutral-800/40 bg-neutral-900/20 opacity-50'
-                                                                                }`}>
-                                                                                <label className="flex items-center gap-2 cursor-pointer select-none min-w-0 flex-1">
-                                                                                    <input
-                                                                                        type="checkbox"
-                                                                                        checked={enabled}
-                                                                                        onChange={() => setCatEnabled(idx, cat.label, !enabled)}
-                                                                                        className="w-3.5 h-3.5 rounded accent-emerald-500 shrink-0"
-                                                                                    />
-                                                                                    <span className="text-[11px] font-bold text-gray-300 truncate">{cat.label || <span className="opacity-40 italic">Unnamed</span>}</span>
-                                                                                    {cat.ageHint && (
-                                                                                        <span className="text-[10px] text-gray-600 truncate hidden sm:block">{cat.ageHint}</span>
+                                                                                    }`}>
+                                                                                    <label className="flex items-center gap-2 cursor-pointer select-none min-w-0 flex-1">
+                                                                                        <input
+                                                                                            type="checkbox"
+                                                                                            checked={enabled}
+                                                                                            onChange={() => setCatEnabled(idx, cat.label, !enabled)}
+                                                                                            className="w-3.5 h-3.5 rounded accent-emerald-500 shrink-0"
+                                                                                        />
+                                                                                        <span className="text-[11px] font-bold text-gray-300 truncate">{cat.label || <span className="opacity-40 italic">Unnamed</span>}</span>
+                                                                                        {cat.ageHint && (
+                                                                                            <span className="text-[10px] text-gray-600 truncate hidden sm:block">{cat.ageHint}</span>
+                                                                                        )}
+                                                                                    </label>
+                                                                                    {!cat.requiresSeat ? (
+                                                                                        <div className="flex items-center gap-2 shrink-0">
+                                                                                            <span className="text-[9px] font-black uppercase tracking-wider text-amber-400">No Seat</span>
+                                                                                            <span className="text-[9px] font-black text-emerald-400">Free</span>
+                                                                                        </div>
+                                                                                    ) : enabled ? (
+                                                                                        <NumericInput
+                                                                                            value={getCatPrice(idx, cat.label)}
+                                                                                            onChange={(val) => setCatPrice(idx, cat.label, val)}
+                                                                                            min={0}
+                                                                                            className="h-9 w-36 shrink-0"
+                                                                                        />
+                                                                                    ) : (
+                                                                                        <span className="text-[9px] font-black uppercase tracking-wider text-red-500/60 shrink-0">Disabled</span>
                                                                                     )}
-                                                                                </label>
-                                                                                {!cat.requiresSeat ? (
-                                                                                    <div className="flex items-center gap-2 shrink-0">
-                                                                                        <span className="text-[9px] font-black uppercase tracking-wider text-amber-400">No Seat</span>
-                                                                                        <span className="text-[9px] font-black text-emerald-400">Free</span>
-                                                                                    </div>
-                                                                                ) : enabled ? (
-                                                                                    <NumericInput
-                                                                                        value={getCatPrice(idx, cat.label)}
-                                                                                        onChange={(val) => setCatPrice(idx, cat.label, val)}
-                                                                                        min={0}
-                                                                                        className="h-9 w-36 shrink-0"
-                                                                                    />
-                                                                                ) : (
-                                                                                    <span className="text-[9px] font-black uppercase tracking-wider text-red-500/60 shrink-0">Disabled</span>
-                                                                                )}
-                                                                            </div>
-                                                                        );
-                                                                    })}
-                                                                </div>
-                                                            )}
-                                                        </div>
+                                                                                </div>
+                                                                            );
+                                                                        })}
+                                                                    </div>
+                                                                )}
+                                                            </div>
                                                         );
                                                     })}
                                                 </div>
@@ -806,11 +806,7 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                         >
                             Cancel
                         </Button>
-                        {location?.status === 'PUBLISHED' ? (
-                            <span className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-black uppercase tracking-widest bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
-                                <Globe size={12} /> Published
-                            </span>
-                        ) : (
+                        {location?.status !== 'PUBLISHED' && (
                             <Button
                                 type="button"
                                 onClick={() => handlePublishClick()}

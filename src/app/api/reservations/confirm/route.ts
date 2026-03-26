@@ -46,8 +46,18 @@ export async function POST(req: Request) {
 
         const name = `${firstName} ${lastName ?? ''}`.trim()
 
-        // Create order + mark seats SOLD + mark OTP verified in a transaction
+        // Create order + mark seats SOLD + atomically claim OTP in a transaction.
+        // updateMany WHERE verified=false is the idempotency gate — PostgreSQL's row-level
+        // lock ensures only one concurrent request flips the flag; the rest get count=0.
         const result = await prisma.$transaction(async (tx) => {
+            const claimed = await tx.reservationOtp.updateMany({
+                where: { id: otpId, verified: false },
+                data: { verified: true },
+            })
+            if (claimed.count === 0) {
+                throw new Error('OTP_ALREADY_USED')
+            }
+
             const order = await tx.order.create({
                 data: {
                     name,
@@ -69,11 +79,6 @@ export async function POST(req: Request) {
                 data: { status: 'SOLD', orderId: order.id, lockToken: null },
             })
 
-            await tx.reservationOtp.update({
-                where: { id: otpId },
-                data: { verified: true },
-            })
-
             return order
         })
 
@@ -93,7 +98,10 @@ export async function POST(req: Request) {
         }
 
         return NextResponse.json({ success: true, orderId: result.id })
-    } catch (error) {
+    } catch (error: any) {
+        if (error?.message === 'OTP_ALREADY_USED') {
+            return NextResponse.json({ error: 'This code has already been used.' }, { status: 409 })
+        }
         console.error('OTP confirm error:', error)
         return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
     }

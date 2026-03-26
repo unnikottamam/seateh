@@ -29,7 +29,7 @@ function ResetPasswordForm() {
         }
     }, [token]);
 
-    const onSubmit = async (e: React.FormEvent) => {
+    const onSubmit = async (e: React.SyntheticEvent) => {
         e.preventDefault();
         if (password !== confirmPassword) {
             setError("Passwords do not match.");

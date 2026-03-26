@@ -1,7 +1,7 @@
 "use client"
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { MapPin, Globe, LayoutGrid, Ticket } from "lucide-react";
+import { MapPin, LayoutGrid, Ticket } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface Seat {
@@ -51,11 +51,6 @@ export default function LocationPreviewDialog({ open, onOpenChange, location }: 
                 {/* Preview badge */}
                 <div className="bg-blue-500/10 border-b border-blue-500/20 px-6 py-2 flex items-center gap-2">
                     <span className="text-[10px] font-black uppercase tracking-widest text-blue-400">Preview Mode</span>
-                    {location.status === 'PUBLISHED' && (
-                        <span className="ml-auto inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest border bg-emerald-500/10 border-emerald-500/20 text-emerald-400">
-                            <Globe size={9} /> Published
-                        </span>
-                    )}
                 </div>
 
                 <div className="p-6 space-y-6 max-h-[80vh] overflow-y-auto">
@@ -79,11 +74,10 @@ export default function LocationPreviewDialog({ open, onOpenChange, location }: 
 
                     {/* Venue type */}
                     <div className="flex items-center gap-2">
-                        <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest border ${
-                            isSeated
+                        <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest border ${isSeated
                                 ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
                                 : 'bg-violet-500/10 border-violet-500/20 text-violet-400'
-                        }`}>
+                            }`}>
                             {isSeated ? <LayoutGrid size={10} /> : <Ticket size={10} />}
                             {isSeated ? 'Seat Selection' : 'Tickets Only'}
                         </span>
