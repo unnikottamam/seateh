@@ -7,6 +7,8 @@ import RegistrationSuccessEmail from '@/emails/RegistrationSuccess';
 import PasswordResetEmail from '@/emails/PasswordReset';
 import EventPendingReviewEmail from '@/emails/EventPendingReview';
 import EventPublishedEmail from '@/emails/EventPublished';
+import EventCancelledEmail from '@/emails/EventCancelled';
+import EventCancellationRequestedEmail from '@/emails/EventCancellationRequested';
 import * as React from 'react';
 
 const resend = process.env.RESEND_API_KEY
@@ -165,6 +167,101 @@ export const mailer = {
             })
         } catch (error) {
             console.error('Failed to send reservation OTP email:', error)
+        }
+    },
+
+    async sendEventCancellationRequest(
+        emails: string[],
+        data: {
+            eventName: string;
+            organizationName: string;
+            eventDate?: string;
+            venueName?: string;
+            cancellationReason: string;
+            adminUrl: string;
+        }
+    ) {
+        if (!resend) {
+            console.log(`[MOCK EMAIL] Cancellation request for "${data.eventName}" — notifying ${emails.length} super admin(s)`);
+            return;
+        }
+        try {
+            const html = await render(React.createElement(EventCancellationRequestedEmail, data));
+            await Promise.all(emails.map(email =>
+                resend!.emails.send({
+                    from: FROM_EMAIL,
+                    to: email,
+                    subject: `[Action Required] Cancellation Request: ${data.eventName}`,
+                    html,
+                })
+            ));
+        } catch (error) {
+            console.error('Failed to send event cancellation request email:', error);
+        }
+    },
+
+    async sendEventCancellationBulk(
+        recipients: { email: string; name?: string }[],
+        data: {
+            eventId: string;
+            eventName: string;
+            eventDate?: string;
+            venueName?: string;
+            cancellationReason: string;
+            contactEmail: string;
+            contactPhone?: string;
+        }
+    ) {
+        if (!resend) {
+            console.log(`[MOCK EMAIL] Event cancellation for "${data.eventName}" — ${recipients.length} recipient(s)`);
+            return;
+        }
+        if (!recipients.length) return;
+
+        const subject = `Event Cancelled: ${data.eventName}`;
+        // Unique reference ID prevents Gmail/Outlook threading duplicates into one thread
+        const entityRefId = `event-cancel-${data.eventId}-${Date.now()}`;
+
+        // Build all email payloads (personalized per recipient)
+        const buildPayload = async (r: { email: string; name?: string }) => {
+            const html = await render(
+                React.createElement(EventCancelledEmail, { ...data, recipientName: r.name })
+            );
+            return {
+                from: FROM_EMAIL,
+                to: r.email,
+                subject,
+                html,
+                // Bulk-email best-practice headers
+                headers: {
+                    // Allows one-click unsubscribe in supporting mail clients
+                    'List-Unsubscribe': `<mailto:${data.contactEmail}?subject=Unsubscribe%20from%20${encodeURIComponent(data.eventName)}>`,
+                    'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+                    // Signals bulk/transactional mail — lowers spam score
+                    'Precedence': 'bulk',
+                    // Unique per-batch ID: prevents spam filters de-duping identical bulk messages
+                    'X-Entity-Ref-ID': entityRefId,
+                },
+                replyTo: data.contactEmail,
+            };
+        };
+
+        try {
+            // Pre-render all payloads
+            const allPayloads = await Promise.all(recipients.map(buildPayload));
+
+            // Resend batch.send accepts up to 100 per call; chunk + stagger for large lists
+            const CHUNK = 50;
+            for (let i = 0; i < allPayloads.length; i += CHUNK) {
+                const chunk = allPayloads.slice(i, i + CHUNK);
+                await resend.batch.send(chunk as any);
+                // 1 s pause between chunks — avoids hitting rate limits and looks less spammy
+                if (i + CHUNK < allPayloads.length) {
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                }
+            }
+        } catch (error) {
+            console.error('Failed to send event cancellation emails:', error);
         }
     },
 };

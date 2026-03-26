@@ -12,7 +12,7 @@ export async function GET() {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
-        const where: any = {};
+        const where: any = { deletedAt: null };
         if ((session?.user as any)?.role === 'ORGANIZATION') {
             where.organizationId = session.user.id;
         }
@@ -23,7 +23,8 @@ export async function GET() {
                 location: true,
                 organization: {
                     select: { slug: true }
-                }
+                },
+                _count: { select: { orders: true } },
             },
             orderBy: {
                 startDate: 'asc',
@@ -35,8 +36,10 @@ export async function GET() {
             locationName: e.location?.name,
             locationStatus: (e.location as any)?.status || 'DRAFT',
             organizationSlug: e.organization?.slug || null,
+            orderCount: e._count.orders,
             location: undefined,
             organization: undefined,
+            _count: undefined,
         }));
         return NextResponse.json(enriched);
     } catch (error) {

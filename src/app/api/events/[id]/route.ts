@@ -11,7 +11,7 @@ export async function GET(
         const { id } = params;
 
         const event = await prisma.event.findUnique({
-            where: { id },
+            where: { id, deletedAt: null },
             include: {
                 location: true,
                 organization: {
@@ -121,21 +121,33 @@ export async function DELETE(
 ) {
     try {
         const session = await auth.api.getSession({ headers: await headers() });
-        if (!session || !['ADMIN', 'SUPER_ADMIN', 'ORGANIZATION'].includes((session?.user as any)?.role)) {
+        const role = (session?.user as any)?.role;
+        if (!session || role !== 'SUPER_ADMIN') {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
         const { id } = params;
 
-        // If organization, ensure it's their event
-        if ((session?.user as any)?.role === 'ORGANIZATION') {
-            const existing = await prisma.event.findUnique({ where: { id }, select: { organizationId: true } });
-            if (!existing || existing.organizationId !== session.user.id) {
-                return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-            }
+        const event = await prisma.event.findUnique({
+            where: { id, deletedAt: null },
+            select: {
+                status: true,
+                _count: { select: { orders: true } },
+            },
+        });
+        if (!event) return NextResponse.json({ error: 'Event not found' }, { status: 404 });
+
+        // Block delete if there are any orders — must cancel instead
+        if (event._count.orders > 0) {
+            return NextResponse.json(
+                { error: `Cannot delete — this event has ${event._count.orders} order(s). Cancel the event instead.` },
+                { status: 400 }
+            );
         }
 
-        await prisma.event.delete({
-            where: { id }
+        // Soft delete
+        await prisma.event.update({
+            where: { id },
+            data: { deletedAt: new Date(), updatedBy: session.user.id },
         });
 
         return NextResponse.json({ success: true });

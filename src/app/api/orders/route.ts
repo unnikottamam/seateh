@@ -3,18 +3,29 @@ import prisma from '@/lib/prisma';
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 
-export async function GET() {
+export async function GET(req: Request) {
     try {
         const session = await auth.api.getSession({ headers: await headers() });
         if (!session || !['ADMIN', 'SUPER_ADMIN', 'ORGANIZATION'].includes((session?.user as any)?.role)) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
+        const { searchParams } = new URL(req.url);
+        const eventId = searchParams.get('eventId');
+        const countOnly = searchParams.get('count') === '1';
+
         const where: any = {};
         if ((session?.user as any)?.role === 'ORGANIZATION') {
-            where.event = {
-                organizationId: (session.user as any).id
-            };
+            where.event = { organizationId: (session.user as any).id };
+        }
+        if (eventId) {
+            where.eventId = eventId;
+        }
+
+        // Lightweight count-only mode (used by cancel dialog)
+        if (countOnly) {
+            const count = await prisma.order.count({ where });
+            return NextResponse.json({ count });
         }
 
         const data = await prisma.order.findMany({
