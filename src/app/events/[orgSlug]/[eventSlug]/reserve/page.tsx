@@ -30,7 +30,15 @@ export default async function ReservePage({ params }: { params: PageParams }) {
     const event = await prisma.event.findFirst({
         where: { slug: eventSlug },
         include: {
-            organization: true,
+            organization: {
+                include: {
+                    paymentGateways: {
+                        where: { isDefault: true },
+                        select: { id: true },
+                        take: 1,
+                    },
+                },
+            },
             location: true,
             paymentGateway: { select: { id: true } },
         },
@@ -45,10 +53,11 @@ export default async function ReservePage({ params }: { params: PageParams }) {
     const sections = (event.location?.sections as any[]) || [];
     const startDate = new Date(event.startDate);
 
-    // Determine if payment gateway is configured
+    // Determine if payment gateway is configured.
+    // Check event-specific gateway first, then fall back to the org's default.
     const hasGateway = event.isFree
         ? true
-        : !!(typedEvent.paymentGateway);
+        : !!(event.paymentGateway ?? event.organization?.paymentGateways?.[0]);
 
     const backButton = (
         <Button
