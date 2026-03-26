@@ -68,7 +68,7 @@ function getOptimizedCloudinaryUrl(url: string) {
 export async function generateMetadata({ params }: { params: PageParams }): Promise<Metadata> {
     const { orgSlug, eventSlug } = params;
     const event = await prisma.event.findFirst({
-        where: { slug: eventSlug },
+        where: { slug: eventSlug, status: 'PUBLISHED' },
         include: { organization: true },
     });
 
@@ -98,7 +98,7 @@ async function getEventData(orgSlug: string, eventSlug: string) {
     try {
         const [event, requiredFaqs] = await Promise.all([
             prisma.event.findFirst({
-                where: { slug: eventSlug },
+                where: { slug: eventSlug, status: 'PUBLISHED' },
                 include: {
                     organization: true,
                     location: true,

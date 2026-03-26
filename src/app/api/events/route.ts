@@ -33,6 +33,7 @@ export async function GET() {
         const enriched = events.map(e => ({
             ...e,
             locationName: e.location?.name,
+            locationStatus: (e.location as any)?.status || 'DRAFT',
             organizationSlug: e.organization?.slug || null,
             location: undefined,
             organization: undefined,

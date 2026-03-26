@@ -42,7 +42,7 @@ function getDaysUntil(date: Date | string) {
 
 export default async function EventsPage() {
     const events = await prisma.event.findMany({
-        where: { startDate: { gte: new Date() } },
+        where: { startDate: { gte: new Date() }, status: 'PUBLISHED' },
         include: {
             organization: { select: { name: true, slug: true } },
             location: { select: { name: true } },

@@ -13,8 +13,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, LayoutGrid, MapIcon, Trash2, X, Tag, Plus, AlertCircle, Ticket } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Loader2, LayoutGrid, MapIcon, Trash2, X, Tag, Plus, AlertCircle, Ticket, Globe } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import SeatingBuilder, { type Seat, type SeatingSection, type BookedSeat } from "./SeatingBuilder";
 import { CategoriesEditor, type TicketCategory } from "./EventTicketTypesEditor";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -89,6 +89,7 @@ interface Location {
     seatingMap?: Seat[]
     sections?: SeatingSection[]
     ticketCategories?: TicketCategory[]
+    status?: string
 }
 
 export interface LocationDialogProps {
@@ -111,6 +112,9 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
     const [categories, setCategories] = useState<TicketCategory[]>([]);
     const [activeTab, setActiveTab] = useState("general");
     const [customCityMode, setCustomCityMode] = useState(false);
+
+    const [isPublishing, setIsPublishing] = useState(false);
+    const publishAfterSaveRef = useRef(false);
 
     // Status Dialog State
     const [statusConfig, setStatusConfig] = useState<{
@@ -206,6 +210,24 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
             });
 
             if (res.ok) {
+                const saved = await res.json();
+                if (publishAfterSaveRef.current) {
+                    publishAfterSaveRef.current = false;
+                    setIsPublishing(true);
+                    try {
+                        const pubRes = await fetch(`/api/locations/${saved.id}/publish`, { method: 'POST' });
+                        if (!pubRes.ok) {
+                            const err = await pubRes.json();
+                            setStatusConfig({ open: true, type: "error", title: "Publish Failed", description: err.error || "Failed to publish venue." });
+                            setIsPublishing(false);
+                            onSuccess();
+                            onOpenChange(false);
+                            return;
+                        }
+                    } finally {
+                        setIsPublishing(false);
+                    }
+                }
                 onSuccess();
                 onOpenChange(false);
             } else {
@@ -278,6 +300,11 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
         setSections(next);
     };
 
+    const handlePublishClick = () => {
+        publishAfterSaveRef.current = true;
+        handleSubmit(onSubmit)();
+    };
+
     // Venue type picker screen (shown for new venues before the form)
     if (!venueTypePicked) {
         return (
@@ -348,9 +375,16 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                     }
                 >
                     <DialogHeader className="p-8 pb-4 pr-12 shrink-0">
-                        <DialogTitle className="text-3xl font-black tracking-tight bg-gradient-to-r from-emerald-400 to-teal-400 bg-clip-text text-transparent italic">
-                            {isEdit ? 'CONFIGURE VENUE' : 'CREATE NEW VENUE'}
-                        </DialogTitle>
+                        <div className="flex items-center gap-3">
+                            <DialogTitle className="text-3xl font-black tracking-tight bg-gradient-to-r from-emerald-400 to-teal-400 bg-clip-text text-transparent italic">
+                                {isEdit ? 'CONFIGURE VENUE' : 'CREATE NEW VENUE'}
+                            </DialogTitle>
+                            {isEdit && location?.status === 'PUBLISHED' && (
+                                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
+                                    <Globe size={9} /> Published
+                                </span>
+                            )}
+                        </div>
                         <p className="text-xs text-gray-600 mt-1 uppercase tracking-widest font-bold">
                             {venueType === "SEAT_SELECTION" ? "Seat Selection" : "Tickets Only"}
                         </p>
@@ -739,23 +773,38 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
 
                     )} {/* end venueType === SEAT_SELECTION conditional */}
 
-                    <DialogFooter className="p-8 pt-4 border-t border-neutral-900 shrink-0 bg-black/40">
+                    <DialogFooter className="p-8 pt-4 border-t border-neutral-900 shrink-0 bg-black/40 flex-wrap gap-2">
                         <Button
                             type="button"
                             variant="ghost"
                             onClick={() => onOpenChange(false)}
-                            className="h-14 px-8 rounded-2xl hover:bg-neutral-900 text-gray-400 hover:text-white font-black uppercase tracking-widest text-xs transition-colors"
+                            className="h-14 px-8 rounded-2xl hover:bg-neutral-900 text-gray-400 hover:text-white font-black uppercase tracking-widest text-xs transition-colors mr-auto"
                         >
                             Cancel
                         </Button>
+                        {location?.status === 'PUBLISHED' ? (
+                            <span className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-black uppercase tracking-widest bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
+                                <Globe size={12} /> Published
+                            </span>
+                        ) : (
+                            <Button
+                                type="button"
+                                onClick={() => handlePublishClick()}
+                                disabled={isSubmitting || isPublishing || (venueType === "SEAT_SELECTION" && seatingMap.length === 0)}
+                                className="h-14 px-8 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase tracking-widest text-xs transition-all shadow-lg shadow-emerald-600/20 disabled:opacity-40"
+                            >
+                                {isPublishing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                Publish
+                            </Button>
+                        )}
                         <Button
                             onClick={handleSubmit(onSubmit)}
-                            disabled={isSubmitting || (venueType === "SEAT_SELECTION" && seatingMap.length === 0)}
+                            disabled={isSubmitting || isPublishing || (venueType === "SEAT_SELECTION" && seatingMap.length === 0)}
                             title={venueType === "SEAT_SELECTION" && seatingMap.length === 0 ? "Set up seats in the Seating Builder first" : undefined}
-                            className="h-14 px-12 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase tracking-widest text-sm transition-all shadow-2xl shadow-emerald-600/20 disabled:opacity-40 disabled:cursor-not-allowed"
+                            className="h-14 px-8 rounded-2xl bg-neutral-700 hover:bg-neutral-600 text-white font-black uppercase tracking-widest text-xs transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                             {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                            {isEdit ? 'SAVE CONFIGURATION' : 'INITIALIZE VENUE'}
+                            {isEdit ? 'SAVE DRAFT' : 'CREATE DRAFT'}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

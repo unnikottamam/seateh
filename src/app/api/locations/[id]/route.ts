@@ -33,7 +33,10 @@ export async function GET(
             })
             : [];
 
-        return NextResponse.json({ bookedSeats });
+        const location = await prisma.location.findUnique({ where: { id } });
+        if (!location) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+
+        return NextResponse.json({ bookedSeats, status: (location as any).status, sections: location.sections, name: location.name });
     } catch (error: any) {
         console.error('Error fetching location booking data:', error);
         return NextResponse.json({ error: error.message }, { status: 500 });

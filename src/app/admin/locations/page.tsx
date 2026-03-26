@@ -2,10 +2,12 @@
 
 import { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
-import { Plus, Edit, Trash2 } from "lucide-react";
+import { Plus, Edit, Trash2, Eye, Globe, Clock } from "lucide-react";
 import AdminDataTable, { type Column } from "@/components/admin/AdminDataTable";
 import LocationDialog from "@/components/admin/LocationDialog";
+import LocationPreviewDialog from "@/components/admin/LocationPreviewDialog";
 import { StatusDialog, type StatusDialogType } from "@/components/ui/StatusDialog";
+import { authClient } from "@/lib/auth-client";
 
 interface Location {
     id: string
@@ -16,13 +18,21 @@ interface Location {
     cols: number
     sections?: { name: string; price: number; color: string }[]
     seatingMap?: any[]
+    status: string
+    createdBy: string
 }
 
 export default function AdminLocationsPage() {
+    const { data: session } = authClient.useSession();
+    const userRole = (session?.user as any)?.role;
+    const userId = session?.user?.id;
+
     const [locations, setLocations] = useState<Location[]>([]);
     const [loading, setLoading] = useState(true);
     const [dialogOpen, setDialogOpen] = useState(false);
     const [selectedLoc, setSelectedLoc] = useState<Location | null>(null);
+    const [previewLocation, setPreviewLocation] = useState<Location | null>(null);
+    const [previewOpen, setPreviewOpen] = useState(false);
 
     // Status Dialog State
     const [statusConfig, setStatusConfig] = useState<{
@@ -76,6 +86,33 @@ export default function AdminLocationsPage() {
         });
     };
 
+    const handlePublish = async (id: string) => {
+        setStatusConfig({
+            open: true,
+            type: "confirm",
+            title: "Publish Venue?",
+            description: "Once published, this venue will be visible to the public and cannot be unpublished. Are you sure?",
+            onConfirm: async () => {
+                try {
+                    const res = await fetch(`/api/locations/${id}/publish`, { method: 'POST' });
+                    if (res.ok) {
+                        fetchData();
+                    } else {
+                        const err = await res.json();
+                        setStatusConfig({
+                            open: true,
+                            type: "error",
+                            title: "Publish Failed",
+                            description: err.error || "Failed to publish venue."
+                        });
+                    }
+                } catch {
+                    console.error('Failed to publish');
+                }
+            }
+        });
+    };
+
     const columns: Column<Location>[] = [
         {
             header: "Venue",
@@ -103,33 +140,72 @@ export default function AdminLocationsPage() {
             render: (row) => row.sections?.map(s => s.name).join(', ') || 'N/A'
         },
         {
+            header: "Status",
+            key: "status",
+            render: (row) => (
+                <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border ${
+                    row.status === 'PUBLISHED'
+                        ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
+                        : 'bg-neutral-800/60 border-neutral-700/40 text-gray-500'
+                }`}>
+                    {row.status === 'PUBLISHED' ? <Globe size={10} /> : <Clock size={10} />}
+                    {row.status === 'PUBLISHED' ? 'Published' : 'Draft'}
+                </span>
+            )
+        },
+        {
             header: "Actions",
             key: "actions",
             className: "text-right",
-            render: (row) => (
-                <div className="flex justify-end gap-2">
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        title="Edit"
-                        onClick={() => {
-                            setSelectedLoc(row);
-                            setDialogOpen(true);
-                        }}
-                    >
-                        <Edit size={16} />
-                    </Button>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="text-red-500 hover:text-red-400"
-                        title="Delete"
-                        onClick={() => handleDelete(row.id)}
-                    >
-                        <Trash2 size={16} />
-                    </Button>
-                </div>
-            )
+            render: (row) => {
+                const canManage = userRole === 'ADMIN' || userRole === 'SUPER_ADMIN' || row.createdBy === userId;
+                return (
+                    <div className="flex justify-end gap-2">
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            title="Preview"
+                            onClick={() => { setPreviewLocation(row); setPreviewOpen(true); }}
+                            className="text-blue-400 hover:text-blue-300"
+                        >
+                            <Eye size={16} />
+                        </Button>
+                        {canManage && row.status !== 'PUBLISHED' && (
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                title="Publish"
+                                onClick={() => handlePublish(row.id)}
+                                className="text-emerald-500 hover:text-emerald-400"
+                            >
+                                <Globe size={16} />
+                            </Button>
+                        )}
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            title="Edit"
+                            onClick={() => {
+                                setSelectedLoc(row);
+                                setDialogOpen(true);
+                            }}
+                        >
+                            <Edit size={16} />
+                        </Button>
+                        {(userRole === 'ADMIN' || userRole === 'SUPER_ADMIN') && (
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className="text-red-500 hover:text-red-400"
+                                title="Delete"
+                                onClick={() => handleDelete(row.id)}
+                            >
+                                <Trash2 size={16} />
+                            </Button>
+                        )}
+                    </div>
+                );
+            }
         }
     ];
 
@@ -163,6 +239,12 @@ export default function AdminLocationsPage() {
                 onOpenChange={setDialogOpen}
                 location={selectedLoc}
                 onSuccess={fetchData}
+            />
+
+            <LocationPreviewDialog
+                open={previewOpen}
+                onOpenChange={setPreviewOpen}
+                location={previewLocation}
             />
 
             <StatusDialog

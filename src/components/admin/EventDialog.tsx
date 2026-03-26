@@ -13,8 +13,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, LayoutGrid, Ticket, ChevronDown, ChevronRight, Pencil } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Loader2, LayoutGrid, Ticket, ChevronDown, ChevronRight, Pencil, Globe } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Select } from "@/components/ui/select";
 import DateTimePicker from "@/components/ui/date-time-picker";
 import RichTextEditor from "@/components/ui/RichTextEditor";
@@ -98,11 +98,14 @@ interface Event {
     organizationId: string
     faqItems?: FaqItem[] | null
     ticketTypes?: unknown | null
+    status?: string
 }
 
 interface Location {
     id: string
     name: string
+    status?: string
+    seatingMap?: any[] | null
 }
 
 interface Organization {
@@ -142,6 +145,9 @@ export default function EventDialog({
     // For edit mode: whether the ticket config section is expanded for editing
     const [ticketConfigEditing, setTicketConfigEditing] = useState(false);
 
+    const [isPublishing, setIsPublishing] = useState(false);
+    const publishAfterSaveRef = useRef(false);
+
     const [statusConfig, setStatusConfig] = useState<{
         open: boolean
         type: StatusDialogType
@@ -168,6 +174,10 @@ export default function EventDialog({
     const refundableValue = watch("refundable");
     const isFreeValue = watch("isFree");
     const nameValue = watch("name");
+
+    // Compute selected location status for publish gate
+    const selectedLocation = locations.find(l => l.id === locationIdValue) as any;
+    const selectedLocationStatus = selectedLocation?.status || 'DRAFT';
 
     // Auto-generate slug when name changes, if not explicitly editing slug
     useEffect(() => {
@@ -226,7 +236,10 @@ export default function EventDialog({
                     isFree: false,
                     paymentGatewayId: null,
                     youtubeVideoUrl: null,
-                    locationId: locations[0]?.id || "",
+                    locationId: locations.find(loc => {
+                        const hasMap = Array.isArray(loc.seatingMap) ? loc.seatingMap.length > 0 : !!loc.seatingMap;
+                        return initialEventType === 'TICKET_ONLY' ? !hasMap : hasMap;
+                    })?.id || "",
                     organizationId: defaultOrgId
                 });
                 setFaqItems([]);
@@ -275,6 +288,29 @@ export default function EventDialog({
             });
 
             if (response.ok) {
+                const saved = await response.json();
+                if (publishAfterSaveRef.current) {
+                    publishAfterSaveRef.current = false;
+                    setIsPublishing(true);
+                    try {
+                        const pubRes = await fetch(`/api/events/${saved.id}/publish`, { method: 'POST' });
+                        if (!pubRes.ok) {
+                            const err = await pubRes.json();
+                            setStatusConfig({
+                                open: true,
+                                type: "error",
+                                title: "Publish Failed",
+                                description: err.error || "Failed to publish event."
+                            });
+                            setIsPublishing(false);
+                            onSuccess();
+                            onOpenChange(false);
+                            return;
+                        }
+                    } finally {
+                        setIsPublishing(false);
+                    }
+                }
                 onSuccess();
                 onOpenChange(false);
             } else {
@@ -297,6 +333,11 @@ export default function EventDialog({
         }
     };
 
+    const handlePublishClick = () => {
+        publishAfterSaveRef.current = true;
+        handleSubmit(onSubmit)();
+    };
+
     return (
         <>
             <Dialog open={open} onOpenChange={onOpenChange}>
@@ -314,6 +355,16 @@ export default function EventDialog({
                                 {eventTypeValue === 'TICKET_ONLY' ? <Ticket size={10} /> : <LayoutGrid size={10} />}
                                 {eventTypeValue === 'TICKET_ONLY' ? 'Tickets Only' : 'Seat Selection'}
                             </span>
+                            {isEdit && event?.status === 'PUBLISHED' && (
+                                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
+                                    <Globe size={9} /> Published
+                                </span>
+                            )}
+                            {isEdit && event?.status === 'PENDING_REVIEW' && (
+                                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-amber-500/10 border border-amber-500/20 text-amber-400">
+                                    <Globe size={9} /> Pending Review
+                                </span>
+                            )}
                         </div>
                         <p className="text-sm text-gray-400 mt-1">
                             {isEdit ? 'Update details for this event.' : (
@@ -323,6 +374,19 @@ export default function EventDialog({
                             )}
                         </p>
                     </DialogHeader>
+
+                    {isEdit && event?.status === 'PUBLISHED' && (
+                        <div className="mx-6 mt-4 p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl flex items-center gap-2">
+                            <Globe size={14} className="text-emerald-400 shrink-0" />
+                            <p className="text-xs text-emerald-400 font-bold">This event is published and live. Changes will save but the event cannot be unpublished.</p>
+                        </div>
+                    )}
+                    {isEdit && event?.status === 'PENDING_REVIEW' && (
+                        <div className="mx-6 mt-4 p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl flex items-center gap-2">
+                            <Globe size={14} className="text-amber-400 shrink-0" />
+                            <p className="text-xs text-amber-400 font-bold">This event has been submitted for review and is awaiting admin approval.</p>
+                        </div>
+                    )}
 
                     <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-6">
 
@@ -542,7 +606,10 @@ export default function EventDialog({
                                     onValueChange={(val) => setValue("locationId", val)}
                                     placeholder="Select a venue"
                                     disabled={isEdit}
-                                    options={locations.map(loc => ({ label: loc.name, value: loc.id }))}
+                                    options={locations.filter(loc => {
+                                        const hasMap = Array.isArray(loc.seatingMap) ? loc.seatingMap.length > 0 : !!loc.seatingMap;
+                                        return eventTypeValue === 'SEAT_SELECTION' ? hasMap : !hasMap;
+                                    }).map(loc => ({ label: loc.name, value: loc.id }))}
                                     className="h-11"
                                 />
                                 {errors.locationId && <p className="text-red-500 text-xs mt-1 ml-1">{errors.locationId.message}</p>}
@@ -577,7 +644,7 @@ export default function EventDialog({
                         )} {/* end event details conditional */}
 
                         {(eventTypeValue !== 'TICKET_ONLY' || isEdit || ticketStep === 'details') && (
-                        <DialogFooter className="pt-4 border-t border-neutral-800">
+                        <DialogFooter className="pt-4 border-t border-neutral-800 flex-wrap gap-2">
                             <Button
                                 type="button"
                                 variant="ghost"
@@ -586,13 +653,38 @@ export default function EventDialog({
                             >
                                 Cancel
                             </Button>
+                            {event?.status !== 'PUBLISHED' && event?.status !== 'PENDING_REVIEW' && (
+                                selectedLocationStatus !== 'PUBLISHED' && eventTypeValue !== 'TICKET_ONLY' ? (
+                                    <span title={isOrgUser ? "Publish the venue first before submitting this event for review" : "Publish the venue first before publishing this event"}>
+                                        <Button
+                                            type="button"
+                                            disabled
+                                            className="h-11 px-8 rounded-xl bg-emerald-600 text-white font-medium opacity-40 cursor-not-allowed"
+                                        >
+                                            <Globe size={14} className="mr-2" />
+                                            {isOrgUser ? 'Submit for Review' : 'Publish'}
+                                        </Button>
+                                    </span>
+                                ) : (
+                                    <Button
+                                        type="button"
+                                        onClick={handlePublishClick}
+                                        disabled={isSubmitting || isPublishing}
+                                        className="h-11 px-8 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-medium transition-all shadow-lg shadow-emerald-600/20"
+                                    >
+                                        {isPublishing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                        <Globe size={14} className="mr-2" />
+                                        {isOrgUser ? 'Submit for Review' : 'Publish'}
+                                    </Button>
+                                )
+                            )}
                             <Button
                                 type="submit"
-                                disabled={isSubmitting}
-                                className="h-11 px-8 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-medium transition-all shadow-lg shadow-emerald-600/20"
+                                disabled={isSubmitting || isPublishing}
+                                className="h-11 px-8 rounded-xl bg-neutral-700 hover:bg-neutral-600 text-white font-medium transition-all"
                             >
                                 {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                {isEdit ? 'Save Changes' : 'Create Event'}
+                                {isEdit ? 'Save Changes' : 'Create Draft'}
                             </Button>
                         </DialogFooter>
                         )} {/* end footer conditional */}

@@ -38,7 +38,7 @@ async function getOrgData(orgSlug: string) {
     });
     if (!org) return { org: null, events: [] };
     const events = await prisma.event.findMany({
-        where: { organizationId: org.id },
+        where: { organizationId: org.id, status: 'PUBLISHED' },
         include: { location: true },
         orderBy: { startDate: 'asc' },
     });

@@ -5,6 +5,7 @@ import OTPLoginEmail from '@/emails/OTPLogin';
 import VerifyEmail from '@/emails/VerifyEmail';
 import RegistrationSuccessEmail from '@/emails/RegistrationSuccess';
 import PasswordResetEmail from '@/emails/PasswordReset';
+import EventPendingReviewEmail from '@/emails/EventPendingReview';
 import * as React from 'react';
 
 const resend = process.env.RESEND_API_KEY
@@ -24,7 +25,7 @@ export const mailer = {
             await resend.emails.send({
                 from: FROM_EMAIL,
                 to: email,
-                subject: `${code} is your login code`,
+                subject: 'Your login verification code',
                 html: html,
             });
         } catch (error) {
@@ -91,6 +92,26 @@ export const mailer = {
         }
     },
 
+    async sendEventPendingReview(emails: string[], data: { eventName: string; organizationName: string; eventDate?: string; adminUrl: string }) {
+        if (!resend) {
+            console.log(`[MOCK EMAIL] Event pending review: ${data.eventName} — notifying ${emails.length} admin(s)`);
+            return;
+        }
+        try {
+            const html = await render(React.createElement(EventPendingReviewEmail, data));
+            await Promise.all(emails.map(email =>
+                resend!.emails.send({
+                    from: FROM_EMAIL,
+                    to: email,
+                    subject: 'New Event Awaiting Review',
+                    html,
+                })
+            ));
+        } catch (error) {
+            console.error('Failed to send event pending review email:', error);
+        }
+    },
+
     async sendPasswordReset(email: string, url: string) {
         if (!resend) {
             console.log(`[MOCK EMAIL] Password Reset for ${email}: ${url}`);
@@ -120,7 +141,7 @@ export const mailer = {
             await resend.emails.send({
                 from: FROM_EMAIL,
                 to: email,
-                subject: `${code} — Confirm your free reservation for ${eventName}`,
+                subject: `Confirm your reservation for ${eventName}`,
                 html,
             })
         } catch (error) {
