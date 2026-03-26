@@ -25,6 +25,7 @@ import VideoPlayerModal from '@/components/VideoPlayerModal';
 import { Button } from '@/components/ui/button';
 import Footer from '@/components/Footer';
 import { marked } from 'marked';
+import EventShareButtons from '@/components/EventShareButtons';
 
 export const dynamic = 'force-dynamic';
 
@@ -325,6 +326,12 @@ export default async function EventPage({ params }: { params: PageParams }) {
                                 <TicketTypesPricing sections={sections} showLegend={false} />
                             </div>
                         )}
+
+                        {/* Share buttons */}
+                        <EventShareButtons
+                            url={`${process.env.NEXT_PUBLIC_APP_URL ?? ''}/events/${orgSlug}/${eventSlug}`}
+                            title={typedEvent.name}
+                        />
 
                         {/* Event Description */}
                         {typedEvent.description && (
