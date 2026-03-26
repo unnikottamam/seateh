@@ -164,8 +164,8 @@ function PaymentGatewaySection({ userId, sectionRef, highlighted }: { userId: st
                                 <Input type="password" value={form.secretKey} onChange={e => setForm(p => ({ ...p, secretKey: e.target.value }))} placeholder="sk_live_..." className="h-10 bg-neutral-900 border-neutral-800 text-white font-mono text-xs" required />
                             </div>
                             <div className="space-y-2">
-                                <Label className="text-xs text-gray-400 uppercase tracking-widest">Webhook Secret <span className="text-gray-600 ml-1 normal-case tracking-normal font-normal">(optional)</span></Label>
-                                <Input type="password" value={form.webhookSecret} onChange={e => setForm(p => ({ ...p, webhookSecret: e.target.value }))} placeholder="whsec_..." className="h-10 bg-neutral-900 border-neutral-800 text-white font-mono text-xs" />
+                                <Label className="text-xs text-gray-400 uppercase tracking-widest">Webhook Secret <span className="text-red-400 ml-1 normal-case tracking-normal font-normal">Required for payments</span></Label>
+                                <Input type="password" value={form.webhookSecret} onChange={e => setForm(p => ({ ...p, webhookSecret: e.target.value }))} placeholder="whsec_..." className="h-10 bg-neutral-900 border-neutral-800 text-white font-mono text-xs" required />
                             </div>
                             <div className="flex items-center gap-3 cursor-pointer" onClick={() => setForm(p => ({ ...p, isDefault: !p.isDefault }))}>
                                 <input type="checkbox" checked={form.isDefault} onChange={e => setForm(p => ({ ...p, isDefault: e.target.checked }))} className="w-4 h-4 accent-emerald-500" onClick={e => e.stopPropagation()} />

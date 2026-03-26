@@ -62,15 +62,25 @@ export async function POST(
 
         // ── Gateway validation for paid events ───────────────────────────────
         const needsGateway = requiresGateway(event);
+        let resolvedGatewayId: string | null = paymentGatewayId ?? null;
         if (needsGateway) {
-            if (!paymentGatewayId) {
-                return NextResponse.json({ error: 'A payment gateway is required for paid events.' }, { status: 400 });
-            }
-            const gateway = await prisma.paymentGateway.findFirst({
-                where: { id: paymentGatewayId ?? undefined, organizationId: event.organizationId ?? undefined },
-            });
-            if (!gateway) {
-                return NextResponse.json({ error: 'Invalid or unauthorized payment gateway.' }, { status: 400 });
+            if (resolvedGatewayId) {
+                // Explicit gateway provided — verify it belongs to this org
+                const gateway = await prisma.paymentGateway.findFirst({
+                    where: { id: resolvedGatewayId, organizationId: event.organizationId ?? undefined },
+                });
+                if (!gateway) {
+                    return NextResponse.json({ error: 'Invalid or unauthorized payment gateway.' }, { status: 400 });
+                }
+            } else {
+                // No gateway specified — fall back to org default
+                const defaultGateway = await prisma.paymentGateway.findFirst({
+                    where: { organizationId: event.organizationId ?? undefined, isDefault: true },
+                });
+                if (!defaultGateway) {
+                    return NextResponse.json({ error: 'A payment gateway is required for paid events. Please add a Stripe account in your profile settings.' }, { status: 400 });
+                }
+                resolvedGatewayId = defaultGateway.id;
             }
         }
 
@@ -90,7 +100,7 @@ export async function POST(
                 data: {
                     status: 'PENDING_REVIEW',
                     updatedBy: session.user.id,
-                    ...(paymentGatewayId ? { paymentGatewayId } : {}),
+                    ...(resolvedGatewayId ? { paymentGatewayId: resolvedGatewayId } : {}),
                 },
             });
 
@@ -131,7 +141,7 @@ export async function POST(
             data: {
                 status: 'PUBLISHED',
                 updatedBy: session.user.id,
-                ...(paymentGatewayId !== undefined ? { paymentGatewayId: paymentGatewayId || null } : {}),
+                ...(resolvedGatewayId !== undefined ? { paymentGatewayId: resolvedGatewayId || null } : {}),
             },
         });
 

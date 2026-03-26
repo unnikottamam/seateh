@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { Button } from "@/components/ui/button";
-import { Plus, Edit, Trash2, Eye, Armchair, MapPin, LayoutGrid, Ticket, Globe, Clock, CheckCircle2, CreditCard, AlertTriangle, Loader2, RotateCcw, XCircle, Ban, MessageSquareWarning } from "lucide-react";
+import { Plus, Edit, Trash2, Eye, Armchair, MapPin, LayoutGrid, Ticket, Globe, Clock, CheckCircle2, CreditCard, AlertTriangle, Loader2, RotateCcw, XCircle, Ban, MessageSquareWarning, ExternalLink } from "lucide-react";
 import AdminDataTable, { type Column } from "@/components/admin/AdminDataTable";
 import EventDialog from "@/components/admin/EventDialog";
 import EventPreviewDialog from "@/components/admin/EventPreviewDialog";
@@ -208,6 +208,7 @@ export default function AdminEventsPage() {
             return;
         }
 
+        // Paid event — always show the gateway picker so the user can confirm which account is used
         const orgId = isAdmin ? event.organizationId : (session?.user as any)?.id;
         setPendingPublishEvent(event);
         setPendingPublishAction(action);
@@ -353,9 +354,21 @@ export default function AdminEventsPage() {
             key: "name",
             className: "font-medium text-white",
             render: (row) => (
-                <span className="text-white font-medium">
-                    {row.name}
-                </span>
+                <div className="flex items-center gap-2">
+                    <span className="text-white font-medium">{row.name}</span>
+                    {row.status === 'PUBLISHED' && row.organizationSlug && row.slug && (
+                        <Link
+                            href={`/events/${row.organizationSlug}/${row.slug}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={e => e.stopPropagation()}
+                            className="text-emerald-400 hover:text-emerald-300 transition-colors shrink-0"
+                            title="View live event"
+                        >
+                            <ExternalLink size={13} />
+                        </Link>
+                    )}
+                </div>
             )
         },
         {

@@ -13,7 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, LayoutGrid, Ticket, ChevronDown, ChevronRight, Pencil, Globe } from "lucide-react";
+import { Loader2, LayoutGrid, Ticket, ChevronDown, ChevronRight, Pencil, Globe, CreditCard, AlertTriangle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Select } from "@/components/ui/select";
 import DateTimePicker from "@/components/ui/date-time-picker";
@@ -147,6 +147,9 @@ export default function EventDialog({
     // For edit mode: whether the ticket config section is expanded for editing
     const [ticketConfigEditing, setTicketConfigEditing] = useState(false);
 
+    const [gateways, setGateways] = useState<{ id: string; label: string; publishableKey: string; isDefault: boolean }[]>([]);
+    const [gatewaysLoading, setGatewaysLoading] = useState(false);
+
     const [isPublishing, setIsPublishing] = useState(false);
     const publishAfterSaveRef = useRef(false);
 
@@ -175,6 +178,7 @@ export default function EventDialog({
     const descriptionValue = watch("description");
     const refundableValue = watch("refundable");
     const isFreeValue = watch("isFree");
+    const paymentGatewayIdValue = watch("paymentGatewayId");
     const nameValue = watch("name");
 
     // Compute selected location status for publish gate
@@ -268,6 +272,27 @@ export default function EventDialog({
             setLastResetKey(null);
         }
     }, [open, event, reset, locations, organizations, isOrgUser, session, lastResetKey]);
+
+    // Fetch payment gateways for the selected/current organization
+    useEffect(() => {
+        if (!open) return;
+        const orgId = isOrgUser ? session?.user?.id : organizationIdValue;
+        if (!orgId) { setGateways([]); return; }
+        setGatewaysLoading(true);
+        fetch(`/api/organizations/${orgId}/gateways`)
+            .then(r => r.ok ? r.json() : [])
+            .then((gws: any[]) => {
+                setGateways(gws);
+                // Auto-select default if no gateway is set yet
+                if (!paymentGatewayIdValue) {
+                    const def = gws.find(g => g.isDefault);
+                    if (def) setValue('paymentGatewayId', def.id);
+                }
+            })
+            .catch(() => setGateways([]))
+            .finally(() => setGatewaysLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [open, organizationIdValue, isOrgUser, session?.user?.id]);
 
     // Fetch venue sections whenever the selected location changes (for SEAT_SELECTION pricing grid)
     useEffect(() => {
@@ -577,6 +602,56 @@ export default function EventDialog({
                                         </p>
                                     </div>
                                 </div>
+
+                                {!isFreeValue && (
+                                    <div className="space-y-2">
+                                        <div className="flex items-center gap-2">
+                                            <CreditCard size={13} className="text-gray-400" />
+                                            <Label className="text-sm font-medium text-gray-300">Payment Gateway</Label>
+                                        </div>
+                                        {gatewaysLoading ? (
+                                            <div className="flex items-center gap-2 h-11 px-3 rounded-xl border border-neutral-800 bg-neutral-900/50 text-gray-500 text-sm">
+                                                <Loader2 size={13} className="animate-spin" />
+                                                <span>Loading gateways…</span>
+                                            </div>
+                                        ) : gateways.length === 0 ? (
+                                            <div className="flex items-start gap-3 p-3 rounded-xl border border-amber-500/30 bg-amber-500/[0.06]">
+                                                <AlertTriangle size={14} className="text-amber-400 shrink-0 mt-0.5" />
+                                                <p className="text-xs text-amber-400 leading-relaxed">
+                                                    No payment gateway configured. <a href="/admin/profile#payment-gateway" target="_blank" className="underline font-bold hover:text-amber-300">Add one in your profile →</a>
+                                                </p>
+                                            </div>
+                                        ) : (
+                                            <div className="space-y-1.5">
+                                                {gateways.map(gw => (
+                                                    <button
+                                                        key={gw.id}
+                                                        type="button"
+                                                        onClick={() => setValue('paymentGatewayId', gw.id)}
+                                                        className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl border text-left transition-all ${
+                                                            paymentGatewayIdValue === gw.id
+                                                                ? 'border-emerald-500/50 bg-emerald-500/[0.08] ring-1 ring-emerald-500/30'
+                                                                : 'border-neutral-800 bg-neutral-900/50 hover:border-neutral-700'
+                                                        }`}
+                                                    >
+                                                        <div className={`w-3.5 h-3.5 rounded-full border-2 flex items-center justify-center shrink-0 ${paymentGatewayIdValue === gw.id ? 'border-emerald-400' : 'border-neutral-600'}`}>
+                                                            {paymentGatewayIdValue === gw.id && <div className="w-1.5 h-1.5 rounded-full bg-emerald-400" />}
+                                                        </div>
+                                                        <div className="flex-1 min-w-0">
+                                                            <div className="flex items-center gap-2">
+                                                                <span className="text-sm font-bold text-white">{gw.label}</span>
+                                                                {gw.isDefault && (
+                                                                    <span className="text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">Default</span>
+                                                                )}
+                                                            </div>
+                                                            <p className="text-[10px] text-gray-500 font-mono mt-0.5 truncate">{gw.publishableKey?.slice(0, 16)}…</p>
+                                                        </div>
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <DateTimePicker

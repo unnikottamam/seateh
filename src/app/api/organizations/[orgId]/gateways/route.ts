@@ -54,8 +54,8 @@ export async function POST(
     const body = await req.json()
     const { label, publishableKey, secretKey, webhookSecret, isDefault } = body
 
-    if (!label || !publishableKey || !secretKey) {
-        return NextResponse.json({ error: 'label, publishableKey, and secretKey are required' }, { status: 400 })
+    if (!label || !publishableKey || !secretKey || !webhookSecret) {
+        return NextResponse.json({ error: 'label, publishableKey, secretKey, and webhookSecret are required' }, { status: 400 })
     }
 
     // Basic Stripe key format validation
