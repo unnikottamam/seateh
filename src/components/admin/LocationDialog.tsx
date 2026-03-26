@@ -13,7 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, LayoutGrid, MapIcon, Trash2, X, Tag, Plus, AlertCircle, Ticket, Globe } from "lucide-react";
+import { Loader2, LayoutGrid, MapIcon, Trash2, X, Tag, Plus, AlertCircle, Ticket, Globe, Lock } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import SeatingBuilder, { type Seat, type SeatingSection, type BookedSeat } from "./SeatingBuilder";
 import { CategoriesEditor, type TicketCategory } from "./EventTicketTypesEditor";
@@ -105,6 +105,8 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
     const [venueTypePicked, setVenueTypePicked] = useState(false);
     const [seatingMap, setSeatingMap] = useState<Seat[]>([]);
     const [bookedSeats, setBookedSeats] = useState<BookedSeat[]>([]);
+    const [lockedSections, setLockedSections] = useState<Record<string, { minPrice: number }>>({});
+    const [lockedCategories, setLockedCategories] = useState<string[]>([]);
     const [sections, setSections] = useState<SeatingSection[]>([
         { name: 'VIP', price: 100, color: '#f59e0b' },
         { name: 'Regular', price: 50, color: '#2563eb' }
@@ -154,10 +156,14 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                     { name: 'Regular', price: 50, color: '#2563eb' }
                 ]);
                 setCategories(location.ticketCategories || []);
-                // Fetch booked/locked seats so the builder can lock them
+                // Fetch booked/locked seats + constraints so the builder and editors can lock them
                 fetch(`/api/locations/${location.id}`)
                     .then(r => r.ok ? r.json() : { bookedSeats: [] })
-                    .then(data => setBookedSeats(data.bookedSeats || []))
+                    .then(data => {
+                        setBookedSeats(data.bookedSeats || []);
+                        setLockedSections(data.lockedSections || {});
+                        setLockedCategories(data.lockedCategories || []);
+                    })
                     .catch(() => setBookedSeats([]));
             } else {
                 setVenueTypePicked(false);
@@ -166,6 +172,8 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                 reset({ name: "", address: "", city: "", province: "", postCode: "", eventName: "" });
                 setSeatingMap([]);
                 setBookedSeats([]);
+                setLockedSections({});
+                setLockedCategories([]);
                 setSections([
                     { name: 'VIP', price: 100, color: '#f59e0b' },
                     { name: 'Regular', price: 50, color: '#2563eb' }
@@ -568,7 +576,7 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                                                             Add categories to enable different pricing per audience type and sequential seat picking during checkout.
                                                         </p>
                                                     )}
-                                                    <CategoriesEditor categories={categories} onChange={setCategories} />
+                                                    <CategoriesEditor categories={categories} onChange={setCategories} lockedLabels={lockedCategories} />
                                                 </div>
                                             </div>
 
@@ -582,7 +590,9 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                                                 </div>
 
                                                 <div className="space-y-3">
-                                                    {sections.map((section, idx) => (
+                                                    {sections.map((section, idx) => {
+                                                        const sectionLock = lockedSections[section.name];
+                                                        return (
                                                         <div key={idx} className="bg-neutral-900/50 border border-neutral-800 rounded-2xl overflow-hidden transition-all hover:border-neutral-700 group">
                                                             {/* Main row */}
                                                             <div className="flex gap-4 p-4 items-end">
@@ -595,12 +605,17 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                                                                     />
                                                                 </div>
                                                                 {categories.length === 0 && (
-                                                                    <div className="w-32 space-y-2">
-                                                                        <Label className="text-[10px] font-bold text-gray-500 uppercase tracking-tighter">Price ($)</Label>
+                                                                    <div className="w-36 space-y-2">
+                                                                        <Label className="text-[10px] font-bold text-gray-500 uppercase tracking-tighter">
+                                                                            Price ($)
+                                                                            {sectionLock && (
+                                                                                <span className="ml-1 text-amber-400 normal-case font-normal">(min ${sectionLock.minPrice})</span>
+                                                                            )}
+                                                                        </Label>
                                                                         <NumericInput
                                                                             value={section.price}
                                                                             onChange={(val) => updateSection(idx, 'price', val)}
-                                                                            min={0}
+                                                                            min={sectionLock?.minPrice ?? 0}
                                                                             className="h-10 !bg-neutral-950"
                                                                         />
                                                                     </div>
@@ -613,14 +628,20 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                                                                         className="h-10 w-32"
                                                                     />
                                                                 </div>
-                                                                <Button
-                                                                    variant="ghost"
-                                                                    size="icon"
-                                                                    onClick={() => removeSection(idx)}
-                                                                    className="h-10 w-10 text-red-500/50 hover:text-red-500 hover:bg-red-500/10 rounded-xl shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
-                                                                >
-                                                                    <Trash2 size={16} />
-                                                                </Button>
+                                                                {sectionLock ? (
+                                                                    <div className="h-10 w-10 flex items-center justify-center shrink-0" title="Cannot delete — has existing orders">
+                                                                        <Lock size={14} className="text-amber-400" />
+                                                                    </div>
+                                                                ) : (
+                                                                    <Button
+                                                                        variant="ghost"
+                                                                        size="icon"
+                                                                        onClick={() => removeSection(idx)}
+                                                                        className="h-10 w-10 text-red-500/50 hover:text-red-500 hover:bg-red-500/10 rounded-xl shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                                                                    >
+                                                                        <Trash2 size={16} />
+                                                                    </Button>
+                                                                )}
                                                             </div>
 
                                                             {/* Per-category pricing (only when categories defined) */}
@@ -667,7 +688,8 @@ export default function LocationDialog({ open, onOpenChange, location, onSuccess
                                                                 </div>
                                                             )}
                                                         </div>
-                                                    ))}
+                                                        );
+                                                    })}
                                                 </div>
                                             </div>
                                         </div>

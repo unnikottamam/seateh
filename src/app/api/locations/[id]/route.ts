@@ -29,14 +29,51 @@ export async function GET(
                     eventId: { in: eventIds },
                     status: 'SOLD',
                 },
-                select: { row: true, col: true, level: true, type: true, status: true },
+                select: { row: true, col: true, level: true, type: true, status: true, price: true },
             })
             : [];
+
+        // Build per-section minimum sold price (floor for price edits)
+        const lockedSections: Record<string, { minPrice: number }> = {};
+        for (const seat of bookedSeats) {
+            const existing = lockedSections[seat.type];
+            lockedSections[seat.type] = {
+                minPrice: existing ? Math.min(existing.minPrice, seat.price) : seat.price,
+            };
+        }
+
+        // Build locked category labels from ticketSelections on orders for these events
+        const lockedCategories: string[] = [];
+        if (eventIds.length > 0) {
+            const orders = await prisma.order.findMany({
+                where: {
+                    eventId: { in: eventIds },
+                    status: { in: ['CONFIRMED', 'PAID', 'MANUAL_RESERVED'] },
+                },
+                select: { ticketSelections: true },
+            });
+            const labelSet = new Set<string>();
+            for (const order of orders) {
+                const sels = order.ticketSelections as any[];
+                if (!Array.isArray(sels)) continue;
+                for (const sel of sels) {
+                    if (sel.subType) labelSet.add(sel.subType);
+                }
+            }
+            Array.from(labelSet).forEach(l => lockedCategories.push(l));
+        }
 
         const location = await prisma.location.findUnique({ where: { id } });
         if (!location) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
-        return NextResponse.json({ bookedSeats, status: (location as any).status, sections: location.sections, name: location.name });
+        return NextResponse.json({
+            bookedSeats,
+            status: (location as any).status,
+            sections: location.sections,
+            name: location.name,
+            lockedSections,
+            lockedCategories,
+        });
     } catch (error: any) {
         console.error('Error fetching location booking data:', error);
         return NextResponse.json({ error: error.message }, { status: 500 });

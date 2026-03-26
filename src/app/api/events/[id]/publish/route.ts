@@ -67,7 +67,7 @@ export async function POST(
                 return NextResponse.json({ error: 'A payment gateway is required for paid events.' }, { status: 400 });
             }
             const gateway = await prisma.paymentGateway.findFirst({
-                where: { id: paymentGatewayId, organizationId: event.organizationId },
+                where: { id: paymentGatewayId ?? undefined, organizationId: event.organizationId ?? undefined },
             });
             if (!gateway) {
                 return NextResponse.json({ error: 'Invalid or unauthorized payment gateway.' }, { status: 400 });

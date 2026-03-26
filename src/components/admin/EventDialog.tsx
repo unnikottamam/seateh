@@ -26,6 +26,7 @@ import CloudinaryUpload from "./CloudinaryUpload";
 import EventFaqEditor, { type FaqItem } from "./EventFaqEditor";
 import EventTicketTypesEditor, {
     type EventTicketConfig,
+    type EventTicketConstraints,
     normaliseTicketConfig,
 } from "./EventTicketTypesEditor";
 
@@ -139,6 +140,7 @@ export default function EventDialog({
 
     const [faqItems, setFaqItems] = useState<FaqItem[]>([]);
     const [ticketConfig, setTicketConfig] = useState<EventTicketConfig>({ version: 2, categories: [], ticketTypes: [] });
+    const [ticketConstraints, setTicketConstraints] = useState<EventTicketConstraints | undefined>(undefined);
     const [venueSections, setVenueSections] = useState<{ name: string; color: string; price: number }[]>([]);
     // TICKET_ONLY flow: 'config' = configure tickets first, 'details' = event details form
     const [ticketStep, setTicketStep] = useState<'config' | 'details'>('config');
@@ -222,6 +224,15 @@ export default function EventDialog({
                 setTicketConfig(normaliseTicketConfig(event.ticketTypes));
                 setTicketStep('details');
                 setTicketConfigEditing(false);
+                // Fetch order constraints for TICKET_ONLY events so prices/types can be protected
+                if ((event.eventType || 'SEAT_SELECTION') === 'TICKET_ONLY') {
+                    fetch(`/api/events/${event.id}/constraints`)
+                        .then(r => r.ok ? r.json() : null)
+                        .then(data => { if (data) setTicketConstraints(data); })
+                        .catch(() => {});
+                } else {
+                    setTicketConstraints(undefined);
+                }
             } else {
                 reset({
                     eventType: initialEventType || "SEAT_SELECTION",
@@ -243,6 +254,7 @@ export default function EventDialog({
                     organizationId: defaultOrgId
                 });
                 setFaqItems([]);
+                setTicketConstraints(undefined);
                 setTicketConfig(
                     (initialEventType || "SEAT_SELECTION") === "TICKET_ONLY"
                         ? { version: 2, categories: [], ticketTypes: [{ name: "Regular", maxTickets: 100, description: "", basePrice: 0, prices: {}, disabledCategories: [] }] }
@@ -399,7 +411,7 @@ export default function EventDialog({
                                         <div className="flex-1 h-px bg-white/5" />
                                     </div>
                                     <p className="text-xs text-gray-500 ml-1">Define shared categories (Adult, Child…) and per-type pricing. You can always edit this later.</p>
-                                    <EventTicketTypesEditor value={ticketConfig} onChange={setTicketConfig} />
+                                    <EventTicketTypesEditor value={ticketConfig} onChange={setTicketConfig} constraints={ticketConstraints} />
                                     {(ticketConfig.ticketTypes || []).length === 0 && (
                                         <p className="text-[11px] text-amber-400/80 font-bold ml-1">⚠ Add at least one ticket type before proceeding.</p>
                                     )}
@@ -459,7 +471,7 @@ export default function EventDialog({
                                     </button>
                                     {ticketConfigEditing && (
                                         <div className="px-4 pb-4 space-y-3 border-t border-violet-500/10">
-                                            <EventTicketTypesEditor value={ticketConfig} onChange={setTicketConfig} />
+                                            <EventTicketTypesEditor value={ticketConfig} onChange={setTicketConfig} constraints={ticketConstraints} />
                                             <Button
                                                 type="button"
                                                 size="sm"

@@ -3,7 +3,7 @@
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { NumericInput } from "@/components/ui/NumericInput";
-import { Trash2, Plus, Tag, Ticket } from "lucide-react";
+import { Trash2, Plus, Tag, Ticket, Lock } from "lucide-react";
 
 // Import shared types + helper for use in this file
 import type {
@@ -27,9 +27,10 @@ interface CategoriesEditorProps {
     categories: TicketCategory[]
     onChange: (cats: TicketCategory[]) => void
     showLapOption?: boolean
+    lockedLabels?: string[]
 }
 
-export function CategoriesEditor({ categories, onChange, showLapOption = true }: CategoriesEditorProps) {
+export function CategoriesEditor({ categories, onChange, showLapOption = true, lockedLabels = [] }: CategoriesEditorProps) {
     const add = () =>
         onChange([...categories, { label: "", ageHint: "", requiresSeat: true }]);
 
@@ -40,7 +41,9 @@ export function CategoriesEditor({ categories, onChange, showLapOption = true }:
 
     return (
         <div className="space-y-2">
-            {categories.map((cat, i) => (
+            {categories.map((cat, i) => {
+                const isLocked = lockedLabels.includes(cat.label);
+                return (
                 <div key={i} className="rounded-xl border border-neutral-800 bg-neutral-900/50 p-3 space-y-2.5">
                     <div className="flex items-center gap-2">
                         <div className="flex items-center justify-center w-5 h-5 rounded-md bg-violet-500/10 shrink-0">
@@ -49,6 +52,12 @@ export function CategoriesEditor({ categories, onChange, showLapOption = true }:
                         <span className="text-[10px] font-black uppercase tracking-widest text-violet-400">
                             Category {i + 1}
                         </span>
+                        {isLocked ? (
+                            <div className="ml-auto flex items-center gap-1 text-[9px] font-black uppercase tracking-widest text-amber-400">
+                                <Lock size={9} />
+                                Has Orders
+                            </div>
+                        ) : (
                         <Button
                             type="button" variant="ghost" size="icon"
                             onClick={() => remove(i)}
@@ -56,6 +65,7 @@ export function CategoriesEditor({ categories, onChange, showLapOption = true }:
                         >
                             <Trash2 size={11} />
                         </Button>
+                        )}
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -95,7 +105,8 @@ export function CategoriesEditor({ categories, onChange, showLapOption = true }:
                         </label>
                     )}
                 </div>
-            ))}
+                );
+            })}
 
             <Button
                 type="button" variant="ghost"
@@ -111,12 +122,18 @@ export function CategoriesEditor({ categories, onChange, showLapOption = true }:
 
 // ─── Main Editor (TICKET_ONLY) ─────────────────────────────────────────────────
 
+export interface EventTicketConstraints {
+    lockedTicketTypes: Record<string, { minBasePrice: number; minCatPrices: Record<string, number> }>
+    lockedCategories: string[]
+}
+
 interface EventTicketTypesEditorProps {
     value: EventTicketConfig
     onChange: (config: EventTicketConfig) => void
+    constraints?: EventTicketConstraints
 }
 
-export default function EventTicketTypesEditor({ value, onChange }: EventTicketTypesEditorProps) {
+export default function EventTicketTypesEditor({ value, onChange, constraints }: EventTicketTypesEditorProps) {
     const { categories, ticketTypes = [] } = value;
 
     const isCatEnabled = (tt: TicketTypeV2, catLabel: string) =>
@@ -178,7 +195,7 @@ export default function EventTicketTypesEditor({ value, onChange }: EventTicketT
                 {categories.length === 0 && (
                     <p className="text-[10px] text-gray-600 px-0.5">Add categories to enable per-audience pricing across all ticket types.</p>
                 )}
-                <CategoriesEditor categories={categories} onChange={setCategories} showLapOption={false} />
+                <CategoriesEditor categories={categories} onChange={setCategories} showLapOption={false} lockedLabels={constraints?.lockedCategories} />
             </div>
 
             {/* ── Ticket Types ── */}
@@ -194,7 +211,10 @@ export default function EventTicketTypesEditor({ value, onChange }: EventTicketT
                     <p className="text-[11px] text-gray-600 italic text-center py-2">No ticket types yet. Add one above.</p>
                 )}
 
-                {ticketTypes.map((tt, i) => (
+                {ticketTypes.map((tt, i) => {
+                    const typeConstraint = constraints?.lockedTicketTypes?.[tt.name];
+                    const isTypeLocked = !!typeConstraint;
+                    return (
                     <div key={i} className="bg-neutral-900/50 border border-neutral-800 rounded-2xl overflow-hidden transition-all hover:border-neutral-700 group">
                         {/* Main row */}
                         <div className="p-4 space-y-3">
@@ -215,24 +235,35 @@ export default function EventTicketTypesEditor({ value, onChange }: EventTicketT
                                     )}
                                 </div>
                                 {ticketTypes.length > 1 && (
-                                    <Button
-                                        type="button" variant="ghost" size="icon"
-                                        onClick={() => removeType(i)}
-                                        className="h-10 w-10 mt-6 text-red-500/50 hover:text-red-500 hover:bg-red-500/10 rounded-xl shrink-0"
-                                    >
-                                        <Trash2 size={16} />
-                                    </Button>
+                                    isTypeLocked ? (
+                                        <div className="h-10 w-10 mt-6 flex items-center justify-center shrink-0" title="Cannot delete — has existing orders">
+                                            <Lock size={14} className="text-amber-400" />
+                                        </div>
+                                    ) : (
+                                        <Button
+                                            type="button" variant="ghost" size="icon"
+                                            onClick={() => removeType(i)}
+                                            className="h-10 w-10 mt-6 text-red-500/50 hover:text-red-500 hover:bg-red-500/10 rounded-xl shrink-0"
+                                        >
+                                            <Trash2 size={16} />
+                                        </Button>
+                                    )
                                 )}
                             </div>
                             {/* Price + Max Tickets */}
                             <div className={`grid gap-3 ${categories.length === 0 ? 'grid-cols-2' : 'grid-cols-1'}`}>
                                 {categories.length === 0 && (
                                     <div className="space-y-2">
-                                        <label className="text-[10px] font-bold text-gray-500 uppercase tracking-tighter block">Price ($)</label>
+                                        <label className="text-[10px] font-bold text-gray-500 uppercase tracking-tighter block">
+                                            Price ($)
+                                            {isTypeLocked && typeConstraint.minBasePrice > 0 && (
+                                                <span className="ml-1.5 text-amber-400 normal-case font-normal">(min ${typeConstraint.minBasePrice})</span>
+                                            )}
+                                        </label>
                                         <NumericInput
                                             value={tt.basePrice ?? 0}
                                             onChange={val => updateType(i, "basePrice", val)}
-                                            min={0}
+                                            min={typeConstraint?.minBasePrice ?? 0}
                                             className="h-10"
                                         />
                                     </div>
@@ -294,12 +325,17 @@ export default function EventTicketTypesEditor({ value, onChange }: EventTicketT
                                                     <span className="text-[9px] font-black text-emerald-400">Free</span>
                                                 </div>
                                             ) : enabled ? (
-                                                <NumericInput
-                                                    value={tt.prices[cat.label] ?? 0}
-                                                    onChange={val => updatePrice(i, cat.label, val)}
-                                                    min={0}
-                                                    className="h-9 w-36 shrink-0"
-                                                />
+                                                <div className="flex flex-col items-end shrink-0 gap-0.5">
+                                                    <NumericInput
+                                                        value={tt.prices[cat.label] ?? 0}
+                                                        onChange={val => updatePrice(i, cat.label, val)}
+                                                        min={typeConstraint?.minCatPrices?.[cat.label] ?? 0}
+                                                        className="h-9 w-36"
+                                                    />
+                                                    {typeConstraint?.minCatPrices?.[cat.label] !== undefined && (
+                                                        <span className="text-[9px] text-amber-400">min ${typeConstraint.minCatPrices[cat.label]}</span>
+                                                    )}
+                                                </div>
                                             ) : (
                                                 <span className="text-[9px] font-black uppercase tracking-wider text-red-500/60 shrink-0">Disabled</span>
                                             )}
@@ -309,7 +345,8 @@ export default function EventTicketTypesEditor({ value, onChange }: EventTicketT
                             </div>
                         )}
                     </div>
-                ))}
+                    );
+                })}
             </div>
         </div>
     );
