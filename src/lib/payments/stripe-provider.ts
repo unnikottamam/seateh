@@ -15,7 +15,7 @@ export class StripeProvider extends PaymentProvider {
         }
     }
 
-    async createIntent({ amount, currency = 'cad', orderId, customer }: PaymentIntentData): Promise<PaymentIntentResult> {
+    async createIntent({ amount, currency = 'cad', orderId, gatewayId, customer }: PaymentIntentData): Promise<PaymentIntentResult> {
         if (!this.stripe) {
             return { id: `mock_${Date.now()}`, clientSecret: 'mock_secret' }
         }
@@ -24,7 +24,7 @@ export class StripeProvider extends PaymentProvider {
             currency,
             automatic_payment_methods: { enabled: true },
             receipt_email: customer?.email,
-            metadata: { orderId },
+            metadata: { orderId, gatewayId },
         })
         return {
             id: paymentIntent.id,

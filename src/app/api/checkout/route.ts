@@ -109,6 +109,7 @@ export async function POST(request: Request) {
                 amount: totalAmount,
                 currency: 'cad',
                 orderId: order.id,
+                gatewayId: gateway.id,
                 items: lineItems,
                 customer: {
                     email: session?.user?.email || email,

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
-import { paymentService } from '@/lib/payments/service';
+import Stripe from 'stripe';
 import prisma from '@/lib/prisma';
+import { decrypt } from '@/lib/encryption';
 import { sendOrderConfirmationEmail } from '@/lib/emailService';
 
 export async function POST(request: Request) {
@@ -11,27 +12,60 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'Missing signature' }, { status: 400 });
     }
 
-    let event: any;
-
+    // ── Resolve which org's webhook secret to use ─────────────────────────────
+    // Parse the raw payload (unsigned) to extract gatewayId from metadata.
+    // We use this only to look up the right signing secret — the actual event
+    // object we trust comes from constructEvent() after signature verification.
+    let webhookSecret: string | undefined;
     try {
-        event = await paymentService.handleWebhook(payload, signature);
+        const raw = JSON.parse(payload);
+        const gatewayId: string | undefined =
+            raw?.data?.object?.metadata?.gatewayId;
+
+        if (gatewayId) {
+            const gw = await prisma.paymentGateway.findUnique({
+                where: { id: gatewayId },
+                select: { webhookSecretEncrypted: true, secretKeyEncrypted: true },
+            });
+            if (gw?.webhookSecretEncrypted) {
+                webhookSecret = decrypt(gw.webhookSecretEncrypted);
+            }
+        }
+    } catch {
+        // Parsing failed — fall through to env var fallback
+    }
+
+    // Fall back to global env var (covers local dev with Stripe CLI)
+    if (!webhookSecret) {
+        webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+    }
+
+    if (!webhookSecret) {
+        console.error('Webhook secret not configured for this request.');
+        return NextResponse.json({ error: 'Webhook secret not configured' }, { status: 400 });
+    }
+
+    // ── Verify signature with the resolved secret ─────────────────────────────
+    let event: Stripe.Event;
+    try {
+        const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || '');
+        event = stripe.webhooks.constructEvent(payload, signature, webhookSecret);
     } catch (err: any) {
-        console.error(`Webhook signature verification failed.`, err.message);
+        console.error('Webhook signature verification failed:', err.message);
         return NextResponse.json({ error: 'Webhook Error' }, { status: 400 });
     }
 
+    // ── Handle events ─────────────────────────────────────────────────────────
     switch (event.type) {
         case 'checkout.session.completed': {
-            const session = event.data.object;
-            const orderId = session.metadata.orderId;
-            await finalizeOrder(orderId, session.customer_details?.email);
+            const session = event.data.object as Stripe.Checkout.Session;
+            await finalizeOrder(session.metadata?.orderId, session.customer_details?.email);
             break;
         }
 
         case 'payment_intent.succeeded': {
-            const paymentIntent = event.data.object;
-            const orderIdPI = paymentIntent.metadata?.orderId;
-            await finalizeOrder(orderIdPI, paymentIntent.receipt_email);
+            const paymentIntent = event.data.object as Stripe.PaymentIntent;
+            await finalizeOrder(paymentIntent.metadata?.orderId, paymentIntent.receipt_email);
             break;
         }
 
@@ -42,32 +76,21 @@ export async function POST(request: Request) {
     return NextResponse.json({ received: true });
 }
 
-async function finalizeOrder(orderId: string | undefined, email: string | null | undefined) {
+async function finalizeOrder(orderId: string | undefined | null, email: string | null | undefined) {
     if (!orderId) return;
 
-    const order = await prisma.order.findUnique({
-        where: { id: orderId }
-    });
-
+    const order = await prisma.order.findUnique({ where: { id: orderId } });
     if (!order || order.status === 'PAID') return;
 
     await prisma.order.update({
         where: { id: orderId },
-        data: {
-            status: 'PAID',
-            updatedBy: order.userId || null
-        }
+        data: { status: 'PAID', updatedBy: order.userId || null },
     });
 
     if (order.seatIds && order.seatIds.length > 0) {
         await prisma.seat.updateMany({
             where: { id: { in: order.seatIds } },
-            data: {
-                status: 'SOLD',
-                orderId: orderId,
-                lockToken: null,
-                updatedBy: order.userId || null
-            }
+            data: { status: 'SOLD', orderId, lockToken: null, updatedBy: order.userId || null },
         });
     }
 

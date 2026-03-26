@@ -117,6 +117,7 @@ export async function POST(request: Request) {
             amount: totalAmount,
             currency: 'cad',
             orderId: order.id,
+            gatewayId: gateway.id,
             items: ticketSelections.map(sel => ({
                 name: (sel.categoryLabel || sel.subType) ? `${sel.name} — ${sel.categoryLabel || sel.subType}` : `${sel.name} Ticket`,
                 price: sel.price,

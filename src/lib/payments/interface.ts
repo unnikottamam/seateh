@@ -6,6 +6,7 @@ export interface PaymentIntentData {
     amount: number
     currency: string
     orderId: string
+    gatewayId: string
     items: { name: string; price: number; quantity: number }[]
     customer: { email?: string; name?: string }
 }
