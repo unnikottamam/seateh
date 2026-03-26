@@ -4,6 +4,28 @@ import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { mailer } from '@/lib/mailer';
 
+/** Returns true if the event has at least one paid ticket/seat price */
+function requiresGateway(event: any): boolean {
+    if (event.isFree) return false;
+
+    if (event.eventType === 'TICKET_ONLY') {
+        const config = event.ticketTypes as any;
+        const tts: any[] = config?.ticketTypes || [];
+        if (!tts.length) return false;
+        return tts.some((tt: any) => {
+            if ((tt.basePrice ?? 0) > 0) return true;
+            return Object.values(tt.prices || {}).some((p: any) => Number(p) > 0);
+        });
+    }
+
+    if (event.eventType === 'SEAT_SELECTION') {
+        const sections: any[] = (event.location as any)?.sections || [];
+        return sections.some((s: any) => Number(s.price) > 0);
+    }
+
+    return false;
+}
+
 export async function POST(
     request: Request,
     { params }: { params: { id: string } }
@@ -24,7 +46,7 @@ export async function POST(
             where: { id },
             include: {
                 location: true,
-                organization: { select: { name: true } },
+                organization: { select: { name: true, email: true, slug: true } },
             },
         });
         if (!event) return NextResponse.json({ error: 'Event not found' }, { status: 404 });
@@ -36,6 +58,20 @@ export async function POST(
 
         if (event.status === 'PUBLISHED') {
             return NextResponse.json({ error: 'This event is already live and cannot be unpublished.' }, { status: 400 });
+        }
+
+        // ── Gateway validation for paid events ───────────────────────────────
+        const needsGateway = requiresGateway(event);
+        if (needsGateway) {
+            if (!paymentGatewayId) {
+                return NextResponse.json({ error: 'A payment gateway is required for paid events.' }, { status: 400 });
+            }
+            const gateway = await prisma.paymentGateway.findFirst({
+                where: { id: paymentGatewayId, organizationId: event.organizationId },
+            });
+            if (!gateway) {
+                return NextResponse.json({ error: 'Invalid or unauthorized payment gateway.' }, { status: 400 });
+            }
         }
 
         // ── ORGANIZATION: submit for admin review ────────────────────────────
@@ -98,6 +134,32 @@ export async function POST(
                 ...(paymentGatewayId !== undefined ? { paymentGatewayId: paymentGatewayId || null } : {}),
             },
         });
+
+        // Notify the organization that their event is now live
+        try {
+            const orgEmail = event.organization?.email;
+            if (orgEmail) {
+                const appUrl = process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+                const orgSlug = event.organization?.slug;
+                await mailer.sendEventPublished(orgEmail, {
+                    eventName: event.name,
+                    organizationName: event.organization?.name || 'Your Organization',
+                    eventDate: event.startDate
+                        ? new Intl.DateTimeFormat('en-US', {
+                            weekday: 'long', month: 'long', day: 'numeric', year: 'numeric',
+                            timeZone: event.timezone || 'America/Vancouver',
+                        }).format(new Date(event.startDate))
+                        : undefined,
+                    venueName: event.location?.name,
+                    eventUrl: orgSlug && event.slug
+                        ? `${appUrl}/events/${orgSlug}/${event.slug}`
+                        : `${appUrl}/admin/events`,
+                    manageUrl: `${appUrl}/admin/events`,
+                });
+            }
+        } catch (emailErr) {
+            console.error('Failed to notify organization of event publish:', emailErr);
+        }
 
         return NextResponse.json(updated);
     } catch (error: any) {

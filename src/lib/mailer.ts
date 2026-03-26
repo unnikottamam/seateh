@@ -6,6 +6,7 @@ import VerifyEmail from '@/emails/VerifyEmail';
 import RegistrationSuccessEmail from '@/emails/RegistrationSuccess';
 import PasswordResetEmail from '@/emails/PasswordReset';
 import EventPendingReviewEmail from '@/emails/EventPendingReview';
+import EventPublishedEmail from '@/emails/EventPublished';
 import * as React from 'react';
 
 const resend = process.env.RESEND_API_KEY
@@ -109,6 +110,24 @@ export const mailer = {
             ));
         } catch (error) {
             console.error('Failed to send event pending review email:', error);
+        }
+    },
+
+    async sendEventPublished(email: string, data: { eventName: string; organizationName: string; eventDate?: string; venueName?: string; eventUrl: string; manageUrl: string }) {
+        if (!resend) {
+            console.log(`[MOCK EMAIL] Event published: ${data.eventName} — notifying org at ${email}`);
+            return;
+        }
+        try {
+            const html = await render(React.createElement(EventPublishedEmail, data));
+            await resend.emails.send({
+                from: FROM_EMAIL,
+                to: email,
+                subject: `Your event "${data.eventName}" is now live!`,
+                html,
+            });
+        } catch (error) {
+            console.error('Failed to send event published email:', error);
         }
     },
 

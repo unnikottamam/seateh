@@ -28,6 +28,7 @@ interface Event {
     status: string
     locationStatus?: string
     isFree?: boolean
+    ticketTypes?: unknown
 }
 
 export default function AdminEventsPage() {
@@ -130,6 +131,30 @@ export default function AdminEventsPage() {
     const userRole = (session?.user as any)?.role;
     const isAdmin = userRole === 'ADMIN' || userRole === 'SUPER_ADMIN';
 
+    // Returns true if the event requires no payment gateway (free flag or all prices zero)
+    const isEffectivelyFree = (event: Event): boolean => {
+        if (event.isFree) return true;
+
+        if (event.eventType === 'TICKET_ONLY') {
+            const config = event.ticketTypes as any;
+            const tts: any[] = config?.ticketTypes || [];
+            if (!tts.length) return true;
+            return tts.every((tt: any) => {
+                if ((tt.basePrice ?? 0) > 0) return false;
+                return Object.values(tt.prices || {}).every((p: any) => !p || Number(p) === 0);
+            });
+        }
+
+        if (event.eventType === 'SEAT_SELECTION') {
+            const loc = locations.find((l: any) => l.id === event.locationId);
+            const sections: any[] = (loc as any)?.sections || [];
+            if (!sections.length) return true;
+            return sections.every((s: any) => !s.price || Number(s.price) === 0);
+        }
+
+        return false;
+    };
+
     const openGatewayPicker = async (event: Event, action: 'submit' | 'approve') => {
         if (action === 'submit' && event.locationStatus !== 'PUBLISHED') {
             setStatusConfig({
@@ -147,8 +172,8 @@ export default function AdminEventsPage() {
             return;
         }
 
-        // Free events skip gateway picker — go straight to confirmation
-        if (event.isFree) {
+        // Effectively free events skip gateway picker — go straight to confirmation
+        if (isEffectivelyFree(event)) {
             const title = action === 'submit' ? "Submit Event for Review?" : "Approve & Publish Event?";
             const description = action === 'submit'
                 ? "Your event will be submitted to administrators for review. Once approved it will go live."
@@ -296,11 +321,13 @@ export default function AdminEventsPage() {
                                 <CheckCircle2 size={16} />
                             </Button>
                         )}
-                        <Link href={`/admin/events/${row.id}`}>
-                            <Button variant="ghost" size="icon" title="Manage Seat Reservations" className="text-emerald-500 hover:text-emerald-400">
-                                <Armchair size={16} />
-                            </Button>
-                        </Link>
+                        {row.eventType !== 'TICKET_ONLY' && (
+                            <Link href={`/admin/events/${row.id}`}>
+                                <Button variant="ghost" size="icon" title="Manage Seat Reservations" className="text-emerald-500 hover:text-emerald-400">
+                                    <Armchair size={16} />
+                                </Button>
+                            </Link>
+                        )}
                         <Button
                             variant="ghost"
                             size="icon"
@@ -478,27 +505,23 @@ export default function AdminEventsPage() {
             <Dialog open={gatewayPickerOpen} onOpenChange={(open) => { if (!gatewayPickerSubmitting) setGatewayPickerOpen(open); }}>
                 <DialogContent
                     onOpenChange={(open) => { if (!gatewayPickerSubmitting) setGatewayPickerOpen(open); }}
-                    className="max-w-md border-neutral-800 bg-neutral-950"
+                    className="max-w-md border-neutral-800 bg-neutral-950 p-8"
                 >
-                    <DialogHeader className="mb-2">
-                        <div className="flex items-center gap-3 mb-3">
+                    <DialogHeader className="mb-6">
+                        <div className="flex items-center gap-3 mb-1">
                             <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0">
                                 <CreditCard size={18} className="text-emerald-400" />
                             </div>
-                            <div>
-                                <DialogTitle className="text-lg font-black tracking-tight text-white">
-                                    {pendingPublishAction === 'submit' ? 'Submit for Review' : 'Approve & Publish'}
-                                </DialogTitle>
-                                <p className="text-xs text-gray-500 mt-0.5">
-                                    {pendingPublishAction === 'submit'
-                                        ? 'Select which payment gateway will process ticket sales.'
-                                        : 'Select the payment gateway for this event.'}
-                                </p>
-                            </div>
+                            <DialogTitle className="text-xl font-black tracking-tight text-white">
+                                {pendingPublishAction === 'submit' ? 'Submit for Review' : 'Approve & Publish'}
+                            </DialogTitle>
                         </div>
+                        <p className="text-sm text-gray-500 mt-1">
+                            Select which Stripe account will process ticket sales for this event.
+                        </p>
                     </DialogHeader>
 
-                    <div className="space-y-3 pb-2">
+                    <div className="space-y-3 mb-6">
                         {gatewayPickerLoading ? (
                             <div className="flex items-center justify-center py-8 gap-2 text-gray-500">
                                 <Loader2 size={16} className="animate-spin" />
@@ -507,17 +530,17 @@ export default function AdminEventsPage() {
                         ) : gatewayPickerGateways.length === 0 ? (
                             <div className="rounded-2xl border border-amber-500/30 bg-amber-500/[0.06] p-4 space-y-3">
                                 <div className="flex items-start gap-3">
-                                    <AlertTriangle size={16} className="text-amber-400 shrink-0 mt-0.5" />
+                                    <AlertTriangle size={15} className="text-amber-400 shrink-0 mt-0.5" />
                                     <div>
                                         <p className="text-sm font-black text-amber-300">Payment Setup Incomplete</p>
-                                        <p className="text-xs text-amber-400/80 mt-1 leading-relaxed">
-                                            You don't have any payment gateways configured. Add a Stripe account before publishing paid events.
+                                        <p className="text-xs text-amber-400/70 mt-1 leading-relaxed">
+                                            No payment gateways found. Add a Stripe account to your profile before publishing paid events.
                                         </p>
                                     </div>
                                 </div>
-                                <Link href="/admin/profile#payment-gateway">
-                                    <Button size="sm" className="w-full bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-xl mt-1">
-                                        Go to Payment Settings
+                                <Link href="/admin/profile#payment-gateway" onClick={() => setGatewayPickerOpen(false)}>
+                                    <Button size="sm" className="w-full bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-xl">
+                                        Go to Payment Settings →
                                     </Button>
                                 </Link>
                             </div>
@@ -560,10 +583,10 @@ export default function AdminEventsPage() {
                         )}
                     </div>
 
-                    <div className="flex flex-col-reverse sm:flex-row gap-2 pt-2 border-t border-neutral-800">
+                    <div className="flex flex-col-reverse sm:flex-row gap-2">
                         <Button
                             variant="ghost"
-                            className="flex-1 sm:flex-none text-gray-400 hover:text-white"
+                            className="flex-1 sm:flex-none text-gray-400 hover:text-white border border-neutral-800"
                             onClick={() => setGatewayPickerOpen(false)}
                             disabled={gatewayPickerSubmitting}
                         >
@@ -571,7 +594,7 @@ export default function AdminEventsPage() {
                         </Button>
                         <Button
                             className="flex-1 sm:flex-none gap-2"
-                            disabled={(gatewayPickerGateways.length > 0 && !selectedGatewayId) || gatewayPickerLoading || gatewayPickerSubmitting}
+                            disabled={!selectedGatewayId || gatewayPickerLoading || gatewayPickerSubmitting}
                             onClick={() => pendingPublishEvent && executePublish(pendingPublishEvent, pendingPublishAction!, selectedGatewayId)}
                         >
                             {gatewayPickerSubmitting && <Loader2 size={14} className="animate-spin" />}

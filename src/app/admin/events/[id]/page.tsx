@@ -11,6 +11,7 @@ interface Event {
     id: string
     name: string
     slug: string
+    eventType?: string
 }
 
 export default function AdminEventDetailPage() {
@@ -24,8 +25,16 @@ export default function AdminEventDetailPage() {
         const fetchEvent = async () => {
             try {
                 const res = await fetch(`/api/events/${id}`);
-                if (res.ok) setEvent(await res.json());
-                else router.push('/admin/events');
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.eventType === 'TICKET_ONLY') {
+                        router.replace('/admin/events');
+                        return;
+                    }
+                    setEvent(data);
+                } else {
+                    router.push('/admin/events');
+                }
             } catch {
                 router.push('/admin/events');
             } finally {
