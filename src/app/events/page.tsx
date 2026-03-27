@@ -52,7 +52,7 @@ export default async function EventsPage() {
                 </div>
             </header>
 
-            <main className="max-w-6xl mx-auto px-6 pb-16 pt-0">
+            <main className="max-w-6xl mx-auto px-6 py-10 lg:py-16">
                 {events.length > 0 ? (
                     <div className="flex flex-col gap-4">
                         {events.map((event) => {

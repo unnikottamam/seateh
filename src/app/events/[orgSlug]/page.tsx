@@ -95,7 +95,7 @@ export default async function OrgEventsPage({ params }: { params: PageParams }) 
                 </div>
             </header>
 
-            <main className="max-w-6xl mx-auto px-6 pb-16 pt-2">
+            <main className="max-w-6xl mx-auto px-6 py-10 lg:py-16">
                 {upcomingEvents.length > 0 ? (
                     <section aria-label="Upcoming Events" className="mb-12">
                         <div className="flex items-center gap-4 mb-3">

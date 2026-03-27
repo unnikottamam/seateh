@@ -713,6 +713,23 @@ export default function CheckoutForm({
     const [showCancelConfirm, setShowCancelConfirm] = useState(false)
     const contactRef = useRef<ContactData | null>(null)
     const [adjustedTotal, setAdjustedTotal] = useState<number>(total)
+    const paymentSucceededRef = useRef(false)
+    const stripeDataRef = useRef(stripeData)
+    useEffect(() => { stripeDataRef.current = stripeData }, [stripeData])
+
+    const cancelPendingOrder = (orderId: string) => {
+        fetch(`/api/orders/${orderId}/cancel`, { method: 'POST' }).catch(() => {});
+    }
+
+    // Cancel the pending order if the component unmounts before payment completes
+    // (covers Escape key, backdrop click, browser back — any close path)
+    useEffect(() => {
+        return () => {
+            if (stripeDataRef.current && !paymentSucceededRef.current) {
+                cancelPendingOrder(stripeDataRef.current.orderId);
+            }
+        };
+    }, [])
 
     const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<ContactData>({
         resolver: zodResolver(contactSchema),
@@ -881,9 +898,9 @@ export default function CheckoutForm({
         return (
             <>
                 <Elements stripe={stripePromise} options={{ clientSecret: stripeData.clientSecret, appearance: { theme: 'night' } }}>
-                    <StripePaymentForm total={adjustedTotal} orderId={stripeData.orderId} onCancel={() => setShowCancelConfirm(true)} onSuccess={onSuccess} />
+                    <StripePaymentForm total={adjustedTotal} orderId={stripeData.orderId} onCancel={() => setShowCancelConfirm(true)} onSuccess={(oid) => { paymentSucceededRef.current = true; onSuccess(oid); }} />
                 </Elements>
-                <StatusDialog open={showCancelConfirm} onOpenChange={setShowCancelConfirm} type="confirm" title="Cancel Checkout?" description="Are you sure? The seats you have selected will be released." cancelLabel="Yes, Release Seats" confirmLabel="Keep Seats" onConfirm={() => setShowCancelConfirm(false)} onCancelClick={onCancel} />
+                <StatusDialog open={showCancelConfirm} onOpenChange={setShowCancelConfirm} type="confirm" title="Cancel Checkout?" description="Are you sure? The seats you have selected will be released." cancelLabel="Yes, Release Seats" confirmLabel="Keep Seats" onConfirm={() => setShowCancelConfirm(false)} onCancelClick={() => { cancelPendingOrder(stripeData.orderId); onCancel(); }} />
             </>
         )
     }

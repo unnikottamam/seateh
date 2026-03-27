@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useRef } from "react"
+import { useState, useRef, useEffect } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
@@ -258,7 +258,7 @@ export default function TicketOnlyReserve({
     hasGateway,
     ticketTypes,
     ticketConfig: ticketConfigProp,
-    soldCounts,
+    soldCounts: soldCountsProp,
     orgSlug,
     eventSlug,
     compact = false,
@@ -268,6 +268,15 @@ export default function TicketOnlyReserve({
     const { data: session } = authClient.useSession()
     const [termsOpen, setTermsOpen] = useState(false)
     const [termsAccepted, setTermsAccepted] = useState(false)
+
+    // Start with server-rendered counts, refresh from API on mount so display is always current
+    const [soldCounts, setSoldCounts] = useState<Record<string, number>>(soldCountsProp)
+    useEffect(() => {
+        fetch(`/api/events/${eventId}/sold-counts`)
+            .then(r => r.ok ? r.json() : null)
+            .then(data => { if (data) setSoldCounts(data) })
+            .catch(() => {})
+    }, [eventId])
 
     // Normalise: accept either a v2 config object or legacy array
     const config: EventTicketConfig = ticketConfigProp
@@ -301,7 +310,12 @@ export default function TicketOnlyReserve({
     const [stripePromise, setStripePromise] = useState<Promise<Stripe | null> | null>(null)
     const [resendLoading, setResendLoading] = useState(false)
     const [statusConfig, setStatusConfig] = useState<any>({ open: false })
+    const [showCancelConfirm, setShowCancelConfirm] = useState(false)
     const contactRef = useRef<ContactData | null>(null)
+    const paymentSucceededRef = useRef(false)
+    const stripeDataRef = useRef(stripeData)
+    // keep ref in sync so doClose always sees the latest orderId
+    stripeDataRef.current = stripeData
     const [orderId, setOrderId] = useState<string | null>(null)
 
     const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<ContactData>({
@@ -325,7 +339,7 @@ export default function TicketOnlyReserve({
         const maxForThis = totalAvailable - otherCatQty
         setQuantities(prev => ({
             ...prev,
-            [`${typeName}::${catLabel}`]: Math.max(0, Math.min(val, maxForThis, 10)),
+            [`${typeName}::${catLabel}`]: Math.max(0, Math.min(val, maxForThis)),
         }))
     }
 
@@ -337,7 +351,7 @@ export default function TicketOnlyReserve({
         const totalAvailable = tt.maxTickets - (soldCounts[typeName] || 0)
         setQuantities(prev => ({
             ...prev,
-            [typeName]: Math.max(0, Math.min(val, totalAvailable, 10)),
+            [typeName]: Math.max(0, Math.min(val, totalAvailable)),
         }))
     }
 
@@ -378,17 +392,32 @@ export default function TicketOnlyReserve({
 
     const openCheckout = () => {
         if (totalQty === 0) return
+        paymentSucceededRef.current = false
         setStep("contact")
         setOtpData(null)
         setStripeData(null)
         setCheckoutOpen(true)
     }
 
-    const closeCheckout = () => {
+    const doClose = () => {
         setCheckoutOpen(false)
         setStep("contact")
         setOtpData(null)
         setStripeData(null)
+        paymentSucceededRef.current = false
+    }
+
+    const cancelPendingOrder = (orderId: string) => {
+        fetch(`/api/orders/${orderId}/cancel`, { method: "POST" }).catch(() => {})
+    }
+
+    // Intercept close when on stripe step — show confirm dialog instead of closing immediately
+    const requestClose = () => {
+        if (step === "stripe" && stripeDataRef.current && !paymentSucceededRef.current) {
+            setShowCancelConfirm(true)
+        } else {
+            doClose()
+        }
     }
 
     const onContactSubmit = async (data: ContactData) => {
@@ -471,8 +500,14 @@ export default function TicketOnlyReserve({
     }
 
     const handleSuccess = (id: string) => {
+        paymentSucceededRef.current = true
         setOrderId(id)
-        closeCheckout()
+        doClose()
+        // Refresh sold counts so available balance reflects the just-confirmed order
+        fetch(`/api/events/${eventId}/sold-counts`)
+            .then(r => r.ok ? r.json() : null)
+            .then(data => { if (data) setSoldCounts(data) })
+            .catch(() => {})
     }
 
     // ── Success screen ─────────────────────────────────────────────────────────
@@ -591,7 +626,7 @@ export default function TicketOnlyReserve({
                                         const otherQty = categories
                                             .filter(c => c.label !== cat.label)
                                             .reduce((sum, c) => sum + (quantities[`${tt.name}::${c.label}`] || 0), 0)
-                                        const maxForThis = Math.min(available - otherQty, 10)
+                                        const maxForThis = available - otherQty
                                         const price = tt.prices[cat.label] ?? 0
                                         const isLap = !cat.requiresSeat
 
@@ -673,7 +708,7 @@ export default function TicketOnlyReserve({
                                             <button
                                                 type="button"
                                                 onClick={() => setBaseQty(tt.name, qty + 1)}
-                                                disabled={qty >= Math.min(available, 10)}
+                                                disabled={qty >= available}
                                                 className="w-8 h-8 rounded-lg border border-neutral-700 flex items-center justify-center text-gray-400 hover:text-white hover:border-emerald-500/50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                                             >
                                                 <Plus size={12} />
@@ -731,8 +766,8 @@ export default function TicketOnlyReserve({
             </div>
 
             {/* ── Checkout Dialog ──────────────────────────────────────────── */}
-            <Dialog open={checkoutOpen} onOpenChange={(o) => { if (!o) closeCheckout() }}>
-                <DialogContent onOpenChange={closeCheckout} className="max-w-md p-0 border-neutral-800 bg-neutral-950">
+            <Dialog open={checkoutOpen} onOpenChange={(o) => { if (!o) requestClose() }}>
+                <DialogContent onOpenChange={requestClose} className="max-w-md p-0 border-neutral-800 bg-neutral-950">
                     <DialogHeader className="p-6 pb-0 pr-12">
                         <DialogTitle className="text-lg font-black text-white">
                             {step === "contact" && "Your Details"}
@@ -847,7 +882,7 @@ export default function TicketOnlyReserve({
                                 </div>
 
                                 <div className="flex items-center gap-3 pt-2 mt-1 border-t border-neutral-800">
-                                    <Button type="button" variant="ghost" className="mr-auto hover:bg-neutral-900 text-gray-500 hover:text-white h-10 px-4 rounded-xl" onClick={closeCheckout}>
+                                    <Button type="button" variant="ghost" className="mr-auto hover:bg-neutral-900 text-gray-500 hover:text-white h-10 px-4 rounded-xl" onClick={doClose}>
                                         Cancel
                                     </Button>
                                     <Button
@@ -875,7 +910,7 @@ export default function TicketOnlyReserve({
                                 email={contactRef.current.email}
                                 totalQty={totalQty}
                                 onSuccess={handleSuccess}
-                                onCancel={closeCheckout}
+                                onCancel={doClose}
                                 onResend={handleResend}
                                 resendLoading={resendLoading}
                             />
@@ -886,8 +921,8 @@ export default function TicketOnlyReserve({
                                 <StripePaymentForm
                                     total={totalAmount}
                                     orderId={stripeData.orderId}
-                                    onCancel={closeCheckout}
-                                    onSuccess={handleSuccess}
+                                    onCancel={requestClose}
+                                    onSuccess={(oid) => { paymentSucceededRef.current = true; handleSuccess(oid); }}
                                 />
                             </Elements>
                         )}
@@ -899,6 +934,22 @@ export default function TicketOnlyReserve({
                 open={statusConfig.open}
                 onOpenChange={(o: boolean) => setStatusConfig((p: any) => ({ ...p, open: o }))}
                 {...statusConfig}
+            />
+
+            <StatusDialog
+                open={showCancelConfirm}
+                onOpenChange={setShowCancelConfirm}
+                type="confirm"
+                title="Cancel Checkout?"
+                description="Are you sure? Your ticket selection will be released."
+                cancelLabel="Yes, Cancel"
+                confirmLabel="Keep Going"
+                onConfirm={() => setShowCancelConfirm(false)}
+                onCancelClick={() => {
+                    if (stripeDataRef.current) cancelPendingOrder(stripeDataRef.current.orderId)
+                    setShowCancelConfirm(false)
+                    doClose()
+                }}
             />
 
             <TermsAndConditionsModal
