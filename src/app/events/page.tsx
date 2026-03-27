@@ -52,7 +52,8 @@ export default async function EventsPage() {
                 </div>
             </header>
 
-            <main className="max-w-6xl mx-auto px-6 py-10 lg:py-16">
+            <main className="px-6 py-10 lg:py-16">
+                <div className="max-w-6xl mx-auto">
                 {events.length > 0 ? (
                     <div className="flex flex-col gap-4">
                         {events.map((event) => {
@@ -75,6 +76,7 @@ export default async function EventsPage() {
                         description="Check back soon — new events are added regularly."
                     />
                 )}
+                </div>
             </main>
 
             <Footer />

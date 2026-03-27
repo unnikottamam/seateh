@@ -189,6 +189,55 @@ const S = StyleSheet.create({
         color: '#9ca3af',
         textAlign: 'center',
     },
+
+    // Lap seat badge
+    lapBadge: {
+        marginTop: 8,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        alignSelf: 'flex-start',
+        backgroundColor: '#451a03',
+        borderRadius: 4,
+        paddingHorizontal: 8,
+        paddingVertical: 3,
+        border: '1pt solid #92400e',
+    },
+    lapBadgeText: {
+        fontSize: 8,
+        fontWeight: 700,
+        color: '#f59e0b',
+        textTransform: 'uppercase',
+        letterSpacing: 0.8,
+    },
+
+    // Lap policy notice
+    lapPolicy: {
+        marginTop: 24,
+        borderRadius: 8,
+        border: '1pt solid #92400e',
+        backgroundColor: '#1c1007',
+        padding: 16,
+    },
+    lapPolicyTitle: {
+        fontSize: 9,
+        fontWeight: 700,
+        color: '#f59e0b',
+        textTransform: 'uppercase',
+        letterSpacing: 1,
+        marginBottom: 6,
+    },
+    lapPolicyBody: {
+        fontSize: 9,
+        color: '#d97706',
+        lineHeight: 1.6,
+    },
+    lapPolicyWarning: {
+        fontSize: 8,
+        color: '#92400e',
+        lineHeight: 1.5,
+        marginTop: 6,
+    },
 });
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
@@ -295,6 +344,7 @@ export interface TicketPDFProps {
         subType?: string;
         price: number;
         quantity: number;
+        requiresSeat?: boolean;
     }[];
 }
 
@@ -315,7 +365,7 @@ export const TicketPDF: React.FC<TicketPDFProps> = ({
     const isTicketOnly = (!order.seats || order.seats.length === 0) && ticketSelections.length > 0;
 
     // For ticket-only: expand each selection by quantity into individual ticket entries
-    const expandedTickets: { name: string; subType?: string; categoryLabel?: string; price: number; index: number; total: number }[] = [];
+    const expandedTickets: { name: string; subType?: string; categoryLabel?: string; price: number; index: number; total: number; isLap: boolean }[] = [];
     if (isTicketOnly) {
         ticketSelections.forEach((sel) => {
             for (let i = 0; i < sel.quantity; i++) {
@@ -326,10 +376,12 @@ export const TicketPDF: React.FC<TicketPDFProps> = ({
                     price: sel.price,
                     index: i + 1,
                     total: sel.quantity,
+                    isLap: sel.requiresSeat === false,
                 });
             }
         });
     }
+    const hasLapTickets = expandedTickets.some(t => t.isLap);
 
     const totalTickets = isTicketOnly
         ? expandedTickets.length
@@ -366,18 +418,38 @@ export const TicketPDF: React.FC<TicketPDFProps> = ({
                             stubTopLabel={stubLabel}
                             stubPrice={`$${t.price.toFixed(2)}`}
                             leftContent={
-                                <View style={S.typePill}>
-                                    <View style={S.typePillBadge}>
-                                        <Text style={S.typePillText}>{label}</Text>
+                                <View>
+                                    <View style={S.typePill}>
+                                        <View style={S.typePillBadge}>
+                                            <Text style={S.typePillText}>{label}</Text>
+                                        </View>
+                                        {t.total > 1 && (
+                                            <Text style={S.typePillSub}>Ticket {t.index} of {t.total}</Text>
+                                        )}
                                     </View>
-                                    {t.total > 1 && (
-                                        <Text style={S.typePillSub}>Ticket {t.index} of {t.total}</Text>
+                                    {t.isLap && (
+                                        <View style={S.lapBadge}>
+                                            <Text style={S.lapBadgeText}>⚠ Lap Seat — Adult (18+) required</Text>
+                                        </View>
                                     )}
                                 </View>
                             }
                         />
                     );
                 })}
+
+                {/* ── Lap seat policy notice ──────────────────────────────────── */}
+                {isTicketOnly && hasLapTickets && (
+                    <View style={S.lapPolicy}>
+                        <Text style={S.lapPolicyTitle}>⚠  Lap Seat Policy</Text>
+                        <Text style={S.lapPolicyBody}>
+                            Each lap ticket holder must be accompanied by one adult (18 years or older) who holds their own valid ticket. One adult may accommodate only one lap child per seat.
+                        </Text>
+                        <Text style={S.lapPolicyWarning}>
+                            Entry may be denied if a 1:1 adult-to-lap-child ratio cannot be verified at the door. The ticket holder accepts full responsibility for compliance with this policy.
+                        </Text>
+                    </View>
+                )}
 
                 {/* ── Seated tickets ──────────────────────────────────────────── */}
                 {!isTicketOnly && order.seats?.map((seat: any) => {

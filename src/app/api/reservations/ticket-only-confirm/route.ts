@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma'
 import { safeCompare } from '@/lib/encryption'
 
 const MAX_ATTEMPTS = 5
+const PENDING_TTL_MS = 15 * 60 * 1000
 
 interface TicketSelection {
     name: string
@@ -45,7 +46,6 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: 'No ticket selection found' }, { status: 400 })
         }
 
-        // Re-validate capacity atomically
         const event = await prisma.event.findUnique({
             where: { id: otp.eventId },
             select: { ticketTypes: true } as any,
@@ -53,68 +53,93 @@ export async function POST(req: Request) {
 
         const ticketTypesConfig = (event?.ticketTypes as { name: string; maxTickets: number }[]) || []
 
-        const confirmedOrders = await prisma.order.findMany({
-            where: { eventId: otp.eventId, status: { in: ['PENDING', 'CONFIRMED', 'PAID', 'MANUAL_RESERVED'] } },
-            select: { ticketSelections: true } as any,
-        }) as any[]
-
-        const soldCounts: Record<string, number> = {}
-        confirmedOrders.forEach((order: any) => {
-            const sels = order.ticketSelections as TicketSelection[] | null
-            sels?.forEach(sel => {
-                soldCounts[sel.name] = (soldCounts[sel.name] || 0) + sel.quantity
-            })
-        })
-
-        // Aggregate by parent type name (sub-types share the same capacity pool)
         const requestedByType: Record<string, number> = {}
         for (const sel of ticketSelections) {
             requestedByType[sel.name] = (requestedByType[sel.name] || 0) + sel.quantity
-        }
-        for (const [typeName, totalRequested] of Object.entries(requestedByType)) {
-            const typeConfig = ticketTypesConfig.find(t => t.name === typeName)
-            const available = (typeConfig?.maxTickets ?? 0) - (soldCounts[typeName] || 0)
-            if (totalRequested > available) {
-                await prisma.reservationOtp.update({ where: { id: otpId }, data: { verified: true } })
-                return NextResponse.json({
-                    error: `Sorry, "${typeName}" tickets just sold out. Please start over.`,
-                }, { status: 409 })
-            }
         }
 
         const name = `${firstName} ${lastName ?? ''}`.trim()
         const totalQty = ticketSelections.reduce((sum, t) => sum + t.quantity, 0)
 
-        const result = await prisma.$transaction(async (tx) => {
-            // Atomically claim the OTP — only the first concurrent request wins.
-            // PostgreSQL's row-level lock on UPDATE ensures exactly one transaction
-            // flips verified from false→true; all others get count=0 and are rejected.
-            const claimed = await tx.reservationOtp.updateMany({
-                where: { id: otpId, verified: false },
-                data: { verified: true },
+        // ── Atomic OTP claim + capacity check + order creation ─────────────────
+        // The advisory lock on the event's checkout prevents the TOCTOU race where
+        // two users confirm their OTP simultaneously and both pass the capacity check.
+        let result: any
+        try {
+            result = await prisma.$transaction(async (tx) => {
+                // Serialise all checkouts for this event
+                await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`checkout:${otp.eventId}`}))`
+
+                // Atomically claim the OTP — only the first concurrent request wins
+                const claimed = await tx.reservationOtp.updateMany({
+                    where: { id: otpId, verified: false },
+                    data: { verified: true },
+                })
+                if (claimed.count === 0) {
+                    throw new Error('OTP_ALREADY_USED')
+                }
+
+                // Re-count inside the lock with TTL-aware PENDING filter
+                const soldOrders = await (tx as any).order.findMany({
+                    where: {
+                        eventId: otp.eventId,
+                        OR: [
+                            { status: { in: ['CONFIRMED', 'PAID', 'MANUAL_RESERVED'] } },
+                            { status: 'PENDING', createdAt: { gte: new Date(Date.now() - PENDING_TTL_MS) } },
+                        ],
+                    },
+                    select: { ticketSelections: true },
+                })
+
+                const soldCounts: Record<string, number> = {}
+                soldOrders.forEach((o: any) => {
+                    const sels = o.ticketSelections as TicketSelection[] | null
+                    sels?.forEach(sel => {
+                        soldCounts[sel.name] = (soldCounts[sel.name] || 0) + sel.quantity
+                    })
+                })
+
+                for (const [typeName, totalRequested] of Object.entries(requestedByType)) {
+                    const typeConfig = ticketTypesConfig.find(t => t.name === typeName)
+                    const available = (typeConfig?.maxTickets ?? 0) - (soldCounts[typeName] || 0)
+                    if (totalRequested > available) {
+                        const err = new Error('CAPACITY_EXCEEDED') as any
+                        err.typeName = typeName
+                        err.available = available
+                        throw err
+                    }
+                }
+
+                const order = await (tx as any).order.create({
+                    data: {
+                        name,
+                        email,
+                        eventId: otp.eventId,
+                        total: 0,
+                        status: 'CONFIRMED',
+                        isFree: true,
+                        itemCount: totalQty,
+                        seatIds: [],
+                        ticketSelections: ticketSelections as any,
+                        createdBy: null,
+                        updatedBy: null,
+                    },
+                })
+
+                return order
             })
-            if (claimed.count === 0) {
-                throw new Error('OTP_ALREADY_USED')
+        } catch (err: any) {
+            if (err.message === 'OTP_ALREADY_USED') {
+                return NextResponse.json({ error: 'This code has already been used.' }, { status: 409 })
             }
-
-            const order = await tx.order.create({
-                data: {
-                    name,
-                    email,
-                    eventId: otp.eventId,
-                    total: 0,
-                    status: 'CONFIRMED',
-                    isFree: true,
-                    itemCount: totalQty,
-                    seatIds: [],
-                    ticketSelections: ticketSelections as any,
-                    createdBy: null,
-                    updatedBy: null,
-                } as any,
-            })
-
-            return order
-        })
+            if (err.message === 'CAPACITY_EXCEEDED') {
+                const msg = err.available === 0
+                    ? `Sorry, "${err.typeName}" tickets are sold out.`
+                    : `Sorry, only ${err.available} ticket${err.available !== 1 ? 's' : ''} remaining for "${err.typeName}". Please start over.`
+                return NextResponse.json({ error: msg }, { status: 409 })
+            }
+            throw err
+        }
 
         try {
             const { sendOrderConfirmationEmail } = require('@/lib/emailService')
@@ -125,9 +150,6 @@ export async function POST(req: Request) {
 
         return NextResponse.json({ success: true, orderId: result.id })
     } catch (error: any) {
-        if (error?.message === 'OTP_ALREADY_USED') {
-            return NextResponse.json({ error: 'This code has already been used.' }, { status: 409 })
-        }
         console.error('Ticket-only OTP confirm error:', error)
         return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
     }

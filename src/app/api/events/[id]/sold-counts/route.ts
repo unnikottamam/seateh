@@ -1,6 +1,11 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 
+// Only count PENDING orders created within this window.
+// Prevents abandoned checkout sessions from permanently blocking capacity.
+// Matches Stripe's checkout session timeout (~30 min), so 15 min is a safe cutoff.
+const PENDING_TTL_MS = 15 * 60 * 1000;
+
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
     try {
         const { id } = params;
@@ -8,7 +13,13 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
         const orders = await prisma.order.findMany({
             where: {
                 eventId: id,
-                status: { in: ['PENDING', 'CONFIRMED', 'PAID', 'MANUAL_RESERVED'] },
+                OR: [
+                    { status: { in: ['CONFIRMED', 'PAID', 'MANUAL_RESERVED'] } },
+                    {
+                        status: 'PENDING',
+                        createdAt: { gte: new Date(Date.now() - PENDING_TTL_MS) },
+                    },
+                ],
             },
             select: { ticketSelections: true } as any,
         }) as any[];

@@ -1,6 +1,7 @@
 "use client"
 
-import { useState, useRef, useEffect } from "react"
+import React, { useState, useRef } from "react"
+import { useRealtimeSoldCounts } from "@/hooks/useRealtimeSoldCounts"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
@@ -13,7 +14,7 @@ import { StatusDialog } from "@/components/ui/StatusDialog"
 import { cn } from "@/lib/utils"
 import {
     Ticket, Minus, Plus, Loader2, Mail, ShieldCheck,
-    RefreshCw, AlertCircle, ArrowRight, Baby, Download, FileText,
+    RefreshCw, AlertCircle, AlertTriangle, ArrowRight, Baby, Download, FileText,
 } from "lucide-react"
 import TermsAndConditionsModal from "@/components/TermsAndConditionsModal"
 import { loadStripe, type Stripe } from "@stripe/stripe-js"
@@ -269,14 +270,10 @@ export default function TicketOnlyReserve({
     const [termsOpen, setTermsOpen] = useState(false)
     const [termsAccepted, setTermsAccepted] = useState(false)
 
-    // Start with server-rendered counts, refresh from API on mount so display is always current
-    const [soldCounts, setSoldCounts] = useState<Record<string, number>>(soldCountsProp)
-    useEffect(() => {
-        fetch(`/api/events/${eventId}/sold-counts`)
-            .then(r => r.ok ? r.json() : null)
-            .then(data => { if (data) setSoldCounts(data) })
-            .catch(() => {})
-    }, [eventId])
+    // Real-time sold counts — subscribes to order changes via Supabase Realtime
+    // so all connected clients see capacity updates the moment any order is created,
+    // paid, or cancelled. Also does an initial fetch on mount to bypass stale SSR prop.
+    const { soldCounts, setSoldCounts } = useRealtimeSoldCounts(eventId, soldCountsProp)
 
     // Normalise: accept either a v2 config object or legacy array
     const config: EventTicketConfig = ticketConfigProp
@@ -501,13 +498,18 @@ export default function TicketOnlyReserve({
 
     const handleSuccess = (id: string) => {
         paymentSucceededRef.current = true
+        // Optimistically subtract the just-purchased quantities immediately.
+        // The Supabase Realtime subscription will also fire shortly after and
+        // re-fetch from the API to confirm the exact server-side count.
+        setSoldCounts(prev => {
+            const updated = { ...prev }
+            for (const sel of selections) {
+                updated[sel.name] = (updated[sel.name] || 0) + sel.quantity
+            }
+            return updated
+        })
         setOrderId(id)
         doClose()
-        // Refresh sold counts so available balance reflects the just-confirmed order
-        fetch(`/api/events/${eventId}/sold-counts`)
-            .then(r => r.ok ? r.json() : null)
-            .then(data => { if (data) setSoldCounts(data) })
-            .catch(() => {})
     }
 
     // ── Success screen ─────────────────────────────────────────────────────────
@@ -631,8 +633,8 @@ export default function TicketOnlyReserve({
                                         const isLap = !cat.requiresSeat
 
                                         return (
+                                            <React.Fragment key={cat.label}>
                                             <div
-                                                key={cat.label}
                                                 className={cn(
                                                     "flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 border transition-colors",
                                                     qty > 0
@@ -679,6 +681,15 @@ export default function TicketOnlyReserve({
                                                     </button>
                                                 </div>
                                             </div>
+                                            {isLap && qty > 0 && (
+                                                <div className="flex items-start gap-2 px-3 py-2 rounded-lg bg-amber-500/[0.07] border border-amber-500/20">
+                                                    <AlertTriangle size={11} className="text-amber-400 mt-0.5 shrink-0" />
+                                                    <p className="text-[10px] text-amber-300/80 leading-relaxed">
+                                                        One adult (18+) with their own valid ticket must accompany each lap child. Entry may be denied without compliance.
+                                                    </p>
+                                                </div>
+                                            )}
+                                            </React.Fragment>
                                         )
                                     })}
                                 </div>
@@ -720,6 +731,32 @@ export default function TicketOnlyReserve({
                         </div>
                     )
                 })}
+
+                {/* Lap seat policy — shown when any lap ticket is selected */}
+                {(() => {
+                    const lapQty = selections.filter(s => s.requiresSeat === false).reduce((n, s) => n + s.quantity, 0)
+                    const adultQty = selections.filter(s => s.requiresSeat !== false).reduce((n, s) => n + s.quantity, 0)
+                    if (lapQty === 0) return null
+                    return (
+                        <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-3.5 space-y-2">
+                            <div className="flex items-center gap-2">
+                                <AlertTriangle size={13} className="text-amber-400 shrink-0" />
+                                <p className="text-[10px] font-black uppercase tracking-widest text-amber-400">Lap Seat Policy</p>
+                            </div>
+                            <p className="text-[11px] text-amber-200/70 leading-relaxed">
+                                Each lap ticket requires <strong className="text-amber-300">one accompanying adult (18+)</strong> with their own valid ticket. One adult may accommodate only one lap child. Entry may be denied if a 1:1 adult-to-lap-child ratio cannot be verified at the door. The ticket holder accepts full responsibility.
+                            </p>
+                            {lapQty > adultQty && (
+                                <div className="flex items-start gap-2 pt-1.5 border-t border-amber-500/20">
+                                    <AlertTriangle size={11} className="text-red-400 mt-0.5 shrink-0" />
+                                    <p className="text-[10px] text-red-400 font-bold leading-relaxed">
+                                        You have {lapQty} lap ticket{lapQty !== 1 ? 's' : ''} but only {adultQty} adult ticket{adultQty !== 1 ? 's' : ''}. Unaccompanied lap children may be denied entry.
+                                    </p>
+                                </div>
+                            )}
+                        </div>
+                    )
+                })()}
 
                 {/* Order summary + Buy button */}
                 {totalQty > 0 ? (
@@ -815,6 +852,17 @@ export default function TicketOnlyReserve({
                                         <div>
                                             <p className="text-sm font-bold text-amber-400">Tickets Unavailable</p>
                                             <p className="text-xs text-gray-400 mt-1">Ticket purchases are currently unavailable for this event. Please contact the organizer.</p>
+                                        </div>
+                                    </div>
+                                )}
+                                {selections.some(s => s.requiresSeat === false) && (
+                                    <div className="flex items-start gap-3 p-3.5 bg-amber-500/[0.08] border border-amber-500/25 rounded-xl">
+                                        <AlertTriangle size={15} className="text-amber-400 mt-0.5 shrink-0" />
+                                        <div>
+                                            <p className="text-xs font-black text-amber-400 uppercase tracking-wider mb-1">Lap Seat Reminder</p>
+                                            <p className="text-xs text-amber-200/70 leading-relaxed">
+                                                Each lap child must be accompanied by one adult (18+) with their own valid ticket. Entry may be denied if this requirement is not met. By proceeding, you accept full responsibility.
+                                            </p>
                                         </div>
                                     </div>
                                 )}

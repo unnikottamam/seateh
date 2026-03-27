@@ -21,6 +21,7 @@ export interface OrderConfirmationProps {
         subType?: string;
         price: number;
         quantity: number;
+        requiresSeat?: boolean;
     }[];
     eventName: string;
     eventDate: any;
@@ -177,6 +178,30 @@ const OrderConfirmationEmail: React.FC<OrderConfirmationProps> = ({ orderId, nam
                         ))}
                     </div>
                 </div>
+
+                {/* Lap Seat Policy — shown only when order contains lap tickets */}
+                {ticketSelections && ticketSelections.some(s => s.requiresSeat === false) && (
+                    <div style={{
+                        marginTop: '24px',
+                        borderRadius: '12px',
+                        border: '1px solid #92400e',
+                        backgroundColor: '#1c1007',
+                        padding: '20px',
+                    }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' } as any}>
+                            <span style={{ fontSize: '16px' }}>⚠️</span>
+                            <p style={{ margin: 0, fontSize: '11px', fontWeight: '900', color: '#f59e0b', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+                                Lap Seat Policy — Important
+                            </p>
+                        </div>
+                        <p style={{ margin: 0, fontSize: '13px', color: '#d97706', lineHeight: '1.6' }}>
+                            Your order includes <strong style={{ color: '#fbbf24' }}>lap seat ticket(s)</strong>. Each lap child must be accompanied by <strong style={{ color: '#fbbf24' }}>one adult (18 years or older)</strong> who holds their own valid ticket. One adult may accommodate only <strong style={{ color: '#fbbf24' }}>one lap child per seat</strong>.
+                        </p>
+                        <p style={{ margin: '10px 0 0 0', fontSize: '12px', color: '#92400e', lineHeight: '1.6' }}>
+                            Entry may be denied if you cannot verify a 1:1 adult-to-lap-child ratio at the door. By using these tickets, you accept full responsibility for compliance with this policy.
+                        </p>
+                    </div>
+                )}
 
                 {/* Footer Action */}
                 <div style={{ textAlign: 'center', marginTop: '40px' }}>

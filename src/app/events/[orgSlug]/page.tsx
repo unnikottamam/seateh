@@ -95,51 +95,53 @@ export default async function OrgEventsPage({ params }: { params: PageParams }) 
                 </div>
             </header>
 
-            <main className="max-w-6xl mx-auto px-6 py-10 lg:py-16">
-                {upcomingEvents.length > 0 ? (
-                    <section aria-label="Upcoming Events" className="mb-12">
-                        <div className="flex items-center gap-4 mb-3">
-                            <h2 className="text-xs font-black uppercase tracking-[0.3em] text-gray-500">Upcoming</h2>
-                            <div className="flex-1 h-px bg-neutral-800" />
-                        </div>
-                        <div className="flex flex-col gap-4">
-                            {upcomingEvents.map((event) => (
-                                <EventCard
-                                    key={event.id}
-                                    href={`${baseUrl}/${event.slug}`}
-                                    event={event}
-                                    dateFormat="long"
-                                    ariaLabel={`View tickets for ${event.name}`}
-                                />
-                            ))}
-                        </div>
-                    </section>
-                ) : (
-                    <EventsEmptyState />
-                )}
+            <main className="px-6 py-10 lg:py-16">
+                <div className="max-w-6xl mx-auto">
+                    {upcomingEvents.length > 0 ? (
+                        <section aria-label="Upcoming Events">
+                            <div className="flex items-center gap-4 mb-3">
+                                <h2 className="text-xs font-black uppercase tracking-[0.3em] text-gray-500">Upcoming</h2>
+                                <div className="flex-1 h-px bg-neutral-800" />
+                            </div>
+                            <div className="flex flex-col gap-4">
+                                {upcomingEvents.map((event) => (
+                                    <EventCard
+                                        key={event.id}
+                                        href={`${baseUrl}/${event.slug}`}
+                                        event={event}
+                                        dateFormat="long"
+                                        ariaLabel={`View tickets for ${event.name}`}
+                                    />
+                                ))}
+                            </div>
+                        </section>
+                    ) : (
+                        <EventsEmptyState />
+                    )}
 
-                {pastEvents.length > 0 && (
-                    <section aria-label="Past Events">
-                        <div className="flex items-center gap-4 mb-5">
-                            <h2 className="text-xs font-black uppercase tracking-[0.3em] text-gray-600">Past Events</h2>
-                            <div className="flex-1 h-px bg-neutral-900" />
-                        </div>
-                        <div className="flex flex-col gap-3">
-                            {pastEvents.map(event => (
-                                <article key={event.id} className="flex flex-col sm:flex-row items-start sm:items-center gap-4 p-5 rounded-2xl bg-neutral-950 border border-neutral-900 opacity-50">
-                                    <div className="flex-1 min-w-0">
-                                        <h3 className="text-base font-bold text-gray-500 truncate line-through decoration-neutral-700">{event.name}</h3>
-                                        <span className="text-xs text-gray-600 flex items-center gap-1.5 mt-1">
-                                            <Calendar size={11} /> {formatDate(event.startDate, event.timezone)}
-                                            {event.location?.name && <><MapPin size={11} className="ml-2" />{event.location.name}</>}
-                                        </span>
-                                    </div>
-                                    <span className="px-3 py-1 rounded-full bg-neutral-900 border border-neutral-800 text-[10px] font-black uppercase tracking-wider text-gray-600">Ended</span>
-                                </article>
-                            ))}
-                        </div>
-                    </section>
-                )}
+                    {pastEvents.length > 0 && (
+                        <section aria-label="Past Events">
+                            <div className="flex items-center gap-4 mb-5">
+                                <h2 className="text-xs font-black uppercase tracking-[0.3em] text-gray-600">Past Events</h2>
+                                <div className="flex-1 h-px bg-neutral-900" />
+                            </div>
+                            <div className="flex flex-col gap-3">
+                                {pastEvents.map(event => (
+                                    <article key={event.id} className="flex flex-col sm:flex-row items-start sm:items-center gap-4 p-5 rounded-2xl bg-neutral-950 border border-neutral-900 opacity-50">
+                                        <div className="flex-1 min-w-0">
+                                            <h3 className="text-base font-bold text-gray-500 truncate line-through decoration-neutral-700">{event.name}</h3>
+                                            <span className="text-xs text-gray-600 flex items-center gap-1.5 mt-1">
+                                                <Calendar size={11} /> {formatDate(event.startDate, event.timezone)}
+                                                {event.location?.name && <><MapPin size={11} className="ml-2" />{event.location.name}</>}
+                                            </span>
+                                        </div>
+                                        <span className="px-3 py-1 rounded-full bg-neutral-900 border border-neutral-800 text-[10px] font-black uppercase tracking-wider text-gray-600">Ended</span>
+                                    </article>
+                                ))}
+                            </div>
+                        </section>
+                    )}
+                </div>
             </main>
 
             <Footer />

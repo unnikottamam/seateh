@@ -13,6 +13,9 @@ interface TicketSelection {
     requiresSeat?: boolean
 }
 
+// Only count PENDING orders within this window (matches sold-counts API)
+const PENDING_TTL_MS = 15 * 60 * 1000
+
 function extractTicketTypesConfig(raw: unknown): { name: string; maxTickets: number }[] {
     if (!raw) return []
     if (Array.isArray(raw)) return raw as { name: string; maxTickets: number }[]
@@ -49,23 +52,9 @@ export async function POST(request: Request) {
         if (!event) return NextResponse.json({ error: 'Event not found' }, { status: 404 })
         if (event.isFree) return NextResponse.json({ error: 'Use /api/reservations/ticket-only for free events' }, { status: 400 })
 
-        // Validate capacity
         const ticketTypesConfig = extractTicketTypesConfig(event.ticketTypes)
 
-        const confirmedOrders = await prisma.order.findMany({
-            where: { eventId, status: { in: ['CONFIRMED', 'PAID', 'MANUAL_RESERVED', 'PENDING'] } },
-            select: { ticketSelections: true } as any,
-        }) as any[]
-
-        const soldCounts: Record<string, number> = {}
-        confirmedOrders.forEach((order: any) => {
-            const sels = order.ticketSelections as TicketSelection[] | null
-            sels?.forEach(sel => {
-                soldCounts[sel.name] = (soldCounts[sel.name] || 0) + sel.quantity
-            })
-        })
-
-        // Aggregate by parent type name (sub-types share the same capacity pool)
+        // Validate that all requested types exist before acquiring lock
         const requestedByType: Record<string, number> = {}
         for (const sel of ticketSelections) {
             if (!ticketTypesConfig.find(t => t.name === sel.name)) {
@@ -73,17 +62,8 @@ export async function POST(request: Request) {
             }
             requestedByType[sel.name] = (requestedByType[sel.name] || 0) + sel.quantity
         }
-        for (const [typeName, totalRequested] of Object.entries(requestedByType)) {
-            const typeConfig = ticketTypesConfig.find(t => t.name === typeName)!
-            const available = typeConfig.maxTickets - (soldCounts[typeName] || 0)
-            if (totalRequested > available) {
-                return NextResponse.json({
-                    error: `Only ${available} ticket(s) remaining for "${typeName}"`,
-                }, { status: 409 })
-            }
-        }
 
-        // Resolve payment gateway
+        // Resolve payment gateway before entering the transaction
         const gateway = await resolveGatewayForEvent(eventId)
         if (!gateway) {
             return NextResponse.json({
@@ -94,22 +74,75 @@ export async function POST(request: Request) {
 
         const totalAmount = ticketSelections.reduce((sum, t) => sum + t.price * t.quantity, 0)
 
-        const order = await prisma.order.create({
-            data: {
-                name,
-                email,
-                userId: session?.user?.id || null,
-                eventId,
-                total: totalAmount,
-                status: 'PENDING',
-                isFree: false,
-                itemCount: totalQty,
-                seatIds: [],
-                ticketSelections: ticketSelections as any,
-                createdBy: session?.user?.id || null,
-                updatedBy: session?.user?.id || null,
-            } as any,
-        })
+        // ── Atomic capacity check + order creation ─────────────────────────────
+        // pg_advisory_xact_lock serialises concurrent checkouts for the same event.
+        // Only one transaction at a time can pass through the capacity check and
+        // create the PENDING order, preventing the TOCTOU race condition where two
+        // users simultaneously see "2 left" and both successfully book those 2 tickets.
+        let order: any
+        try {
+            order = await prisma.$transaction(async (tx) => {
+                // Acquire an exclusive advisory lock scoped to this event's checkout.
+                // Released automatically when the transaction ends (commit or rollback).
+                await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`checkout:${eventId}`}))`
+
+                // Re-count inside the lock — this is the authoritative capacity check.
+                const soldOrders = await (tx as any).order.findMany({
+                    where: {
+                        eventId,
+                        OR: [
+                            { status: { in: ['CONFIRMED', 'PAID', 'MANUAL_RESERVED'] } },
+                            { status: 'PENDING', createdAt: { gte: new Date(Date.now() - PENDING_TTL_MS) } },
+                        ],
+                    },
+                    select: { ticketSelections: true },
+                })
+
+                const soldCounts: Record<string, number> = {}
+                soldOrders.forEach((o: any) => {
+                    const sels = o.ticketSelections as TicketSelection[] | null
+                    sels?.forEach(sel => {
+                        soldCounts[sel.name] = (soldCounts[sel.name] || 0) + sel.quantity
+                    })
+                })
+
+                for (const [typeName, totalRequested] of Object.entries(requestedByType)) {
+                    const typeConfig = ticketTypesConfig.find(t => t.name === typeName)!
+                    const available = typeConfig.maxTickets - (soldCounts[typeName] || 0)
+                    if (totalRequested > available) {
+                        const err = new Error('CAPACITY_EXCEEDED') as any
+                        err.typeName = typeName
+                        err.available = available
+                        throw err
+                    }
+                }
+
+                return await (tx as any).order.create({
+                    data: {
+                        name,
+                        email,
+                        userId: session?.user?.id || null,
+                        eventId,
+                        total: totalAmount,
+                        status: 'PENDING',
+                        isFree: false,
+                        itemCount: totalQty,
+                        seatIds: [],
+                        ticketSelections: ticketSelections as any,
+                        createdBy: session?.user?.id || null,
+                        updatedBy: session?.user?.id || null,
+                    },
+                })
+            })
+        } catch (err: any) {
+            if (err.message === 'CAPACITY_EXCEEDED') {
+                const msg = err.available === 0
+                    ? `"${err.typeName}" tickets are sold out.`
+                    : `Only ${err.available} ticket${err.available !== 1 ? 's' : ''} remaining for "${err.typeName}".`
+                return NextResponse.json({ error: msg }, { status: 409 })
+            }
+            throw err
+        }
 
         const paymentIntent = await gateway.provider.createIntent({
             amount: totalAmount,

@@ -224,10 +224,19 @@ export default async function EventPage({ params }: { params: PageParams }) {
     const hasGateway = event.isFree ? true : !!(typedEvent.paymentGateway);
 
     // Sold counts per ticket type for TICKET_ONLY (needed for sidebar component)
+    // PENDING orders are counted only within a 15-min TTL to prevent abandoned
+    // checkouts from permanently blocking capacity.
+    const PENDING_TTL_MS = 15 * 60 * 1000;
     let soldCounts: Record<string, number> = {};
     if (eventType === 'TICKET_ONLY') {
         const completedOrders = await prisma.order.findMany({
-            where: { eventId: event.id, status: { in: ['PENDING', 'CONFIRMED', 'PAID', 'MANUAL_RESERVED'] } },
+            where: {
+                eventId: event.id,
+                OR: [
+                    { status: { in: ['CONFIRMED', 'PAID', 'MANUAL_RESERVED'] } },
+                    { status: 'PENDING', createdAt: { gte: new Date(Date.now() - PENDING_TTL_MS) } },
+                ],
+            },
             select: { ticketSelections: true } as any,
         }) as any[];
         completedOrders.forEach((order: any) => {
