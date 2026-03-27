@@ -140,7 +140,7 @@ export default function PaymentSuccessDialog({
                     <div className="w-full space-y-3 relative z-10">
                         <Button 
                             className="w-full h-14 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs uppercase tracking-widest shadow-lg shadow-emerald-500/20 group"
-                            onClick={() => window.open(`/api/orders/${orderId}/ticket`, '_blank')}
+                            onClick={() => window.open(`/tickets/${orderId}`, '_blank')}
                         >
                             <Download className="w-4 h-4 mr-2 group-hover:-translate-y-0.5 transition-transform" />
                             Download Ticket PDF

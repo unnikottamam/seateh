@@ -92,7 +92,7 @@ export default function EventPreviewDialog({ open, onOpenChange, event, location
             >
                 {/* Preview banner */}
                 <div className="bg-blue-500/10 border-b border-blue-500/20 px-6 py-2 flex items-center gap-3 shrink-0">
-                    <span className="text-[10px] font-black uppercase tracking-widest text-blue-400">Preview Mode — Public View</span>
+                    <span className="text-[10px] font-black uppercase tracking-widest text-blue-400">Overview</span>
                 </div>
 
                 <div className="overflow-y-auto flex-1">

@@ -235,12 +235,14 @@ export default function AdminOrdersPage() {
                                 <Mail size={16} className="mr-2" />
                                 Resend Email
                             </Button>
-                            <a href={`/api/orders/${selectedOrder.id}/ticket`} target="_blank" className="inline-flex">
-                                <Button className="h-12 px-8 rounded-xl bg-emerald-700 hover:bg-emerald-600 font-bold shadow-lg shadow-emerald-700/20">
-                                    <Download size={16} className="mr-2" />
-                                    Download PDF
-                                </Button>
-                            </a>
+                            {['PAID', 'CONFIRMED', 'MANUAL_RESERVED'].includes(selectedOrder.status) && (
+                                <a href={`/tickets/${selectedOrder.id}`} target="_blank" className="inline-flex">
+                                    <Button className="h-12 px-8 rounded-xl bg-emerald-700 hover:bg-emerald-600 font-bold shadow-lg shadow-emerald-700/20">
+                                        <Download size={16} className="mr-2" />
+                                        Download PDF
+                                    </Button>
+                                </a>
+                            )}
                         </DialogFooter>
                     </DialogContent>
                 )}

@@ -198,151 +198,158 @@ export default async function EventPage({ params }: { params: PageParams }) {
                 </div>
             </header>
 
-            <main className="px-6 py-8 pb-28 lg:pb-8">
+            <main className={`px-6 pb-8 ${event.image ? 'pt-0 lg:pt-8' : 'pt-8'}`}>
                 <div className="max-w-6xl mx-auto">
-                {/* Single grid — left col has all content, right col is sticky */}
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-x-10 gap-y-12">
+                    {/* Single grid — left col has all content, right col is sticky */}
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-x-10 gap-y-12">
 
-                    {/* ── LEFT COLUMN ── */}
-                    <div className="flex flex-col gap-8 lg:col-span-2">
+                        {/* ── LEFT COLUMN ── */}
+                        <div className="flex flex-col gap-8 lg:col-span-2">
 
-                        {/* Event Poster */}
-                        {event.image && (
-                            <div className="relative w-full aspect-[21/9] sm:aspect-[3/1] rounded-3xl overflow-hidden border border-white/5 shadow-2xl bg-neutral-900 group">
-                                <Image
-                                    src={event.image}
-                                    alt={event.name}
-                                    fill
-                                    sizes="(min-width: 1024px) 66vw, 100vw"
-                                    className="object-cover transition-transform duration-700 group-hover:scale-105"
-                                    priority
-                                />
-                                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60" />
-                            </div>
-                        )}
-
-                        {/* Title + video */}
-                        <div className="space-y-3">
-                            <h1 className="text-3xl sm:text-4xl font-black tracking-tighter leading-tight">{event.name}</h1>
-                            {typedEvent.youtubeVideoUrl && (
-                                <div className="pt-1">
-                                    <VideoPlayerModal videoUrl={typedEvent.youtubeVideoUrl} />
+                            {/* Event Poster */}
+                            {event.image && (
+                                <div className="relative -mx-6 sm:mx-0 sm:w-[500px] aspect-[4/5] rounded-none sm:rounded-3xl overflow-hidden border-0 sm:border sm:border-white/5 shadow-2xl shadow-black/60 bg-neutral-900 group">
+                                    <Image
+                                        src={event.image}
+                                        alt={event.name}
+                                        fill
+                                        sizes="(min-width: 640px) 340px, 100vw"
+                                        className="object-cover transition-transform duration-700 group-hover:scale-105"
+                                        priority
+                                    />
+                                    <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-60" />
                                 </div>
                             )}
-                        </div>
 
-                        {/* Mobile: Ticket Types & Pricing info block — TICKET_ONLY only */}
-                        {eventType === 'TICKET_ONLY' && ticketTypesConfig.length > 0 && (
-                            <div className="lg:hidden space-y-2">
-                                <div className="flex items-center gap-3">
-                                    <span className="text-[10px] font-black uppercase tracking-[0.3em] text-emerald-500">Ticket Types & Pricing</span>
-                                    <div className="flex-1 h-px bg-white/5" />
-                                </div>
-                                <div className="rounded-2xl border border-neutral-800 bg-neutral-900/50 overflow-hidden divide-y divide-neutral-800">
-                                    {ticketTypesConfig.map((tt) => (
-                                        <div key={tt.name}>
-                                            <div className="px-4 py-2.5 bg-neutral-800/40">
-                                                <p className="text-sm font-black text-white">{tt.name}</p>
-                                                {tt.description && <p className="text-xs text-gray-500 mt-0.5">{tt.description}</p>}
-                                            </div>
-                                            {ticketCategories.map((cat) => {
-                                                const price = tt.prices?.[cat.label] ?? 0;
-                                                return (
-                                                    <div key={cat.label} className="flex items-center justify-between px-5 py-2 border-t border-neutral-800/60">
-                                                        <div>
-                                                            <p className="text-xs font-bold text-gray-300">{cat.label}</p>
-                                                            {cat.ageHint && <p className="text-[10px] text-gray-600 mt-0.5">{cat.ageHint}</p>}
-                                                            {!cat.requiresSeat && (
-                                                                <p className="text-[10px] text-amber-400 font-bold mt-0.5">No separate seat needed</p>
-                                                            )}
-                                                        </div>
-                                                        <span className="text-emerald-400 font-black text-sm shrink-0 ml-4">
-                                                            {typedEvent.isFree || price === 0 ? 'Free' : `$${price}`}
-                                                        </span>
+                            {/* Title + video */}
+                            <div className="space-y-3">
+                                <h1 className="text-3xl sm:text-4xl font-black tracking-tighter leading-tight">{event.name}</h1>
+                                {typedEvent.youtubeVideoUrl && (
+                                    <div className="pt-1">
+                                        <VideoPlayerModal videoUrl={typedEvent.youtubeVideoUrl} />
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Mobile: Ticket Types & Pricing info block — TICKET_ONLY only */}
+                            {eventType === 'TICKET_ONLY' && ticketTypesConfig.length > 0 && (
+                                <div className="lg:hidden space-y-2">
+                                    <div className="flex items-center gap-3">
+                                        <span className="text-[10px] font-black uppercase tracking-[0.3em] text-emerald-500">Ticket Types & Pricing</span>
+                                        <div className="flex-1 h-px bg-white/5" />
+                                    </div>
+                                    <div className="rounded-2xl border border-neutral-800 bg-neutral-900/50 overflow-hidden divide-y divide-neutral-800">
+                                        {ticketTypesConfig.map((tt) => (
+                                            <div key={tt.name}>
+                                                <div className="px-4 py-2.5 bg-neutral-800/40 flex items-center justify-between gap-4">
+                                                    <div>
+                                                        <p className="text-sm font-black text-white">{tt.name}</p>
+                                                        {tt.description && <p className="text-xs text-gray-500 mt-0.5">{tt.description}</p>}
                                                     </div>
-                                                );
-                                            })}
-                                        </div>
-                                    ))}
+                                                    {ticketCategories.length === 0 && (
+                                                        <span className="text-emerald-400 font-black text-sm shrink-0">
+                                                            {typedEvent.isFree || (tt.basePrice ?? 0) === 0 ? 'Free' : `$${tt.basePrice}`}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                {ticketCategories.map((cat) => {
+                                                    const price = tt.prices?.[cat.label] ?? 0;
+                                                    return (
+                                                        <div key={cat.label} className="flex items-center justify-between px-5 py-2 border-t border-neutral-800/60">
+                                                            <div>
+                                                                <p className="text-xs font-bold text-gray-300">{cat.label}</p>
+                                                                {cat.ageHint && <p className="text-[10px] text-gray-600 mt-0.5">{cat.ageHint}</p>}
+                                                                {!cat.requiresSeat && (
+                                                                    <p className="text-[10px] text-amber-400 font-bold mt-0.5">No separate seat needed</p>
+                                                                )}
+                                                            </div>
+                                                            <span className="text-emerald-400 font-black text-sm shrink-0 ml-4">
+                                                                {typedEvent.isFree || price === 0 ? 'Free' : `$${price}`}
+                                                            </span>
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        ))}
+                                    </div>
                                 </div>
-                            </div>
-                        )}
+                            )}
 
-                        {/* Date / Location / Policy */}
-                        <div className="flex flex-wrap items-start gap-8 text-sm">
-                            <div className="flex items-start gap-4 text-gray-400 group">
-                                <div className="h-12 w-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20 group-hover:bg-emerald-500/20 transition-colors duration-300 shadow-lg shadow-emerald-500/5">
-                                    <Calendar size={24} className="text-emerald-500" />
-                                </div>
-                                <div className="flex flex-col gap-1">
-                                    <span className="text-[10px] font-black uppercase tracking-widest text-emerald-500/50">Date & Time</span>
-                                    <span className="font-bold text-lg text-white leading-tight">
-                                        {formatDate(startDate, timezone)}
-                                        {!isSameDay && ` — ${formatDate(endDate, timezone)}`}
-                                    </span>
-                                    <span className="text-xs text-gray-500 flex items-center gap-1.5 mt-0.5">
-                                        <Clock size={12} className="inline" />
-                                        {formatTime(startDate, timezone)} – {formatTime(endDate, timezone)}
-                                        <span className="px-2 py-0.5 rounded-full bg-white/5 text-[9px] uppercase tracking-widest font-black text-white/40">{formatTimezone(startDate, timezone)}</span>
-                                    </span>
-                                </div>
-                            </div>
-
-                            {event.location && (
+                            {/* Date / Location / Policy */}
+                            <div className="flex flex-wrap items-start gap-8 text-sm">
                                 <div className="flex items-start gap-4 text-gray-400 group">
                                     <div className="h-12 w-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20 group-hover:bg-emerald-500/20 transition-colors duration-300 shadow-lg shadow-emerald-500/5">
-                                        <MapPin size={24} className="text-emerald-500" />
+                                        <Calendar size={24} className="text-emerald-500" />
                                     </div>
                                     <div className="flex flex-col gap-1">
-                                        <span className="text-[10px] font-black uppercase tracking-widest text-emerald-500/50">Location</span>
-                                        <span className="font-bold text-lg text-white leading-tight underline decoration-emerald-500/20 underline-offset-4">{event.location.name}</span>
-                                        <div className="flex flex-col mt-0.5">
-                                            {(() => {
-                                                const loc = event.location as any;
-                                                const fullAddress = [loc.address, loc.city, loc.province, loc.postCode].filter(Boolean).join(', ');
-                                                return (
-                                                    <>
-                                                        <span className="text-xs text-gray-500 italic">{fullAddress || 'Venue Address'}</span>
-                                                        <a
-                                                            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullAddress || event.location!.name)}`}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="text-[10px] text-emerald-400 hover:text-emerald-300 font-black uppercase tracking-[0.1em] mt-1 transition-colors flex items-center gap-1"
-                                                        >
-                                                            View on Google Maps →
-                                                        </a>
-                                                    </>
-                                                );
-                                            })()}
+                                        <span className="text-[10px] font-black uppercase tracking-widest text-emerald-500/50">Date & Time</span>
+                                        <span className="font-bold text-lg text-white leading-tight">
+                                            {formatDate(startDate, timezone)}
+                                            {!isSameDay && ` — ${formatDate(endDate, timezone)}`}
+                                        </span>
+                                        <span className="text-xs text-gray-500 flex items-center gap-1.5 mt-0.5">
+                                            <Clock size={12} className="inline" />
+                                            {formatTime(startDate, timezone)} – {formatTime(endDate, timezone)}
+                                            <span className="px-2 py-0.5 rounded-full bg-white/5 text-[9px] uppercase tracking-widest font-black text-white/40">{formatTimezone(startDate, timezone)}</span>
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {event.location && (
+                                    <div className="flex items-start gap-4 text-gray-400 group">
+                                        <div className="h-12 w-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20 group-hover:bg-emerald-500/20 transition-colors duration-300 shadow-lg shadow-emerald-500/5">
+                                            <MapPin size={24} className="text-emerald-500" />
+                                        </div>
+                                        <div className="flex flex-col gap-1">
+                                            <span className="text-[10px] font-black uppercase tracking-widest text-emerald-500/50">Location</span>
+                                            <span className="font-bold text-lg text-white leading-tight underline decoration-emerald-500/20 underline-offset-4">{event.location.name}</span>
+                                            <div className="flex flex-col mt-0.5">
+                                                {(() => {
+                                                    const loc = event.location as any;
+                                                    const fullAddress = [loc.address, loc.city, loc.province, loc.postCode].filter(Boolean).join(', ');
+                                                    return (
+                                                        <>
+                                                            <span className="text-xs text-gray-500 italic">{fullAddress || 'Venue Address'}</span>
+                                                            <a
+                                                                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullAddress || event.location!.name)}`}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                className="text-[10px] text-emerald-400 hover:text-emerald-300 font-black uppercase tracking-[0.1em] mt-1 transition-colors flex items-center gap-1"
+                                                            >
+                                                                View on Google Maps →
+                                                            </a>
+                                                        </>
+                                                    );
+                                                })()}
+                                            </div>
                                         </div>
                                     </div>
+                                )}
+
+                            </div>
+
+                            {/* Mobile: ticket types legend (SEAT_SELECTION only — TICKET_ONLY uses reserve page on mobile) */}
+                            {eventType !== 'TICKET_ONLY' && (
+                                <div className="lg:hidden">
+                                    <TicketTypesPricing sections={sections} showLegend={false} />
                                 </div>
                             )}
 
-                        </div>
+                            {/* Share buttons */}
+                            <EventShareButtons
+                                url={`${process.env.NEXT_PUBLIC_APP_URL ?? ''}/events/${orgSlug}/${eventSlug}`}
+                                title={typedEvent.name}
+                            />
 
-                        {/* Mobile: ticket types legend (SEAT_SELECTION only — TICKET_ONLY uses reserve page on mobile) */}
-                        {eventType !== 'TICKET_ONLY' && (
-                            <div className="lg:hidden">
-                                <TicketTypesPricing sections={sections} showLegend={false} />
-                            </div>
-                        )}
-
-                        {/* Share buttons */}
-                        <EventShareButtons
-                            url={`${process.env.NEXT_PUBLIC_APP_URL ?? ''}/events/${orgSlug}/${eventSlug}`}
-                            title={typedEvent.name}
-                        />
-
-                        {/* Event Description */}
-                        {typedEvent.description && (
-                            <section>
-                                <div className="flex items-center gap-4 mb-8">
-                                    <h2 className="text-xs font-black uppercase tracking-[0.3em] text-emerald-500">About this event</h2>
-                                    <div className="flex-1 h-px bg-white/5" />
-                                </div>
-                                <div
-                                    className="prose prose-invert prose-emerald max-w-none text-gray-400 leading-relaxed
+                            {/* Event Description */}
+                            {typedEvent.description && (
+                                <section>
+                                    <div className="flex items-center gap-4 mb-8">
+                                        <h2 className="text-xs font-black uppercase tracking-[0.3em] text-emerald-500">About this event</h2>
+                                        <div className="flex-1 h-px bg-white/5" />
+                                    </div>
+                                    <div
+                                        className="prose prose-invert prose-emerald max-w-none text-gray-400 leading-relaxed
                                         prose-h2:text-3xl prose-h2:font-black prose-h2:tracking-tighter prose-h2:text-white prose-h2:mb-6
                                         prose-h3:text-2xl prose-h3:font-extrabold prose-h3:tracking-tight prose-h3:text-white prose-h3:mb-4
                                         prose-h4:text-xl prose-h4:font-bold prose-h4:tracking-tight prose-h4:text-white prose-h4:mb-3
@@ -355,46 +362,47 @@ export default async function EventPage({ params }: { params: PageParams }) {
                                         [&_li::marker]:text-emerald-500 [&_li::marker]:font-bold
                                         [&_blockquote]:border-l-2 [&_blockquote]:border-emerald-500/40 [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-gray-500
                                         [&_a]:text-emerald-400 [&_a]:underline [&_a:hover]:text-emerald-300
-                                        [&_hr]:border-white/5"
-                                    dangerouslySetInnerHTML={{ __html: marked.parse(typedEvent.description) as string }}
-                                />
-                            </section>
-                        )}
+                                        [&_hr]:border-white/5
+                                        [&>*]:mb-6 [&>*:last-child]:mb-0"
+                                        dangerouslySetInnerHTML={{ __html: marked.parse(typedEvent.description) as string }}
+                                    />
+                                </section>
+                            )}
 
-                        {/* Refund Policy + FAQ */}
-                        <section>
-                            <div className="flex flex-col gap-3">
-                                {/* Refund policy card */}
-                                <div className={cn(
-                                    "group rounded-2xl border p-5 transition-all duration-200",
-                                    typedEvent.refundable
-                                        ? "border-emerald-500/15 bg-gradient-to-br from-emerald-500/[0.06] to-transparent hover:border-emerald-500/35 hover:from-emerald-500/10"
-                                        : "border-neutral-800 bg-neutral-900/40 hover:border-neutral-700"
-                                )}>
-                                    <div className="flex items-start gap-3">
-                                        <div className={cn(
-                                            "shrink-0 w-8 h-8 rounded-xl border flex items-center justify-center mt-0.5 transition-colors",
-                                            typedEvent.refundable
-                                                ? "bg-emerald-500/15 border-emerald-500/20 group-hover:bg-emerald-500/20"
-                                                : "bg-neutral-800 border-neutral-700 group-hover:bg-neutral-700"
-                                        )}>
-                                            <ShieldCheck size={14} className={typedEvent.refundable ? "text-emerald-400" : "text-gray-500"} />
-                                        </div>
-                                        <div className="min-w-0">
-                                            <p className="text-xs font-black uppercase tracking-[0.15em] text-white mb-1.5 leading-tight">
-                                                {typedEvent.refundable ? "Refundable Tickets" : "Non-refundable Tickets"}
-                                            </p>
-                                            <p className="text-sm text-gray-400 leading-relaxed">
-                                                {typedEvent.refundable
-                                                    ? "Refunds are available up to 24 hours before the event starts."
-                                                    : "All sales are final. No refunds or exchanges for this event."}
-                                            </p>
+                            {/* Refund Policy + FAQ */}
+                            <section>
+                                <div className="flex flex-col gap-3">
+                                    {/* Refund policy card */}
+                                    <div className={cn(
+                                        "group rounded-2xl border p-5 transition-all duration-200",
+                                        typedEvent.refundable
+                                            ? "border-emerald-500/15 bg-gradient-to-br from-emerald-500/[0.06] to-transparent hover:border-emerald-500/35 hover:from-emerald-500/10"
+                                            : "border-neutral-800 bg-neutral-900/40 hover:border-neutral-700"
+                                    )}>
+                                        <div className="flex items-start gap-3">
+                                            <div className={cn(
+                                                "shrink-0 w-8 h-8 rounded-xl border flex items-center justify-center mt-0.5 transition-colors",
+                                                typedEvent.refundable
+                                                    ? "bg-emerald-500/15 border-emerald-500/20 group-hover:bg-emerald-500/20"
+                                                    : "bg-neutral-800 border-neutral-700 group-hover:bg-neutral-700"
+                                            )}>
+                                                <ShieldCheck size={14} className={typedEvent.refundable ? "text-emerald-400" : "text-gray-500"} />
+                                            </div>
+                                            <div className="min-w-0">
+                                                <p className="text-xs font-black uppercase tracking-[0.15em] text-white mb-1.5 leading-tight">
+                                                    {typedEvent.refundable ? "Refundable Tickets" : "Non-refundable Tickets"}
+                                                </p>
+                                                <p className="text-sm text-gray-400 leading-relaxed">
+                                                    {typedEvent.refundable
+                                                        ? "Refunds are available up to 24 hours before the event starts."
+                                                        : "All sales are final. No refunds or exchanges for this event."}
+                                                </p>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
 
-                                {/* FAQ items */}
-                                {mergedFaqItems.map((item, i) => (
+                                    {/* FAQ items */}
+                                    {mergedFaqItems.map((item, i) => (
                                         <div key={i} className="group rounded-2xl border border-emerald-500/15 bg-gradient-to-br from-emerald-500/[0.06] to-transparent p-5 hover:border-emerald-500/35 hover:from-emerald-500/10 transition-all duration-200">
                                             <div className="flex items-start gap-3">
                                                 <div className="shrink-0 w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/20 flex items-center justify-center mt-0.5 group-hover:bg-emerald-500/20 transition-colors">
@@ -409,63 +417,63 @@ export default async function EventPage({ params }: { params: PageParams }) {
                                     ))}
                                 </div>
                             </section>
-                    </div>
+                        </div>
 
-                    {/* ── RIGHT COLUMN — sticky ── */}
-                    <aside className="hidden lg:block lg:col-span-1 sticky top-24 self-start">
-                        {eventType === 'TICKET_ONLY' ? (
-                            <div className="space-y-3">
-                                {/* Select Tickets header */}
-                                <div className="flex items-center gap-2 px-1">
-                                    <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
-                                        <Ticket size={13} className="text-emerald-400" />
-                                        <span className="text-[11px] font-black uppercase tracking-widest text-emerald-400">Select Tickets</span>
-                                    </div>
-                                </div>
-                                <TicketOnlyReserve
-                                    eventId={event.id}
-                                    eventName={event.name}
-                                    isFree={event.isFree}
-                                    hasGateway={hasGateway}
-                                    ticketConfig={ticketConfig}
-                                    soldCounts={soldCounts}
-                                    orgSlug={orgSlug}
-                                    eventSlug={eventSlug}
-                                    faqs={mergedFaqItems}
-                                    refundable={typedEvent.refundable}
-                                    compact
-                                />
-                            </div>
-                        ) : (
-                            <div className="space-y-4">
-                                <Button
-                                    asChild
-                                    className="w-full p-0 h-auto overflow-hidden rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white transition-all duration-300 shadow-xl shadow-emerald-600/20 border-none group"
-                                >
-                                    <Link href={`/events/${orgSlug}/${eventSlug}/reserve`} className="flex items-center justify-center gap-3 px-4 h-14 w-full">
-                                        <div className="flex items-center justify-center w-8 h-8 rounded-full bg-white text-emerald-600 group-hover:scale-110 transition-transform duration-300 shadow-lg shadow-black/10">
-                                            <Ticket size={14} fill="currentColor" />
+                        {/* ── RIGHT COLUMN — sticky ── */}
+                        <aside className="hidden lg:block lg:col-span-1 sticky top-24 self-start">
+                            {eventType === 'TICKET_ONLY' ? (
+                                <div className="space-y-3">
+                                    {/* Select Tickets header */}
+                                    <div className="flex items-center gap-2 px-1">
+                                        <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+                                            <Ticket size={13} className="text-emerald-400" />
+                                            <span className="text-[11px] font-black uppercase tracking-widest text-emerald-400">Select Tickets</span>
                                         </div>
-                                        <span className="text-sm font-black uppercase tracking-widest italic">
-                                            {typedEvent.isFree ? 'Get Tickets' : 'Buy Tickets'}
-                                        </span>
-                                    </Link>
-                                </Button>
-
-                                {minPrice !== null && (
-                                    <div className="flex items-baseline gap-1.5 px-1">
-                                        <span className="text-xs text-gray-500 font-medium">Tickets starting from</span>
-                                        <span className="text-lg font-black text-emerald-400">
-                                            {typedEvent.isFree ? 'Free' : `$${minPrice}`}
-                                        </span>
                                     </div>
-                                )}
+                                    <TicketOnlyReserve
+                                        eventId={event.id}
+                                        eventName={event.name}
+                                        isFree={event.isFree}
+                                        hasGateway={hasGateway}
+                                        ticketConfig={ticketConfig}
+                                        soldCounts={soldCounts}
+                                        orgSlug={orgSlug}
+                                        eventSlug={eventSlug}
+                                        faqs={mergedFaqItems}
+                                        refundable={typedEvent.refundable}
+                                        compact
+                                    />
+                                </div>
+                            ) : (
+                                <div className="space-y-4">
+                                    <Button
+                                        asChild
+                                        className="w-full p-0 h-auto overflow-hidden rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white transition-all duration-300 shadow-xl shadow-emerald-600/20 border-none group"
+                                    >
+                                        <Link href={`/events/${orgSlug}/${eventSlug}/reserve`} className="flex items-center justify-center gap-3 px-4 h-14 w-full">
+                                            <div className="flex items-center justify-center w-8 h-8 rounded-full bg-white text-emerald-600 group-hover:scale-110 transition-transform duration-300 shadow-lg shadow-black/10">
+                                                <Ticket size={14} fill="currentColor" />
+                                            </div>
+                                            <span className="text-sm font-black uppercase tracking-widest italic">
+                                                {typedEvent.isFree ? 'Get Tickets' : 'Buy Tickets'}
+                                            </span>
+                                        </Link>
+                                    </Button>
 
-                                <TicketTypesPricing sections={sections} showLegend={false} />
-                            </div>
-                        )}
-                    </aside>
-                </div>
+                                    {minPrice !== null && (
+                                        <div className="flex items-baseline gap-1.5 px-1">
+                                            <span className="text-xs text-gray-500 font-medium">Tickets starting from</span>
+                                            <span className="text-lg font-black text-emerald-400">
+                                                {typedEvent.isFree ? 'Free' : `$${minPrice}`}
+                                            </span>
+                                        </div>
+                                    )}
+
+                                    <TicketTypesPricing sections={sections} showLegend={false} />
+                                </div>
+                            )}
+                        </aside>
+                    </div>
                 </div>
             </main>
 

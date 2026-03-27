@@ -13,13 +13,19 @@ export async function POST(request: Request, { params }: { params: { id: string 
 
         const { id } = params;
 
+        const ALLOWED_STATUSES = ['PAID', 'CONFIRMED', 'MANUAL_RESERVED'];
+
         const order = await prisma.order.findUnique({
             where: { id },
-            select: { email: true }
+            select: { email: true, status: true },
         });
 
         if (!order || !order.email) {
             return NextResponse.json({ error: 'Order or email not found' }, { status: 404 });
+        }
+
+        if (!ALLOWED_STATUSES.includes(order.status)) {
+            return NextResponse.json({ error: 'Cannot resend ticket for an unconfirmed order' }, { status: 400 });
         }
 
         const success = await sendOrderConfirmationEmail(id, order.email);

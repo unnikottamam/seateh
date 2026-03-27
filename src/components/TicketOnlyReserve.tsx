@@ -492,7 +492,7 @@ export default function TicketOnlyReserve({
                     <Button
                         size="sm"
                         className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold"
-                        onClick={() => window.open(`/api/orders/${orderId}/ticket`, '_blank')}
+                        onClick={() => window.open(`/tickets/${orderId}`, '_blank')}
                     >
                         <Download size={14} className="mr-1.5" />
                         Download Ticket
@@ -514,7 +514,7 @@ export default function TicketOnlyReserve({
                 <div className="flex flex-col sm:flex-row items-center gap-3 mt-2">
                     <Button
                         className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl px-6 h-11 font-bold"
-                        onClick={() => window.open(`/api/orders/${orderId}/ticket`, '_blank')}
+                        onClick={() => window.open(`/tickets/${orderId}`, '_blank')}
                     >
                         <Download size={16} className="mr-2" />
                         Download Ticket PDF

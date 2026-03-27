@@ -73,21 +73,26 @@ export default async function getCroppedImg(
         pixelCrop.height
     );
 
-    // set canvas width to final desired crop size - this will clear existing context
+    // paste cropped region into a temp canvas at original crop size
     canvas.width = pixelCrop.width;
     canvas.height = pixelCrop.height;
-
-    // paste generated rotate image at the left top corner
     ctx.putImageData(data, 0, 0);
 
-    // As a blob
+    // resize to Instagram portrait size (1080×1350, 4:5)
+    const outputCanvas = document.createElement('canvas');
+    outputCanvas.width = 1080;
+    outputCanvas.height = 1350;
+    const outputCtx = outputCanvas.getContext('2d');
+    if (!outputCtx) throw new Error('No 2d context');
+    outputCtx.drawImage(canvas, 0, 0, 1080, 1350);
+
     return new Promise((resolve, reject) => {
-        canvas.toBlob((file) => {
+        outputCanvas.toBlob((file) => {
             if (file) {
                 resolve(file);
             } else {
                 reject(new Error('Canvas is empty'));
             }
-        }, 'image/jpeg', 0.7); // 0.7 quality for optimization
+        }, 'image/jpeg', 0.85);
     });
 }

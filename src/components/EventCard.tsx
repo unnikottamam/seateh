@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Calendar, MapPin, ArrowRight, Users } from 'lucide-react';
-import { formatDate, formatTime, getDaysUntil } from '@/lib/eventUtils';
+import { formatDate, formatTime, getDaysUntil, getDateParts } from '@/lib/eventUtils';
 
 interface EventCardProps {
     href: string;
@@ -19,6 +19,7 @@ export default function EventCard({ href, event, orgName, dateFormat = 'long', a
     const daysUntil = getDaysUntil(event.startDate);
     const daysCount = Math.ceil((new Date(event.startDate).getTime() - Date.now()) / 86400000);
     const isUrgent = daysCount >= 0 && daysCount < 40;
+    const { day, month, year } = getDateParts(event.startDate, event.timezone);
 
     return (
         <Link href={href} className="group block" aria-label={ariaLabel}>
@@ -27,14 +28,14 @@ export default function EventCard({ href, event, orgName, dateFormat = 'long', a
                 {/* Date block */}
                 <div className="flex sm:flex-col items-center justify-center gap-2 sm:gap-0 px-6 py-4 sm:py-6 sm:w-32 shrink-0 border-b sm:border-b-0 sm:border-r border-neutral-800/60">
                     <span className="text-3xl sm:text-4xl font-black text-white tabular-nums leading-none">
-                        {new Date(event.startDate).getDate()}
+                        {day}
                     </span>
                     <div className="sm:text-center">
                         <div className="text-[10px] font-black uppercase tracking-widest text-emerald-500">
-                            {new Date(event.startDate).toLocaleString('en-US', { month: 'short' })}
+                            {month}
                         </div>
                         <div className="text-[10px] font-bold text-gray-500">
-                            {new Date(event.startDate).getFullYear()}
+                            {year}
                         </div>
                     </div>
                 </div>

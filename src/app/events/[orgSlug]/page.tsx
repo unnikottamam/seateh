@@ -63,18 +63,18 @@ export default async function OrgEventsPage({ params }: { params: PageParams }) 
                 <div className="absolute inset-0 bg-gradient-to-br from-emerald-950/60 via-black to-black" />
                 <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_rgba(16,185,129,0.15)_0%,_transparent_60%)]" />
                 <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-emerald-500/40 to-transparent" />
-                <div className="relative max-w-6xl mx-auto px-6 py-20 sm:py-28">
-                    <div className="flex items-center gap-3 mb-6">
+                <div className="relative max-w-6xl mx-auto px-6 py-10 sm:py-14">
+                    <div className="flex flex-wrap items-center gap-2 mb-4">
                         <Link href="/" className="text-xl font-black tracking-tight hover:opacity-80 transition-opacity">
                             Seat<span className="text-emerald-400">Eh</span>
                         </Link>
                         <span className="text-neutral-700">/</span>
                         <Link href="/events" className="flex items-center gap-2 px-3 py-1 bg-emerald-500/10 border border-emerald-500/20 rounded-full hover:bg-emerald-500/15 transition-colors">
                             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                            <span className="text-emerald-400 text-xs font-black uppercase tracking-widest">Live Events</span>
+                            <span className="text-emerald-400 text-xs font-black uppercase tracking-widest">All Events</span>
                         </Link>
                         <span className="text-neutral-700">/</span>
-                        <span className="text-white text-xs font-black uppercase tracking-widest truncate max-w-[180px]">{org.name}</span>
+                        <span className="text-white text-xs font-semibold">{org.name}</span>
                     </div>
                     <h1 className="text-5xl sm:text-7xl font-black tracking-tighter text-white mb-4 leading-[0.9]">{org.name}</h1>
                     <p className="text-gray-400 text-lg max-w-xl mt-4 leading-relaxed">
@@ -95,10 +95,10 @@ export default async function OrgEventsPage({ params }: { params: PageParams }) 
                 </div>
             </header>
 
-            <main className="max-w-6xl mx-auto px-6 pb-24">
+            <main className="max-w-6xl mx-auto px-6 pb-16 pt-2">
                 {upcomingEvents.length > 0 ? (
-                    <section aria-label="Upcoming Events" className="mb-20">
-                        <div className="flex items-center gap-4 mb-8">
+                    <section aria-label="Upcoming Events" className="mb-12">
+                        <div className="flex items-center gap-4 mb-3">
                             <h2 className="text-xs font-black uppercase tracking-[0.3em] text-gray-500">Upcoming</h2>
                             <div className="flex-1 h-px bg-neutral-800" />
                         </div>
@@ -120,7 +120,7 @@ export default async function OrgEventsPage({ params }: { params: PageParams }) 
 
                 {pastEvents.length > 0 && (
                     <section aria-label="Past Events">
-                        <div className="flex items-center gap-4 mb-8">
+                        <div className="flex items-center gap-4 mb-5">
                             <h2 className="text-xs font-black uppercase tracking-[0.3em] text-gray-600">Past Events</h2>
                             <div className="flex-1 h-px bg-neutral-900" />
                         </div>

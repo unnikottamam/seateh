@@ -14,7 +14,7 @@ interface ImageCropperProps {
     aspect?: number
 }
 
-export default function ImageCropper({ image, onCropComplete, onCancel, aspect = 16 / 9 }: ImageCropperProps) {
+export default function ImageCropper({ image, onCropComplete, onCancel, aspect = 4 / 5 }: ImageCropperProps) {
     const [crop, setCrop] = useState<Point>({ x: 0, y: 0 })
     const [zoom, setZoom] = useState(1)
     const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null)
@@ -55,7 +55,7 @@ export default function ImageCropper({ image, onCropComplete, onCancel, aspect =
                         <Scissors size={20} className="text-emerald-500" />
                         Crop Event Poster
                     </DialogTitle>
-                    <p className="text-sm text-gray-400 mt-1">Drag to reposition and use the slider to zoom.</p>
+                    <p className="text-sm text-gray-400 mt-1">Instagram portrait (4:5 · 1080×1350) — drag to reposition and zoom.</p>
                 </DialogHeader>
 
                 <div className="px-6 pt-4 space-y-4">

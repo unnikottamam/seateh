@@ -26,6 +26,15 @@ export function formatTime(date: Date | string, timezone = 'America/Vancouver') 
     }
 }
 
+export function getDateParts(date: Date | string, timezone = 'America/Vancouver') {
+    const d = new Date(date);
+    return {
+        day: new Intl.DateTimeFormat('en-US', { day: 'numeric', timeZone: timezone }).format(d),
+        month: new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: timezone }).format(d),
+        year: new Intl.DateTimeFormat('en-US', { year: 'numeric', timeZone: timezone }).format(d),
+    };
+}
+
 export function getDaysUntil(date: Date | string) {
     const days = Math.ceil((new Date(date).getTime() - Date.now()) / 86400000);
     if (days < 0) return null;
