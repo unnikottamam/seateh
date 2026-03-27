@@ -99,7 +99,7 @@ async function getEventData(orgSlug: string, eventSlug: string) {
     try {
         const [event, requiredFaqs] = await Promise.all([
             prisma.event.findFirst({
-                where: { slug: eventSlug, status: 'PUBLISHED' },
+                where: { slug: eventSlug },
                 include: {
                     organization: true,
                     location: true,
@@ -125,6 +125,66 @@ export default async function EventPage({ params }: { params: PageParams }) {
 
     if (!result) notFound();
     const { event, requiredFaqs } = result;
+
+    const isCancelled = event.status !== 'PUBLISHED';
+    const isPast = !isCancelled && new Date() > new Date(event.startDate);
+
+    if (isCancelled || isPast) {
+        return (
+            <div className="min-h-screen bg-[#060606] text-white flex flex-col">
+                <header className="border-b border-white/5 bg-black/40 backdrop-blur-md px-6">
+                    <div className="max-w-6xl mx-auto h-16 flex items-center">
+                        <Link href={`/events/${orgSlug}`} className="flex items-center gap-1.5 text-gray-500 hover:text-white transition-colors group">
+                            <ArrowLeft size={14} className="group-hover:-translate-x-0.5 transition-transform shrink-0" />
+                            <span className="text-xs text-gray-500 group-hover:text-white transition-colors">
+                                All events by <span className="font-bold text-gray-300 group-hover:text-emerald-400 transition-colors">{event.organization?.name || 'Organizer'}</span>
+                            </span>
+                        </Link>
+                    </div>
+                </header>
+                <main className="flex-1 flex items-center justify-center px-6 py-20">
+                    <div className="max-w-lg w-full text-center space-y-8">
+                        <div className="flex justify-center">
+                            <div className={`w-20 h-20 rounded-3xl flex items-center justify-center border ${isCancelled ? 'bg-red-500/10 border-red-500/20' : 'bg-neutral-800/60 border-neutral-700'}`}>
+                                {isCancelled
+                                    ? <Ban size={36} className="text-red-400" />
+                                    : <Clock size={36} className="text-gray-500" />
+                                }
+                            </div>
+                        </div>
+                        <div className="space-y-3">
+                            <h1 className="text-3xl sm:text-4xl font-black tracking-tighter text-white">
+                                {isCancelled ? 'Event Cancelled' : 'Event Has Ended'}
+                            </h1>
+                            <p className="text-gray-500 text-lg leading-relaxed">
+                                {isCancelled
+                                    ? `"${event.name}" has been cancelled. We're sorry for the inconvenience.`
+                                    : `"${event.name}" has already taken place. Check out upcoming events below.`
+                                }
+                            </p>
+                        </div>
+                        <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                            <Link
+                                href={`/events/${orgSlug}`}
+                                className="flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-emerald-500 text-black text-sm font-black uppercase tracking-widest hover:bg-emerald-400 transition-colors shadow-lg shadow-emerald-500/20"
+                            >
+                                <Ticket size={15} fill="currentColor" />
+                                {event.organization?.name} Events
+                            </Link>
+                            <Link
+                                href="/events"
+                                className="flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-neutral-800 text-white text-sm font-black uppercase tracking-widest hover:bg-neutral-700 transition-colors border border-neutral-700"
+                            >
+                                <Calendar size={15} />
+                                All Events
+                            </Link>
+                        </div>
+                    </div>
+                </main>
+                <Footer />
+            </div>
+        );
+    }
 
     const startDate = new Date(event.startDate);
     const endDate = new Date(event.endDate);
@@ -167,7 +227,7 @@ export default async function EventPage({ params }: { params: PageParams }) {
     let soldCounts: Record<string, number> = {};
     if (eventType === 'TICKET_ONLY') {
         const completedOrders = await prisma.order.findMany({
-            where: { eventId: event.id, status: { in: ['CONFIRMED', 'PAID', 'MANUAL_RESERVED'] } },
+            where: { eventId: event.id, status: { in: ['PENDING', 'CONFIRMED', 'PAID', 'MANUAL_RESERVED'] } },
             select: { ticketSelections: true } as any,
         }) as any[];
         completedOrders.forEach((order: any) => {

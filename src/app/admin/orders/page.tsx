@@ -7,6 +7,14 @@ import { Eye, Download, Mail } from "lucide-react";
 import AdminDataTable, { type Column, type FilterOption } from "@/components/admin/AdminDataTable";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 
+interface TicketSelection {
+    name: string
+    categoryLabel?: string
+    subType?: string
+    price: number
+    quantity: number
+}
+
 interface Order {
     id: string
     name: string
@@ -26,6 +34,7 @@ interface Order {
         type: string
         price: number
     }[]
+    ticketSelections?: TicketSelection[]
 }
 
 export default function AdminOrdersPage() {
@@ -196,54 +205,77 @@ export default function AdminOrdersPage() {
                                 </div>
                             </div>
 
-                            <div>
-                                <p className="text-xs font-black uppercase tracking-widest text-gray-500 mb-3">
-                                    Reserved Seats ({selectedOrder.seats?.length || 0})
-                                </p>
-                                {selectedOrder.seats && selectedOrder.seats.length > 0 ? (
+                            {selectedOrder.ticketSelections && selectedOrder.ticketSelections.length > 0 ? (
+                                <div>
+                                    <p className="text-xs font-black uppercase tracking-widest text-gray-500 mb-3">
+                                        Tickets Ordered ({selectedOrder.ticketSelections.reduce((sum, t) => sum + t.quantity, 0)})
+                                    </p>
                                     <div className="space-y-2">
-                                        {selectedOrder.seats.map(seat => (
-                                            <div key={seat.id} className="flex justify-between items-center bg-neutral-900/50 p-3 rounded-xl border border-neutral-800">
+                                        {selectedOrder.ticketSelections.map((ticket, i) => (
+                                            <div key={i} className="flex justify-between items-center bg-neutral-900/50 p-3 rounded-xl border border-neutral-800">
                                                 <div>
-                                                    <p className="text-white font-bold">Row {seat.rowLabel || String.fromCharCode(64 + seat.row)} — Seat {seat.colLabel || seat.col}</p>
-                                                    <p className="text-xs text-gray-500 capitalize">{seat.level} Level • {seat.type}</p>
+                                                    <p className="text-white font-bold">{ticket.name}</p>
+                                                    <p className="text-xs text-gray-500">
+                                                        {[ticket.categoryLabel, ticket.subType].filter(Boolean).join(' • ')}
+                                                        {[ticket.categoryLabel, ticket.subType].filter(Boolean).length > 0 ? ' • ' : ''}
+                                                        {ticket.quantity} × ${ticket.price}
+                                                    </p>
                                                 </div>
-                                                <p className="font-bold text-white">${seat.price}</p>
+                                                <p className="font-bold text-white">${(ticket.price * ticket.quantity).toFixed(2)}</p>
                                             </div>
                                         ))}
                                     </div>
-                                ) : (
-                                    <p className="text-gray-500 text-xs italic bg-neutral-900/50 p-4 rounded-xl border border-neutral-800">
-                                        No specific seat information available for this order.
+                                </div>
+                            ) : (
+                                <div>
+                                    <p className="text-xs font-black uppercase tracking-widest text-gray-500 mb-3">
+                                        Reserved Seats ({selectedOrder.seats?.length || 0})
                                     </p>
-                                )}
-                            </div>
+                                    {selectedOrder.seats && selectedOrder.seats.length > 0 ? (
+                                        <div className="space-y-2">
+                                            {selectedOrder.seats.map(seat => (
+                                                <div key={seat.id} className="flex justify-between items-center bg-neutral-900/50 p-3 rounded-xl border border-neutral-800">
+                                                    <div>
+                                                        <p className="text-white font-bold">Row {seat.rowLabel || String.fromCharCode(64 + seat.row)} — Seat {seat.colLabel || seat.col}</p>
+                                                        <p className="text-xs text-gray-500 capitalize">{seat.level} Level • {seat.type}</p>
+                                                    </div>
+                                                    <p className="font-bold text-white">${seat.price}</p>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <p className="text-gray-500 text-xs italic bg-neutral-900/50 p-4 rounded-xl border border-neutral-800">
+                                            No specific seat information available for this order.
+                                        </p>
+                                    )}
+                                </div>
+                            )}
                         </div>
 
-                        <DialogFooter className="px-6 pb-6 pt-4 border-t border-neutral-800 flex items-center">
-                            <Button
-                                variant="ghost"
-                                className="mr-auto h-12 px-6 rounded-xl hover:bg-neutral-900 text-gray-400 hover:text-white transition-colors font-bold"
-                                onClick={async () => {
-                                    try {
-                                        await fetch(`/api/orders/${selectedOrder.id}/email`, { method: 'POST' });
-                                    } catch (e) {
-                                        console.error(e);
-                                    }
-                                }}
-                            >
-                                <Mail size={16} className="mr-2" />
-                                Resend Email
-                            </Button>
-                            {['PAID', 'CONFIRMED', 'MANUAL_RESERVED'].includes(selectedOrder.status) && (
+                        {['PAID', 'CONFIRMED', 'MANUAL_RESERVED'].includes(selectedOrder.status) && (
+                            <DialogFooter className="px-6 pb-6 pt-4 border-t border-neutral-800 flex items-center">
+                                <Button
+                                    variant="ghost"
+                                    className="mr-auto h-12 px-6 rounded-xl hover:bg-neutral-900 text-gray-400 hover:text-white transition-colors font-bold"
+                                    onClick={async () => {
+                                        try {
+                                            await fetch(`/api/orders/${selectedOrder.id}/email`, { method: 'POST' });
+                                        } catch (e) {
+                                            console.error(e);
+                                        }
+                                    }}
+                                >
+                                    <Mail size={16} className="mr-2" />
+                                    Resend Email
+                                </Button>
                                 <a href={`/tickets/${selectedOrder.id}`} target="_blank" className="inline-flex">
                                     <Button className="h-12 px-8 rounded-xl bg-emerald-700 hover:bg-emerald-600 font-bold shadow-lg shadow-emerald-700/20">
                                         <Download size={16} className="mr-2" />
                                         Download PDF
                                     </Button>
                                 </a>
-                            )}
-                        </DialogFooter>
+                            </DialogFooter>
+                        )}
                     </DialogContent>
                 )}
             </Dialog>

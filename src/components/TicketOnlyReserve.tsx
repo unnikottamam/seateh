@@ -519,9 +519,9 @@ export default function TicketOnlyReserve({
                         <ShieldCheck size={22} className="text-emerald-400" />
                     </div>
                     <div className="space-y-1">
-                        <p className="font-black text-white text-lg">You&apos;re in!</p>
+                        <p className="font-black text-white text-lg">Your tickets are confirmed!</p>
                         <p className="text-xs text-gray-400 max-w-xs mx-auto">
-                            Tickets confirmed. Check your email for your receipt.
+                            A confirmation with your order details has been sent to your email.
                         </p>
                     </div>
                     <Button

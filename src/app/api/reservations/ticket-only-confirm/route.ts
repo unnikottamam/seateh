@@ -54,7 +54,7 @@ export async function POST(req: Request) {
         const ticketTypesConfig = (event?.ticketTypes as { name: string; maxTickets: number }[]) || []
 
         const confirmedOrders = await prisma.order.findMany({
-            where: { eventId: otp.eventId, status: { in: ['CONFIRMED', 'PAID', 'MANUAL_RESERVED'] } },
+            where: { eventId: otp.eventId, status: { in: ['PENDING', 'CONFIRMED', 'PAID', 'MANUAL_RESERVED'] } },
             select: { ticketSelections: true } as any,
         }) as any[]
 

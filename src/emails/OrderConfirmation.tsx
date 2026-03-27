@@ -180,47 +180,9 @@ const OrderConfirmationEmail: React.FC<OrderConfirmationProps> = ({ orderId, nam
 
                 {/* Footer Action */}
                 <div style={{ textAlign: 'center', marginTop: '40px' }}>
-                    <p style={{ color: '#525252', fontSize: '12px', marginBottom: '24px' }}>
+                    <p style={{ color: '#525252', fontSize: '12px' }}>
                         Please have this email ready on your device when you arrive at the venue.
                     </p>
-                    <div style={{ display: 'flex', gap: '16px', justifyContent: 'center', flexWrap: 'wrap' } as any}>
-                        <a
-                            href={`${process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/tickets/${orderId}`}
-                            style={{
-                                display: 'inline-block',
-                                backgroundColor: '#10b981',
-                                color: '#000000',
-                                textAlign: 'center',
-                                padding: '16px 32px',
-                                borderRadius: '16px',
-                                fontSize: '14px',
-                                fontWeight: '900',
-                                textDecoration: 'none',
-                                textTransform: 'uppercase',
-                                letterSpacing: '0.1em'
-                            }}
-                        >
-                            Download Ticket PDF
-                        </a>
-                        <a
-                            href={`${process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/profile`}
-                            style={{
-                                display: 'inline-block',
-                                backgroundColor: '#ffffff',
-                                color: '#000000',
-                                textAlign: 'center',
-                                padding: '16px 32px',
-                                borderRadius: '16px',
-                                fontSize: '14px',
-                                fontWeight: '900',
-                                textDecoration: 'none',
-                                textTransform: 'uppercase',
-                                letterSpacing: '0.1em'
-                            }}
-                        >
-                            View My Orders
-                        </a>
-                    </div>
                 </div>
             </div>
         </div>

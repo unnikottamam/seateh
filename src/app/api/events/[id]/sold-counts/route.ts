@@ -8,7 +8,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
         const orders = await prisma.order.findMany({
             where: {
                 eventId: id,
-                status: { in: ['CONFIRMED', 'PAID', 'MANUAL_RESERVED'] },
+                status: { in: ['PENDING', 'CONFIRMED', 'PAID', 'MANUAL_RESERVED'] },
             },
             select: { ticketSelections: true } as any,
         }) as any[];
