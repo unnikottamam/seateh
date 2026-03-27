@@ -11,4 +11,4 @@ export const redis = new Redis({
 
 // Key helpers
 export const lockKey = (seatId: string) => `seat:${seatId}:lock`;
-export const LOCK_TTL_SECONDS = 180; // 3 minutes
+export const LOCK_TTL_SECONDS = 60; // 1 minute

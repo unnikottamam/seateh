@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { Baby, Minus, Plus } from 'lucide-react';
+import { AlertTriangle, Baby, Minus, Plus } from 'lucide-react';
 import type { TicketCategory } from './admin/EventTicketTypesEditor';
 
 export interface CategorySelection {
@@ -19,6 +19,8 @@ export interface TicketQuantityDialogProps {
     initialQuantity: number
     /** Global categories from EventTicketConfig.categories */
     categories?: TicketCategory[]
+    /** Current selections to pre-populate when re-opening for editing */
+    currentSelections?: CategorySelection[]
 }
 
 export default function TicketQuantityDialog({
@@ -26,20 +28,33 @@ export default function TicketQuantityDialog({
     onSelectQuantity,
     initialQuantity,
     categories = [],
+    currentSelections,
 }: TicketQuantityDialogProps) {
     const [showExtended, setShowExtended] = useState(false);
     const [catQtys, setCatQtys] = useState<Record<string, number>>({});
+    const [lapPolicyAcknowledged, setLapPolicyAcknowledged] = useState(false);
+    const [pendingLapLabel, setPendingLapLabel] = useState<string | null>(null);
 
     const hasCategoryMode = categories.length > 0;
 
     useEffect(() => {
         if (isOpen) {
             setShowExtended(initialQuantity >= 10);
-            setCatQtys({});
+            // Pre-populate from current selections when editing; otherwise reset
+            if (currentSelections && currentSelections.length > 0) {
+                const restored: Record<string, number> = {};
+                currentSelections.forEach(s => { restored[s.categoryLabel] = s.quantity; });
+                setCatQtys(restored);
+                setLapPolicyAcknowledged(currentSelections.some(s => !s.requiresSeat));
+            } else {
+                setCatQtys({});
+                setLapPolicyAcknowledged(false);
+            }
+            setPendingLapLabel(null);
         } else {
             setShowExtended(false);
         }
-    }, [isOpen, initialQuantity]);
+    }, [isOpen]); // intentionally omit currentSelections/initialQuantity — only re-run on open/close
 
     // ── Simple mode ────────────────────────────────────────────────────────────
 
@@ -66,14 +81,34 @@ export default function TicketQuantityDialog({
 
     // ── Category mode ──────────────────────────────────────────────────────────
 
-    const setCatQty = (label: string, val: number) =>
+    const setCatQty = (label: string, val: number) => {
+        const cat = categories.find(c => c.label === label);
+        const isLap = cat && !cat.requiresSeat;
+        const currentQty = catQtys[label] || 0;
+        // First lap seat addition requires acknowledgment
+        if (isLap && val > 0 && currentQty === 0 && !lapPolicyAcknowledged) {
+            setPendingLapLabel(label);
+            return;
+        }
         setCatQtys(prev => ({ ...prev, [label]: Math.max(0, val) }));
+    };
+
+    const confirmLapPolicy = () => {
+        setLapPolicyAcknowledged(true);
+        if (pendingLapLabel) {
+            setCatQtys(prev => ({ ...prev, [pendingLapLabel]: 1 }));
+            setPendingLapLabel(null);
+        }
+    };
 
     const totalSeats = categories
         .filter(c => c.requiresSeat)
         .reduce((sum, c) => sum + (catQtys[c.label] || 0), 0);
 
     const totalTickets = categories.reduce((sum, c) => sum + (catQtys[c.label] || 0), 0);
+    const lapQty = categories.filter(c => !c.requiresSeat).reduce((sum, c) => sum + (catQtys[c.label] || 0), 0);
+    const adultQty = categories.filter(c => c.requiresSeat).reduce((sum, c) => sum + (catQtys[c.label] || 0), 0);
+    const onlyLapSelected = lapQty > 0 && adultQty === 0;
 
     const handleChooseSeats = () => {
         const selections: CategorySelection[] = categories
@@ -85,6 +120,7 @@ export default function TicketQuantityDialog({
     // ── Render ─────────────────────────────────────────────────────────────────
 
     return (
+        <>
         <Dialog open={isOpen} onOpenChange={() => { }}>
             <DialogContent
                 // @ts-ignore
@@ -156,7 +192,15 @@ export default function TicketQuantityDialog({
                         </div>
 
                         {/* Fixed category footer */}
-                        <div className="px-8 pb-8 pt-4 border-t border-neutral-800 shrink-0 bg-black">
+                        <div className="px-8 pb-8 pt-4 border-t border-neutral-800 shrink-0 bg-black space-y-3">
+                            {onlyLapSelected && (
+                                <div className="flex items-start gap-2 px-3 py-2.5 rounded-xl bg-red-500/10 border border-red-500/25">
+                                    <AlertTriangle size={13} className="text-red-400 mt-0.5 shrink-0" />
+                                    <p className="text-[11px] text-red-400 font-bold leading-relaxed">
+                                        Lap seats cannot be booked alone. Add at least one adult ticket to continue.
+                                    </p>
+                                </div>
+                            )}
                             <div className="flex items-center justify-between gap-4">
                                 <div className="text-sm text-gray-400">
                                     {totalSeats > 0 && (
@@ -168,7 +212,7 @@ export default function TicketQuantityDialog({
                                 </div>
                                 <Button
                                     onClick={handleChooseSeats}
-                                    disabled={totalTickets === 0}
+                                    disabled={totalTickets === 0 || onlyLapSelected}
                                     className="bg-emerald-600 hover:bg-emerald-700 text-white font-black px-6 rounded-xl shadow-lg shadow-emerald-600/20 disabled:opacity-40"
                                 >
                                     {totalSeats > 0 ? 'Choose Seats' : 'Continue'}
@@ -207,5 +251,48 @@ export default function TicketQuantityDialog({
                 )}
             </DialogContent>
         </Dialog>
+
+        {/* Lap Policy Acknowledgment Dialog */}
+        <Dialog open={!!pendingLapLabel} onOpenChange={(o) => { if (!o) setPendingLapLabel(null); }}>
+            <DialogContent className="max-w-md p-0 border-neutral-800 bg-neutral-950">
+                <DialogHeader className="p-6 pb-0">
+                    <DialogTitle className="flex items-center gap-2 text-amber-400 font-black text-lg">
+                        <AlertTriangle size={18} className="shrink-0" />
+                        Lap Seat Policy
+                    </DialogTitle>
+                </DialogHeader>
+                <div className="p-6 pt-4 space-y-4">
+                    <p className="text-sm text-gray-300 leading-relaxed">
+                        By selecting a <strong className="text-amber-300">lap seat</strong>, you acknowledge the following policy:
+                    </p>
+                    <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-4 space-y-3">
+                        <p className="text-sm text-amber-200/80 leading-relaxed">
+                            Each lap ticket holder must be accompanied by <strong className="text-amber-300">one adult (18 years or older)</strong> who holds their own valid ticket. One adult may accommodate <strong className="text-amber-300">only one lap child per seat</strong>.
+                        </p>
+                        <p className="text-xs text-amber-400/70 leading-relaxed border-t border-amber-500/20 pt-3">
+                            Entry may be denied if a 1:1 adult-to-lap-child ratio cannot be verified at the door. The ticket holder accepts full responsibility for compliance with this policy.
+                        </p>
+                    </div>
+                    <div className="flex items-center gap-3 pt-2">
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            className="hover:bg-neutral-900 text-gray-500 hover:text-white h-10 px-4 rounded-xl"
+                            onClick={() => setPendingLapLabel(null)}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            type="button"
+                            onClick={confirmLapPolicy}
+                            className="flex-1 bg-amber-600 hover:bg-amber-700 text-white font-black h-10 px-5 rounded-xl"
+                        >
+                            I Understand — Add Lap Seat
+                        </Button>
+                    </div>
+                </div>
+            </DialogContent>
+        </Dialog>
+        </>
     );
 }

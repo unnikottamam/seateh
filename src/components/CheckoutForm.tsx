@@ -502,7 +502,7 @@ function AttendeesStep({
                     for (let n = 0; n < sel.quantity; n++) {
                         const seat = seats[cursor + n]
                         slots.push({
-                            label: `${sel.sectionName}${sel.subType ? ' — ' + sel.subType : ''} #${n + 1}`,
+                            label: `${sel.sectionName}${sel.subType ? ' · ' + sel.subType : ''} #${n + 1}`,
                             seatLabel: seat ? getSeatLabel(seat) : undefined,
                             seatId: seat?.id,
                             isLapChild: false,
@@ -516,7 +516,7 @@ function AttendeesStep({
                 } else {
                     for (let n = 0; n < sel.quantity; n++) {
                         slots.push({
-                            label: `Lap Child #${n + 1} (${sel.sectionName}${sel.subType ? ' — ' + sel.subType : ''})`,
+                            label: `Lap Child #${n + 1}${sel.subType ? ' · ' + sel.subType : ''}`,
                             isLapChild: true,
                             sectionName: sel.sectionName,
                             subType: sel.subType,
@@ -535,7 +535,7 @@ function AttendeesStep({
             })
             for (const seat of sorted) {
                 slots.push({
-                    label: `Seat ${getSeatLabel(seat)} (${seat.type})`,
+                    label: `Seat ${getSeatLabel(seat)} · ${seat.type}`,
                     seatLabel: getSeatLabel(seat),
                     seatId: seat.id,
                     isLapChild: false,

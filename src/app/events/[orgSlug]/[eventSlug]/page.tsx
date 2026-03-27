@@ -264,6 +264,9 @@ export default async function EventPage({ params }: { params: PageParams }) {
                             All events by <span className="font-bold text-gray-300 group-hover:text-emerald-400 transition-colors">{event.organization?.name || 'Organizer'}</span>
                         </span>
                     </Link>
+                    <Link href="/" className="text-xl font-black tracking-tight hover:opacity-80 transition-opacity">
+                        Seat<span className="text-emerald-400">Eh</span>
+                    </Link>
                 </div>
             </header>
 

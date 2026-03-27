@@ -12,10 +12,13 @@ export interface DialogProps {
     children: React.ReactNode
 }
 
-const Dialog: React.FC<DialogProps> = ({ open, onOpenChange, children }) => {
-    const [mounted, setMounted] = React.useState(false)
+// Stable no-op subscribe for useSyncExternalStore client-detection.
+// This avoids the setState-in-effect pattern that causes "Maximum update depth exceeded"
+// when multiple Dialogs mount/unmount in the same React flush (e.g. on lock TTL expiry).
+const emptySubscribe = () => () => {}
 
-    React.useEffect(() => { setMounted(true) }, [])
+const Dialog: React.FC<DialogProps> = ({ open, onOpenChange, children }) => {
+    const isClient = React.useSyncExternalStore(emptySubscribe, () => true, () => false)
 
     React.useEffect(() => {
         if (!open) return
@@ -24,7 +27,7 @@ const Dialog: React.FC<DialogProps> = ({ open, onOpenChange, children }) => {
         return () => document.removeEventListener('keydown', handler)
     }, [open, onOpenChange])
 
-    if (!open || !mounted) return null
+    if (!open || !isClient) return null
 
     return createPortal(
         // Full-screen scrollable overlay — body is never locked.

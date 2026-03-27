@@ -47,7 +47,7 @@ export default function LocationPreviewDialog({ open, onOpenChange, location }: 
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-2xl border-neutral-800 bg-neutral-950 p-0 overflow-hidden" onOpenChange={onOpenChange}>
+            <DialogContent className="sm:max-w-4xl w-[95vw] border-neutral-800 bg-neutral-950 p-0 overflow-hidden" onOpenChange={onOpenChange}>
                 {/* Preview badge */}
                 <div className="bg-blue-500/10 border-b border-blue-500/20 px-6 py-2 flex items-center gap-2">
                     <span className="text-[10px] font-black uppercase tracking-widest text-blue-400">Preview Mode</span>
@@ -98,26 +98,28 @@ export default function LocationPreviewDialog({ open, onOpenChange, location }: 
                                             <span className="text-sm font-black text-emerald-400 uppercase tracking-wider">{level}</span>
                                             <span className="text-xs text-gray-500">{levelSeats.length} seats · {maxRow} rows × {maxCol} cols</span>
                                         </div>
-                                        <div
-                                            className="grid gap-0.5 w-fit mx-auto"
-                                            style={{ gridTemplateColumns: `repeat(${maxCol}, minmax(0, 1fr))` }}
-                                        >
-                                            {Array.from({ length: maxRow }, (_, rIdx) =>
-                                                Array.from({ length: maxCol }, (_, cIdx) => {
-                                                    const seat = levelSeats.find(s => s.row === rIdx + 1 && s.col === cIdx + 1);
-                                                    const sec = seat ? sections.find(s => s.name === seat.type) : null;
-                                                    return (
-                                                        <div
-                                                            key={`${rIdx}-${cIdx}`}
-                                                            className="w-3 h-3 rounded-[2px]"
-                                                            style={{
-                                                                backgroundColor: sec ? sec.color : 'transparent',
-                                                                opacity: seat ? 0.9 : 0,
-                                                            }}
-                                                        />
-                                                    );
-                                                })
-                                            ).flat()}
+                                        <div className="overflow-x-auto pb-1">
+                                            <div
+                                                className="grid gap-[3px] w-fit mx-auto"
+                                                style={{ gridTemplateColumns: `repeat(${maxCol}, 10px)` }}
+                                            >
+                                                {Array.from({ length: maxRow }, (_, rIdx) =>
+                                                    Array.from({ length: maxCol }, (_, cIdx) => {
+                                                        const seat = levelSeats.find(s => s.row === rIdx + 1 && s.col === cIdx + 1);
+                                                        const sec = seat ? sections.find(s => s.name === seat.type) : null;
+                                                        return (
+                                                            <div
+                                                                key={`${rIdx}-${cIdx}`}
+                                                                className="w-[10px] h-[10px] rounded-[2px] shrink-0"
+                                                                style={{
+                                                                    backgroundColor: sec ? sec.color : 'transparent',
+                                                                    opacity: seat ? 0.9 : 0,
+                                                                }}
+                                                            />
+                                                        );
+                                                    })
+                                                ).flat()}
+                                            </div>
                                         </div>
                                         {/* Legend */}
                                         <div className="flex flex-wrap gap-3">

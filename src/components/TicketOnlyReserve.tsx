@@ -250,6 +250,8 @@ interface Props {
     compact?: boolean
     faqs?: { question: string; answer: string; icon?: string | null }[]
     refundable?: boolean
+    /** Called whenever the total selected quantity changes (used by mobile sheet to show count on button) */
+    onTotalChange?: (total: number) => void
 }
 
 export default function TicketOnlyReserve({
@@ -265,6 +267,7 @@ export default function TicketOnlyReserve({
     compact = false,
     faqs = [],
     refundable,
+    onTotalChange,
 }: Props) {
     const { data: session } = authClient.useSession()
     const [termsOpen, setTermsOpen] = useState(false)
@@ -315,6 +318,10 @@ export default function TicketOnlyReserve({
     stripeDataRef.current = stripeData
     const [orderId, setOrderId] = useState<string | null>(null)
 
+    // Lap policy acknowledgment
+    const [lapPolicyAcknowledged, setLapPolicyAcknowledged] = useState(false)
+    const [pendingLapAction, setPendingLapAction] = useState<{ typeName: string; catLabel: string; val: number } | null>(null)
+
     const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<ContactData>({
         resolver: zodResolver(contactSchema),
         defaultValues: {
@@ -329,6 +336,14 @@ export default function TicketOnlyReserve({
     const setCatQty = (typeName: string, catLabel: string, val: number) => {
         const tt = configTypes.find(t => t.name === typeName)
         if (!tt) return
+        const cat = categories.find(c => c.label === catLabel)
+        const isLap = cat && cat.requiresSeat === false
+        const currentQty = quantities[`${typeName}::${catLabel}`] || 0
+        // First time selecting a lap seat — require acknowledgment
+        if (isLap && val > 0 && currentQty === 0 && !lapPolicyAcknowledged) {
+            setPendingLapAction({ typeName, catLabel, val })
+            return
+        }
         const totalAvailable = tt.maxTickets - (soldCounts[typeName] || 0)
         const otherCatQty = categories
             .filter(c => c.label !== catLabel && !(tt.disabledCategories || []).includes(c.label))
@@ -338,6 +353,30 @@ export default function TicketOnlyReserve({
             ...prev,
             [`${typeName}::${catLabel}`]: Math.max(0, Math.min(val, maxForThis)),
         }))
+    }
+
+    const confirmLapPolicy = () => {
+        setLapPolicyAcknowledged(true)
+        if (pendingLapAction) {
+            const { typeName, catLabel, val } = pendingLapAction
+            const tt = configTypes.find(t => t.name === typeName)
+            if (tt) {
+                const totalAvailable = tt.maxTickets - (soldCounts[typeName] || 0)
+                const otherCatQty = categories
+                    .filter(c => c.label !== catLabel && !(tt.disabledCategories || []).includes(c.label))
+                    .reduce((sum, c) => sum + (quantities[`${typeName}::${c.label}`] || 0), 0)
+                const maxForThis = totalAvailable - otherCatQty
+                setQuantities(prev => ({
+                    ...prev,
+                    [`${typeName}::${catLabel}`]: Math.max(0, Math.min(val, maxForThis)),
+                }))
+            }
+            setPendingLapAction(null)
+        }
+    }
+
+    const cancelLapPolicy = () => {
+        setPendingLapAction(null)
     }
 
     // ── No-category quantity setter ────────────────────────────────────────────
@@ -384,6 +423,15 @@ export default function TicketOnlyReserve({
 
     const totalQty = selections.reduce((s, t) => s + t.quantity, 0)
     const totalAmount = selections.reduce((s, t) => s + t.price * t.quantity, 0)
+
+    const lapQty = selections.filter(s => s.requiresSeat === false).reduce((n, s) => n + s.quantity, 0)
+    const adultQty = selections.filter(s => s.requiresSeat !== false).reduce((n, s) => n + s.quantity, 0)
+    const onlyLapSelected = lapQty > 0 && adultQty === 0
+
+    // Notify parent (e.g. mobile sheet button) whenever quantity changes
+    React.useEffect(() => {
+        onTotalChange?.(totalQty)
+    }, [totalQty]) // eslint-disable-line react-hooks/exhaustive-deps
 
     // ── Checkout flow ──────────────────────────────────────────────────────────
 
@@ -733,30 +781,25 @@ export default function TicketOnlyReserve({
                 })}
 
                 {/* Lap seat policy — shown when any lap ticket is selected */}
-                {(() => {
-                    const lapQty = selections.filter(s => s.requiresSeat === false).reduce((n, s) => n + s.quantity, 0)
-                    const adultQty = selections.filter(s => s.requiresSeat !== false).reduce((n, s) => n + s.quantity, 0)
-                    if (lapQty === 0) return null
-                    return (
-                        <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-3.5 space-y-2">
-                            <div className="flex items-center gap-2">
-                                <AlertTriangle size={13} className="text-amber-400 shrink-0" />
-                                <p className="text-[10px] font-black uppercase tracking-widest text-amber-400">Lap Seat Policy</p>
-                            </div>
-                            <p className="text-[11px] text-amber-200/70 leading-relaxed">
-                                Each lap ticket requires <strong className="text-amber-300">one accompanying adult (18+)</strong> with their own valid ticket. One adult may accommodate only one lap child. Entry may be denied if a 1:1 adult-to-lap-child ratio cannot be verified at the door. The ticket holder accepts full responsibility.
-                            </p>
-                            {lapQty > adultQty && (
-                                <div className="flex items-start gap-2 pt-1.5 border-t border-amber-500/20">
-                                    <AlertTriangle size={11} className="text-red-400 mt-0.5 shrink-0" />
-                                    <p className="text-[10px] text-red-400 font-bold leading-relaxed">
-                                        You have {lapQty} lap ticket{lapQty !== 1 ? 's' : ''} but only {adultQty} adult ticket{adultQty !== 1 ? 's' : ''}. Unaccompanied lap children may be denied entry.
-                                    </p>
-                                </div>
-                            )}
+                {lapQty > 0 && (
+                    <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-3.5 space-y-2">
+                        <div className="flex items-center gap-2">
+                            <AlertTriangle size={13} className="text-amber-400 shrink-0" />
+                            <p className="text-[10px] font-black uppercase tracking-widest text-amber-400">Lap Seat Policy</p>
                         </div>
-                    )
-                })()}
+                        <p className="text-[11px] text-amber-200/70 leading-relaxed">
+                            Each lap ticket requires <strong className="text-amber-300">one accompanying adult (18+)</strong> with their own valid ticket. One adult may accommodate only one lap child. Entry may be denied if a 1:1 adult-to-lap-child ratio cannot be verified at the door. The ticket holder accepts full responsibility.
+                        </p>
+                        {lapQty > adultQty && (
+                            <div className="flex items-start gap-2 pt-1.5 border-t border-amber-500/20">
+                                <AlertTriangle size={11} className="text-red-400 mt-0.5 shrink-0" />
+                                <p className="text-[10px] text-red-400 font-bold leading-relaxed">
+                                    You have {lapQty} lap ticket{lapQty !== 1 ? 's' : ''} but only {adultQty} adult ticket{adultQty !== 1 ? 's' : ''}. Unaccompanied lap children may be denied entry.
+                                </p>
+                            </div>
+                        )}
+                    </div>
+                )}
 
                 {/* Order summary + Buy button */}
                 {totalQty > 0 ? (
@@ -786,9 +829,18 @@ export default function TicketOnlyReserve({
                             </div>
                         </div>
 
+                        {onlyLapSelected && (
+                            <div className="flex items-start gap-2 px-3 py-2.5 rounded-xl bg-red-500/10 border border-red-500/25">
+                                <AlertTriangle size={13} className="text-red-400 mt-0.5 shrink-0" />
+                                <p className="text-[11px] text-red-400 font-bold leading-relaxed">
+                                    Lap seats cannot be booked alone. Add at least one adult ticket above to continue.
+                                </p>
+                            </div>
+                        )}
                         <Button
                             onClick={openCheckout}
-                            className="w-full h-12 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase tracking-widest text-sm shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2"
+                            disabled={onlyLapSelected}
+                            className="w-full h-12 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase tracking-widest text-sm shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             <Ticket size={15} />
                             {isFree ? "Get Tickets" : "Buy Tickets"}
@@ -1006,6 +1058,48 @@ export default function TicketOnlyReserve({
                 faqs={faqs}
                 refundable={refundable}
             />
+
+            {/* Lap Policy Acknowledgment Dialog */}
+            <Dialog open={!!pendingLapAction} onOpenChange={(o) => { if (!o) cancelLapPolicy() }}>
+                <DialogContent className="max-w-md p-0 border-neutral-800 bg-neutral-950">
+                    <DialogHeader className="p-6 pb-0">
+                        <DialogTitle className="flex items-center gap-2 text-amber-400 font-black text-lg">
+                            <AlertTriangle size={18} className="shrink-0" />
+                            Lap Seat Policy
+                        </DialogTitle>
+                    </DialogHeader>
+                    <div className="p-6 pt-4 space-y-4">
+                        <p className="text-sm text-gray-300 leading-relaxed">
+                            By selecting a <strong className="text-amber-300">lap seat</strong>, you acknowledge the following policy:
+                        </p>
+                        <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-4 space-y-3">
+                            <p className="text-sm text-amber-200/80 leading-relaxed">
+                                Each lap ticket holder must be accompanied by <strong className="text-amber-300">one adult (18 years or older)</strong> who holds their own valid ticket. One adult may accommodate <strong className="text-amber-300">only one lap child per seat</strong>.
+                            </p>
+                            <p className="text-xs text-amber-400/70 leading-relaxed border-t border-amber-500/20 pt-3">
+                                Entry may be denied if a 1:1 adult-to-lap-child ratio cannot be verified at the door. The ticket holder accepts full responsibility for compliance with this policy.
+                            </p>
+                        </div>
+                        <div className="flex items-center gap-3 pt-2">
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                className="hover:bg-neutral-900 text-gray-500 hover:text-white h-10 px-4 rounded-xl"
+                                onClick={cancelLapPolicy}
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                type="button"
+                                onClick={confirmLapPolicy}
+                                className="flex-1 bg-amber-600 hover:bg-amber-700 text-white font-black h-10 px-5 rounded-xl"
+                            >
+                                I Understand — Add Lap Seat
+                            </Button>
+                        </div>
+                    </div>
+                </DialogContent>
+            </Dialog>
         </>
     )
 }

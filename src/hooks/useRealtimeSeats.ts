@@ -181,6 +181,22 @@ export function useRealtimeSeats(eventId: string) {
         }
     };
 
+    // Re-fetch fresh seat data from the server (used after expiry to clear stale lock states)
+    const refreshSeats = async () => {
+        try {
+            const { seats } = await seatService.fetchEventData(eventId);
+            if (seats.length > 0) {
+                const newSeatMap = seats.reduce((acc: Record<string, Seat>, seat: Seat) => {
+                    acc[seat.id] = seat;
+                    return acc;
+                }, {});
+                setSeatMap(newSeatMap);
+            }
+        } catch {
+            // silently ignore — UI stays with whatever optimistic state it has
+        }
+    };
+
     return {
         seatMap,
         setSeatMap,
@@ -193,6 +209,7 @@ export function useRealtimeSeats(eventId: string) {
         timeLeft,
         setTimeLeft,
         isExpiring,
-        clearLockState
+        clearLockState,
+        refreshSeats,
     };
 }

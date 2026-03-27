@@ -77,7 +77,8 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
         lockExpiry,
         setLockExpiry,
         timeLeft,
-        clearLockState
+        clearLockState,
+        refreshSeats,
     } = useRealtimeSeats(eventId);
 
     const allSeats = Object.values(seatMap);
@@ -371,8 +372,13 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
             setShowCheckout(false);
             setSelectedSeats([]);
             setRequiredTickets(null);
-            setIsQuantityDialogOpen(true);
+            // Reset category-specific state so the map is clean for a fresh selection
+            setCategorySelections([]);
+            setPickQueue([]);
+            setPickingIndex(0);
+            setSeatsByCat({});
             setShowExpiryDialog(true);
+            // Don't auto-open quantity dialog here — let user reopen via the expiry confirm
         }
     }, [timeLeft, showCheckout]);
 
@@ -452,6 +458,7 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
                 isOpen={isQuantityDialogOpen}
                 initialQuantity={requiredTickets || 0}
                 categories={(event?.ticketCategories || []) as TicketCategory[]}
+                currentSelections={categorySelections.length > 0 ? categorySelections : undefined}
                 onSelectQuantity={(totalSeats, catSels) => {
                     const seatNeeded = totalSeats;
                     if (seatNeeded !== requiredTickets) {
@@ -654,7 +661,7 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
                 <div className="w-full overflow-x-auto pb-8 custom-scrollbar select-none relative">
                     <div
                         className="grid gap-[2px] sm:gap-[4px] mx-auto w-fit px-1.5 py-4 sm:p-8 bg-neutral-900/20 border border-neutral-800/30 rounded-[2rem] sm:rounded-[3rem] backdrop-blur-sm shadow-inner"
-                        style={{ gridTemplateColumns: `40px repeat(${maxCol}, minmax(1.5rem, 2rem))` }}
+                        style={{ gridTemplateColumns: `40px repeat(${maxCol}, minmax(1.25rem, 1.75rem))` }}
                     >
                         {/* Grid Body with Row Headers */}
                         {Array.from({ length: (maxRow || 0) }).map((_, rIdx) => {
@@ -676,13 +683,13 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
                                         const seat = filteredSeats.find(s => s.row === r && s.col === c);
                                         const isSelected = seat ? selectedSeats.find((s) => s.id === seat.id) : false;
 
-                                        if (!seat) return <div key={`empty-${r}-${c}`} className="w-4 h-4 sm:w-6 sm:h-6 opacity-0" />;
+                                        if (!seat) return <div key={`empty-${r}-${c}`} className="w-3.5 h-3.5 sm:w-5 sm:h-5 opacity-0" />;
 
                                         return (
                                             <button
                                                 key={seat.id}
                                                 className={cn(
-                                                    "w-6 h-6 sm:w-8 sm:h-8 rounded-md shrink-0 flex items-center justify-center transition-all duration-300 transform",
+                                                    "w-5 h-5 sm:w-7 sm:h-7 rounded-md shrink-0 flex items-center justify-center transition-all duration-300 transform",
                                                     isSelected ? "z-40 scale-110" : "hover:scale-125 hover:z-40",
                                                     "focus:outline-none focus:ring-2 focus:ring-emerald-500/50",
                                                     getSeatColor(seat, !!isSelected)
@@ -692,7 +699,7 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
                                                 disabled={(!isAdminMode && seat.status === 'SOLD') || (!isAdminMode && seat.status === 'LOCKED' && seat.lockToken !== lockToken)}
                                             >
                                                 <span className={cn(
-                                                    "text-[7px] sm:text-[9px] font-normal transition-all drop-shadow-md",
+                                                    "text-[6px] sm:text-[8px] font-normal transition-all drop-shadow-md",
                                                     isSelected ? "text-black" : (!isAdminMode && seat.status === 'SOLD' || (!isAdminMode && seat.status === 'LOCKED' && seat.lockToken !== lockToken)) ? "text-neutral-600" : "text-white/90"
                                                 )}>
                                                     {c}
@@ -709,7 +716,7 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
 
             {/* Floating Selection Bar Container */}
             {
-                mounted && (requiredTickets || (isAdminMode && selectedSeats.length > 0)) && createPortal(
+                mounted && (requiredTickets || categorySelections.length > 0 || (isAdminMode && selectedSeats.length > 0)) && createPortal(
                     <div className="fixed bottom-8 inset-x-0 z-[200] pointer-events-none flex flex-col items-center gap-3 px-4">
                         {/* Integrated Timer */}
                         {timeLeft !== null && (
@@ -765,7 +772,8 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
                                     selectedSeats.length === 0 ||
                                     (!isAdminMode && !event?.isFree && event?.hasGateway === false) ||
                                     (!isAdminMode && isSequentialMode && selectedSeats.length !== requiredTickets) ||
-                                    (!isAdminMode && !isSequentialMode && selectedSeats.length !== requiredTickets)
+                                    (!isAdminMode && !isSequentialMode && selectedSeats.length !== requiredTickets) ||
+                                    (!isAdminMode && categorySelections.length > 0 && (requiredTickets ?? 0) === 0)
                                 }
                                 className="h-12 w-full sm:w-auto px-10 rounded-2xl sm:rounded-full bg-black text-white hover:bg-neutral-900 font-black text-xs uppercase tracking-widest disabled:opacity-50 disabled:cursor-not-allowed"
                             >
@@ -814,9 +822,15 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
                 onOpenChange={setShowExpiryDialog}
                 type="warning"
                 title="Time Expired"
-                description="Your time to secure these seats has expired. They have been released to the public pool."
-                confirmLabel="Understood"
-                onConfirm={() => setShowExpiryDialog(false)}
+                description="Your time to secure these seats has expired. They have been released back to the pool."
+                confirmLabel="Select Again"
+                onConfirm={() => {
+                    setShowExpiryDialog(false);
+                    // Refresh seat map from server to clear any stale lock states
+                    refreshSeats();
+                    // Re-open quantity dialog so user can start a fresh selection
+                    setIsQuantityDialogOpen(true);
+                }}
             />
         </div>
     );
