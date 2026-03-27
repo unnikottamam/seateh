@@ -27,9 +27,10 @@ export interface SeatingMapProps {
     eventId: string;
     isAdminMode?: boolean;
     faqs?: { question: string; answer: string; icon?: string | null }[];
+    refundable?: boolean;
 }
 
-export default function SeatingMap({ eventId, isAdminMode = false, faqs = [] }: SeatingMapProps) {
+export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], refundable }: SeatingMapProps) {
     const [selectedSeats, setSelectedSeats] = useState<Seat[]>([]);
     const [currentLevel, setCurrentLevel] = useState('Main Floor');
     const [showCheckout, setShowCheckout] = useState(false);
@@ -515,6 +516,7 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [] }: 
                         sections={event?.sections || []}
                         ticketSelections={isSequentialMode ? buildTicketSelections() : undefined}
                         faqs={faqs}
+                        refundable={refundable}
                         onCancel={() => {
                             setShowCheckout(false);
                             if (lockToken) {

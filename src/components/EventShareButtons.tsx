@@ -85,7 +85,7 @@ export default function EventShareButtons({ url, title }: Props) {
     return (
         <div className="rounded-2xl border border-white/5 bg-white/[0.02] p-5">
             <div className="flex items-center gap-3 mb-4">
-                <span className="text-[10px] font-black uppercase tracking-[0.25em] text-gray-500">Share this event</span>
+                <span className="text-[10px] font-black uppercase tracking-[0.25em] text-gray-500">Share this page</span>
                 <div className="flex-1 h-px bg-white/5" />
             </div>
 

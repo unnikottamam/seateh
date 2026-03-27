@@ -248,6 +248,7 @@ interface Props {
     /** compact=true when embedded in sidebar/inline — removes outer max-width centering */
     compact?: boolean
     faqs?: { question: string; answer: string; icon?: string | null }[]
+    refundable?: boolean
 }
 
 export default function TicketOnlyReserve({
@@ -262,6 +263,7 @@ export default function TicketOnlyReserve({
     eventSlug,
     compact = false,
     faqs = [],
+    refundable,
 }: Props) {
     const { data: session } = authClient.useSession()
     const [termsOpen, setTermsOpen] = useState(false)
@@ -903,6 +905,7 @@ export default function TicketOnlyReserve({
                 open={termsOpen}
                 onClose={() => setTermsOpen(false)}
                 faqs={faqs}
+                refundable={refundable}
             />
         </>
     )

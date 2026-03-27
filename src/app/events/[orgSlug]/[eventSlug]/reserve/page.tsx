@@ -133,6 +133,7 @@ export default async function ReservePage({ params }: { params: PageParams }) {
                             orgSlug={orgSlug}
                             eventSlug={eventSlug}
                             faqs={mergedFaqItems}
+                            refundable={typedEvent.refundable}
                         />
                     </div>
                 </main>
@@ -162,7 +163,7 @@ export default async function ReservePage({ params }: { params: PageParams }) {
                         <TicketTypesPricing sections={sections} />
                     </div>
                     <div className="w-full">
-                        <SeatingMap eventId={event.id} faqs={mergedFaqItems} />
+                        <SeatingMap eventId={event.id} faqs={mergedFaqItems} refundable={typedEvent.refundable} />
                     </div>
                 </div>
             </main>

@@ -683,6 +683,7 @@ export interface CheckoutFormProps {
     /** Pre-built ticket selections from sequential seat picking (v2) */
     ticketSelections?: SeatTicketSelection[]
     faqs?: { question: string; answer: string; icon?: string | null }[]
+    refundable?: boolean
     onCancel: () => void
     onSuccess: (orderId: string) => void
 }
@@ -696,6 +697,7 @@ export default function CheckoutForm({
     sections = [],
     ticketSelections: incomingTicketSelections = [],
     faqs = [],
+    refundable,
     onCancel,
     onSuccess,
 }: CheckoutFormProps) {
@@ -966,7 +968,7 @@ export default function CheckoutForm({
             </form>
             <StatusDialog open={statusConfig.open} onOpenChange={(o: boolean) => setStatusConfig((p: any) => ({ ...p, open: o }))} {...statusConfig} />
             <StatusDialog open={showCancelConfirm} onOpenChange={setShowCancelConfirm} type="confirm" title="Cancel Checkout?" description="Are you sure? The seats you have selected will be released." cancelLabel="Yes, Release Seats" confirmLabel="Keep Seats" onConfirm={() => setShowCancelConfirm(false)} onCancelClick={onCancel} />
-            <TermsAndConditionsModal open={termsOpen} onClose={() => setTermsOpen(false)} faqs={faqs} />
+            <TermsAndConditionsModal open={termsOpen} onClose={() => setTermsOpen(false)} faqs={faqs} refundable={refundable} />
         </>
     )
 }

@@ -187,8 +187,8 @@ export default async function EventPage({ params }: { params: PageParams }) {
 
     return (
         <div className="min-h-screen bg-[#060606] text-white">
-            <header className="border-b border-white/5 bg-black/40 backdrop-blur-md">
-                <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+            <header className="border-b border-white/5 bg-black/40 backdrop-blur-md px-6">
+                <div className="max-w-6xl mx-auto h-16 flex items-center justify-between">
                     <Link href={`/events/${orgSlug}`} className="flex items-center gap-1.5 text-gray-500 hover:text-white transition-colors group">
                         <ArrowLeft size={14} className="group-hover:-translate-x-0.5 transition-transform shrink-0" />
                         <span className="text-xs text-gray-500 group-hover:text-white transition-colors">
@@ -198,7 +198,8 @@ export default async function EventPage({ params }: { params: PageParams }) {
                 </div>
             </header>
 
-            <main className="max-w-7xl mx-auto px-4 py-8 pb-28 lg:pb-8">
+            <main className="px-6 py-8 pb-28 lg:pb-8">
+                <div className="max-w-6xl mx-auto">
                 {/* Single grid — left col has all content, right col is sticky */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-x-10 gap-y-12">
 
@@ -347,8 +348,14 @@ export default async function EventPage({ params }: { params: PageParams }) {
                                         prose-h4:text-xl prose-h4:font-bold prose-h4:tracking-tight prose-h4:text-white prose-h4:mb-3
                                         prose-h5:text-lg prose-h5:font-semibold prose-h5:text-white prose-h5:mb-2
                                         prose-p:mb-6 prose-p:text-lg
-                                        prose-ul:list-disc prose-ul:pl-6 prose-ul:mb-6
-                                        prose-strong:text-white prose-strong:font-bold"
+                                        prose-strong:text-white prose-strong:font-bold
+                                        [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-5 [&_ul]:space-y-1
+                                        [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-5 [&_ol]:space-y-1
+                                        [&_li]:text-gray-400 [&_li]:text-base [&_li]:leading-relaxed
+                                        [&_li::marker]:text-emerald-500 [&_li::marker]:font-bold
+                                        [&_blockquote]:border-l-2 [&_blockquote]:border-emerald-500/40 [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-gray-500
+                                        [&_a]:text-emerald-400 [&_a]:underline [&_a:hover]:text-emerald-300
+                                        [&_hr]:border-white/5"
                                     dangerouslySetInnerHTML={{ __html: marked.parse(typedEvent.description) as string }}
                                 />
                             </section>
@@ -425,6 +432,7 @@ export default async function EventPage({ params }: { params: PageParams }) {
                                     orgSlug={orgSlug}
                                     eventSlug={eventSlug}
                                     faqs={mergedFaqItems}
+                                    refundable={typedEvent.refundable}
                                     compact
                                 />
                             </div>
@@ -457,6 +465,7 @@ export default async function EventPage({ params }: { params: PageParams }) {
                             </div>
                         )}
                     </aside>
+                </div>
                 </div>
             </main>
 
