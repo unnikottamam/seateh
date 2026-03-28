@@ -25,7 +25,7 @@ function ResetPasswordForm() {
 
     useEffect(() => {
         if (!token) {
-            setError("Missing reset token. Please check your email link.");
+            setError("Missing reset token. Please check your email for the link.");
         }
     }, [token]);
 
