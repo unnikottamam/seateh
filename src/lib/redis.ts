@@ -11,4 +11,13 @@ export const redis = new Redis({
 
 // Key helpers
 export const lockKey = (seatId: string) => `seat:${seatId}:lock`;
-export const LOCK_TTL_SECONDS = 60; // 1 minute
+
+/** TTL for initial seat selection lock: 3 minutes */
+export const LOCK_TTL_SECONDS = 180;
+
+/** TTL extension when user proceeds to payment: 10 minutes */
+export const PAYMENT_TTL_SECONDS = 600;
+
+/** PENDING order window for GA ticket-only events: 10 minutes in ms */
+export const PENDING_ORDER_TTL_MS = PAYMENT_TTL_SECONDS * 1000;
+

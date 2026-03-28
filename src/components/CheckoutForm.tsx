@@ -437,239 +437,6 @@ function CategorizeStep({
     )
 }
 
-// ─── Attendees Step ────────────────────────────────────────────────────────────
-
-type AttendeeSlot = {
-    label: string
-    seatLabel?: string
-    seatId?: string
-    isLapChild: boolean
-    sectionName: string
-    subType?: string
-    firstName: string
-    lastName: string
-}
-
-function AttendeesStep({
-    selectedSeats,
-    ticketSelections,
-    sections,
-    contactFirstName,
-    contactLastName,
-    isFree,
-    adjustedTotal,
-    onConfirm,
-    onBack,
-}: {
-    selectedSeats: Seat[]
-    ticketSelections: SeatTicketSelection[]
-    sections: SeatingSection[]
-    contactFirstName: string
-    contactLastName: string
-    isFree: boolean
-    adjustedTotal: number
-    onConfirm: (finalSelections: SeatTicketSelection[]) => void
-    onBack: () => void
-}) {
-    // Build seat label helper
-    const getSeatLabel = (seat: Seat): string => {
-        const rowLabel = (seat as any).rowLabel || rowToLabel(seat.row)
-        return `Row ${rowLabel}, Seat ${seat.col}`
-    }
-
-    // Build slots
-    const buildSlots = (): AttendeeSlot[] => {
-        const slots: AttendeeSlot[] = []
-
-        if (ticketSelections.length > 0) {
-            // Group seats by section, sorted by row then col
-            const seatsBySection: Record<string, Seat[]> = {}
-            for (const seat of selectedSeats) {
-                if (!seatsBySection[seat.type]) seatsBySection[seat.type] = []
-                seatsBySection[seat.type].push(seat)
-            }
-            for (const key of Object.keys(seatsBySection)) {
-                seatsBySection[key].sort((a, b) => a.row !== b.row ? a.row - b.row : a.col - b.col)
-            }
-
-            // Seat consumers per section
-            const seatCursors: Record<string, number> = {}
-
-            for (const sel of ticketSelections) {
-                if (sel.requiresSeat) {
-                    const seats = seatsBySection[sel.sectionName] || []
-                    const cursor = seatCursors[sel.sectionName] || 0
-                    for (let n = 0; n < sel.quantity; n++) {
-                        const seat = seats[cursor + n]
-                        slots.push({
-                            label: `${sel.sectionName}${sel.subType ? ' · ' + sel.subType : ''} #${n + 1}`,
-                            seatLabel: seat ? getSeatLabel(seat) : undefined,
-                            seatId: seat?.id,
-                            isLapChild: false,
-                            sectionName: sel.sectionName,
-                            subType: sel.subType,
-                            firstName: '',
-                            lastName: '',
-                        })
-                    }
-                    seatCursors[sel.sectionName] = cursor + sel.quantity
-                } else {
-                    for (let n = 0; n < sel.quantity; n++) {
-                        slots.push({
-                            label: `Lap Child #${n + 1}${sel.subType ? ' · ' + sel.subType : ''}`,
-                            isLapChild: true,
-                            sectionName: sel.sectionName,
-                            subType: sel.subType,
-                            firstName: '',
-                            lastName: '',
-                        })
-                    }
-                }
-            }
-        } else {
-            // Plain seats — sort by section name, row, col
-            const sorted = [...selectedSeats].sort((a, b) => {
-                if (a.type !== b.type) return a.type.localeCompare(b.type)
-                if (a.row !== b.row) return a.row - b.row
-                return a.col - b.col
-            })
-            for (const seat of sorted) {
-                slots.push({
-                    label: `Seat ${getSeatLabel(seat)} · ${seat.type}`,
-                    seatLabel: getSeatLabel(seat),
-                    seatId: seat.id,
-                    isLapChild: false,
-                    sectionName: seat.type,
-                    firstName: '',
-                    lastName: '',
-                })
-            }
-        }
-
-        // Pre-fill first slot with contact info
-        if (slots.length > 0) {
-            slots[0].firstName = contactFirstName
-            slots[0].lastName = contactLastName
-        }
-
-        return slots
-    }
-
-    const [slots, setSlots] = useState<AttendeeSlot[]>(() => buildSlots())
-
-    const updateSlot = (idx: number, field: 'firstName' | 'lastName', value: string) => {
-        setSlots(prev => prev.map((s, i) => i === idx ? { ...s, [field]: value } : s))
-    }
-
-    const handleConfirm = () => {
-        if (ticketSelections.length > 0) {
-            // Embed attendees back into ticketSelections
-            const finalSelections: SeatTicketSelection[] = ticketSelections.map(sel => {
-                const matchingSlots = slots.filter(s =>
-                    s.sectionName === sel.sectionName &&
-                    s.subType === sel.subType &&
-                    s.isLapChild === !sel.requiresSeat
-                )
-                return {
-                    ...sel,
-                    attendees: matchingSlots.map(s => ({ firstName: s.firstName, lastName: s.lastName }))
-                }
-            })
-            onConfirm(finalSelections)
-        } else {
-            // Build new SeatTicketSelection entries from plain seats with attendees
-            const sectionMap: Record<string, { seat: Seat; slot: AttendeeSlot }[]> = {}
-            for (let i = 0; i < slots.length; i++) {
-                const slot = slots[i]
-                const seat = selectedSeats.find(s => s.id === slot.seatId)
-                if (!seat) continue
-                if (!sectionMap[seat.type]) sectionMap[seat.type] = []
-                sectionMap[seat.type].push({ seat, slot })
-            }
-            const finalSelections: SeatTicketSelection[] = Object.entries(sectionMap).map(([secName, items]) => ({
-                sectionName: secName,
-                price: items[0].seat.price,
-                quantity: items.length,
-                requiresSeat: true,
-                attendees: items.map(({ slot }) => ({ firstName: slot.firstName, lastName: slot.lastName }))
-            }))
-            onConfirm(finalSelections)
-        }
-    }
-
-    const total = slots.length
-
-    return (
-        <div className="space-y-4 py-2">
-            <div className="space-y-1">
-                <p className="text-xs font-black uppercase tracking-widest text-emerald-500">Attendee Details</p>
-                <p className="text-sm text-gray-400">Enter the name for each ticket holder.</p>
-            </div>
-
-            {/* Progress indicator */}
-            <div className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">
-                {total} attendee{total !== 1 ? 's' : ''}
-            </div>
-
-            {/* Scrollable slots */}
-            <div className="space-y-3 max-h-[45vh] overflow-y-auto pr-1">
-                {slots.map((slot, idx) => (
-                    <div key={idx} className={cn(
-                        "rounded-xl border p-3 space-y-3",
-                        slot.isLapChild ? "border-amber-500/25 bg-amber-500/[0.04]" : "border-neutral-800 bg-neutral-900/30"
-                    )}>
-                        {/* Slot header */}
-                        <div className="flex items-center gap-2 flex-wrap">
-                            {slot.isLapChild && <Baby size={13} className="text-amber-400 shrink-0" />}
-                            <span className={cn("text-xs font-black", slot.isLapChild ? "text-amber-300" : "text-white")}>
-                                {slot.label}
-                            </span>
-                            {slot.seatLabel && (
-                                <span className="text-[10px] text-gray-500 ml-auto">{slot.seatLabel}</span>
-                            )}
-                            <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest">
-                                Attendee {idx + 1} of {total}
-                            </span>
-                        </div>
-                        {/* Name inputs */}
-                        <div className="grid grid-cols-2 gap-3">
-                            <div className="grid gap-1.5">
-                                <Label className="text-[10px] text-gray-400 uppercase tracking-widest font-bold">First Name</Label>
-                                <Input
-                                    value={slot.firstName}
-                                    onChange={e => updateSlot(idx, 'firstName', e.target.value)}
-                                    placeholder="First"
-                                    className="bg-neutral-900 border-neutral-800 text-white placeholder:text-gray-600 h-9 text-sm"
-                                />
-                            </div>
-                            <div className="grid gap-1.5">
-                                <Label className="text-[10px] text-gray-400 uppercase tracking-widest font-bold">Last Name</Label>
-                                <Input
-                                    value={slot.lastName}
-                                    onChange={e => updateSlot(idx, 'lastName', e.target.value)}
-                                    placeholder="Last"
-                                    className="bg-neutral-900 border-neutral-800 text-white placeholder:text-gray-600 h-9 text-sm"
-                                />
-                            </div>
-                        </div>
-                    </div>
-                ))}
-            </div>
-
-            <div className="flex items-center gap-3 pt-2 border-t border-neutral-800">
-                <Button type="button" variant="ghost" className="hover:bg-neutral-900 text-gray-500 hover:text-white h-10 px-4 rounded-xl" onClick={onBack}>
-                    Back
-                </Button>
-                <Button
-                    onClick={handleConfirm}
-                    className="ml-auto bg-emerald-600 hover:bg-emerald-700 text-white font-black h-10 px-5 rounded-xl shadow-lg shadow-emerald-600/20"
-                >
-                    {isFree ? 'Continue to Confirmation' : 'Continue to Payment'}
-                </Button>
-            </div>
-        </div>
-    )
-}
 
 // ─── Main CheckoutForm ───────────────────────────────────────────────────────
 
@@ -702,7 +469,7 @@ export default function CheckoutForm({
     onSuccess,
 }: CheckoutFormProps) {
     const { data: session } = authClient.useSession()
-    const [step, setStep] = useState<'contact' | 'attendees' | 'otp' | 'stripe'>('contact')
+    const [step, setStep] = useState<'contact' | 'otp' | 'stripe'>('contact')
     const [termsOpen, setTermsOpen] = useState(false)
     const [termsAccepted, setTermsAccepted] = useState(false)
     const [otpData, setOtpData] = useState<{ otpId: string; expiresAt: string } | null>(null)
@@ -742,25 +509,13 @@ export default function CheckoutForm({
 
     const proceedAfterContact = async (data: ContactData) => {
         contactRef.current = data
-        // Count total people across all ticket selections
-        const totalPeople = incomingTicketSelections.length > 0
-            ? incomingTicketSelections.reduce((s, sel) => s + sel.quantity, 0)
-            : selectedSeats.length
-        // Compute adjusted total from incoming selections if provided
         const checkoutTotal = incomingTicketSelections.length > 0
             ? incomingTicketSelections.reduce((s, sel) => s + sel.price * sel.quantity, 0)
             : total
         setAdjustedTotal(checkoutTotal)
-        if (totalPeople > 1) {
-            setStep('attendees')
-            return
-        }
         await submitCheckout(data, incomingTicketSelections, checkoutTotal)
     }
 
-    const handleAttendeesConfirm = async (finalSelections: SeatTicketSelection[]) => {
-        await submitCheckout(contactRef.current!, finalSelections, adjustedTotal)
-    }
 
     const submitCheckout = async (data: ContactData, selections: SeatTicketSelection[], checkoutTotal: number) => {
         if (isFree) {
@@ -798,7 +553,8 @@ export default function CheckoutForm({
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        name: `${data.firstName} ${data.lastName}`.trim(),
+                        firstName: data.firstName,
+                        lastName: data.lastName,
                         email: data.email,
                         seats: selectedSeats,
                         lockToken,
@@ -852,25 +608,6 @@ export default function CheckoutForm({
         } finally {
             setResendLoading(false)
         }
-    }
-
-    if (step === 'attendees') {
-        return (
-            <>
-                <AttendeesStep
-                    selectedSeats={selectedSeats}
-                    ticketSelections={incomingTicketSelections}
-                    sections={sections}
-                    contactFirstName={contactRef.current?.firstName || ''}
-                    contactLastName={contactRef.current?.lastName || ''}
-                    isFree={isFree}
-                    adjustedTotal={adjustedTotal}
-                    onConfirm={handleAttendeesConfirm}
-                    onBack={() => setStep('contact')}
-                />
-                <StatusDialog open={statusConfig.open} onOpenChange={(o: boolean) => setStatusConfig((p: any) => ({ ...p, open: o }))} {...statusConfig} />
-            </>
-        )
     }
 
     if (step === 'otp' && otpData && contactRef.current) {
@@ -941,10 +678,10 @@ export default function CheckoutForm({
                         <p className="text-xs text-emerald-400 font-medium">Free event — we'll email you a code to confirm your reservation.</p>
                     </div>
                 )}
-                {selectedSeats.length > 1 && (
-                    <div className="flex items-center gap-3 p-3 bg-neutral-800/50 border border-neutral-700 rounded-xl">
-                        <Users size={14} className="text-emerald-400 flex-shrink-0" />
-                        <p className="text-xs text-gray-400">Next step: add details for each attendee.</p>
+                {!isFree && (
+                    <div className="flex items-center gap-3 p-3 bg-amber-500/5 border border-amber-500/20 rounded-xl">
+                        <ShieldCheck size={16} className="text-amber-400 flex-shrink-0" />
+                        <p className="text-xs text-amber-400 font-medium">Your seats are held for 10 minutes once you proceed to payment.</p>
                     </div>
                 )}
                 {/* T&C consent */}
@@ -976,9 +713,7 @@ export default function CheckoutForm({
                     <Button type="submit" disabled={isSubmitting || (!isFree && !hasGateway) || !termsAccepted}>
                         {isSubmitting
                             ? <><Loader2 className="animate-spin w-4 h-4 mr-2" />Please wait...</>
-                            : selectedSeats.length > 1
-                                ? 'Next: Attendee Details'
-                                : isFree ? 'Send Confirmation Code' : 'Continue to Payment'
+                            : isFree ? 'Send Confirmation Code' : 'Continue to Payment'
                         }
                     </Button>
                 </div>

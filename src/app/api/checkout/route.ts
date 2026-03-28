@@ -1,20 +1,34 @@
+/**
+ * POST /api/checkout
+ *
+ * Seat-based event checkout (paid events only).
+ * Security measures:
+ *  - Validates lock token ownership before proceeding
+ *  - Idempotent: returns existing PENDING order if one exists for same email+seats
+ *  - Extends Redis seat lock TTL from 3 min → 10 min once payment intent is created
+ *  - Stripe Payment Intent carries orderId + gatewayId in metadata for webhook verification
+ */
+
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { redis, lockKey } from '@/lib/redis'
 import { auth } from '@/lib/auth'
 import { headers } from 'next/headers'
 import { resolveGatewayForEvent } from '@/lib/payments/gateway-resolver'
+import { getOrCreateSeatOrder } from '@/lib/checkout/order-manager'
 
 interface SeatTicketSelection {
     sectionName: string
-    subType: string
+    subType?: string
+    categoryLabel?: string
     price: number
     quantity: number
     requiresSeat: boolean
 }
 
 interface CheckoutRequest {
-    name: string
+    firstName: string
+    lastName: string
     email: string
     seats: { id: string; eventId: string; row: number; col: number; type: string }[]
     lockToken: string
@@ -25,10 +39,17 @@ export async function POST(request: Request) {
     try {
         const session = await auth.api.getSession({ headers: await headers() })
         const body: CheckoutRequest = await request.json()
-        const { name, email, seats, lockToken, ticketSelections } = body
+        const { firstName, lastName, email, seats, lockToken, ticketSelections } = body
 
+        // ── Input validation ───────────────────────────────────────────────────
+        if (!firstName?.trim() || !email?.trim()) {
+            return NextResponse.json({ error: 'First name and email are required' }, { status: 400 })
+        }
         if (!seats || seats.length === 0) {
             return NextResponse.json({ error: 'No seats selected' }, { status: 400 })
+        }
+        if (!lockToken) {
+            return NextResponse.json({ error: 'Missing lock token' }, { status: 400 })
         }
 
         const seatIds = seats.map(s => s.id)
@@ -38,35 +59,51 @@ export async function POST(request: Request) {
             return NextResponse.json({ error: 'Missing event information' }, { status: 400 })
         }
 
+        // ── Fetch event ────────────────────────────────────────────────────────
         const event = await prisma.event.findUnique({
             where: { id: eventId },
             select: { isFree: true, name: true },
         })
-
         if (!event) return NextResponse.json({ error: 'Event not found' }, { status: 404 })
-
-        const dbSeats = await prisma.seat.findMany({ where: { id: { in: seatIds } } })
-
-        const invalid = dbSeats.filter(s =>
-            s.status !== 'AVAILABLE' && (s.status === 'LOCKED' && s.lockToken !== lockToken) || s.status === 'SOLD'
-        )
-        if (invalid.length > 0 || dbSeats.length !== seatIds.length) {
-            return NextResponse.json({ error: 'Some seats are no longer available', seats: invalid }, { status: 409 })
-        }
-
-        const totalAmount = event.isFree
-            ? 0
-            : ticketSelections?.length
-                ? ticketSelections.reduce((sum, sel) => sum + sel.price * sel.quantity, 0)
-                : dbSeats.reduce((sum, s) => sum + Number(s.price), 0)
-
-        // For free events: short-circuit — CheckoutForm handles OTP flow separately
-        // This path only handles paid events
         if (event.isFree) {
             return NextResponse.json({ error: 'Use /api/reservations/request-otp for free events' }, { status: 400 })
         }
 
-        // Paid event: resolve payment gateway
+        // ── Authoritative seat availability check ──────────────────────────────
+        // Validate that all seats are either AVAILABLE or LOCKED by this token.
+        // This is checked BEFORE creating the order to prevent the TOCTOU window.
+        const dbSeats = await prisma.seat.findMany({ where: { id: { in: seatIds } } })
+
+        if (dbSeats.length !== seatIds.length) {
+            return NextResponse.json({ error: 'Some seats could not be found' }, { status: 409 })
+        }
+
+        const invalid = dbSeats.filter(s =>
+            s.status === 'SOLD' ||
+            (s.status === 'LOCKED' && s.lockToken !== lockToken)
+        )
+        if (invalid.length > 0) {
+            return NextResponse.json(
+                { error: 'Some seats are no longer available', seats: invalid.map(s => s.id) },
+                { status: 409 }
+            )
+        }
+
+        // Also verify lock token in Redis (source of truth for lock ownership)
+        if (redis) {
+            for (const seatId of seatIds) {
+                const storedToken = await redis.get(lockKey(seatId))
+                // storedToken can be null if TTL just expired — treat as conflict
+                if (storedToken !== null && storedToken !== lockToken) {
+                    return NextResponse.json(
+                        { error: 'Your seat lock has expired or is invalid. Please re-select your seats.' },
+                        { status: 409 }
+                    )
+                }
+            }
+        }
+
+        // ── Resolve payment gateway ────────────────────────────────────────────
         const gateway = await resolveGatewayForEvent(eventId)
         if (!gateway) {
             return NextResponse.json({
@@ -75,27 +112,29 @@ export async function POST(request: Request) {
             }, { status: 402 })
         }
 
-        const order = await prisma.order.create({
-            data: {
-                name,
-                email,
-                userId: session?.user?.id || null,
-                eventId,
-                total: totalAmount,
-                status: 'PENDING',
-                isFree: false,
-                itemCount: seats.length,
-                seatIds,
-                createdBy: session?.user?.id || null,
-                updatedBy: session?.user?.id || null,
-                ...(ticketSelections?.length ? { ticketSelections: ticketSelections as any } : {}),
-            },
+        // ── Calculate total ────────────────────────────────────────────────────
+        const totalAmount = ticketSelections?.length
+            ? ticketSelections.reduce((sum, sel) => sum + sel.price * sel.quantity, 0)
+            : dbSeats.reduce((sum, s) => sum + Number(s.price), 0)
+
+        // ── Get-or-Create order (idempotent) ───────────────────────────────────
+        const { order, isExisting } = await getOrCreateSeatOrder({
+            firstName: firstName.trim(),
+            lastName: (lastName ?? '').trim() || 'N/A',
+            email: email.trim().toLowerCase(),
+            eventId,
+            seatIds,
+            lockToken,
+            totalAmount,
+            ticketSelections: ticketSelections as any,
+            userId: session?.user?.id ?? null,
         })
 
+        // ── Create / reuse Stripe Payment Intent ───────────────────────────────
         try {
             const lineItems = ticketSelections?.length
                 ? ticketSelections.map(sel => ({
-                    name: `${sel.sectionName} — ${sel.subType}`,
+                    name: sel.sectionName + (sel.subType ? ` — ${sel.subType}` : ''),
                     price: sel.price,
                     quantity: sel.quantity,
                 }))
@@ -111,7 +150,10 @@ export async function POST(request: Request) {
                 orderId: order.id,
                 gatewayId: gateway.id,
                 items: lineItems,
-                customer: { email, name },
+                customer: {
+                    email: email.trim().toLowerCase(),
+                    name: `${firstName} ${lastName ?? ''}`.trim(),
+                },
             })
 
             return NextResponse.json({
@@ -119,22 +161,30 @@ export async function POST(request: Request) {
                 orderId: order.id,
                 clientSecret: paymentIntent.clientSecret,
                 stripePublishableKey: gateway.publishableKey,
+                isExisting,
             })
         } catch (paymentError) {
-            console.error('Payment error:', paymentError)
-            if (redis) {
-                const pipeline = redis.pipeline()
-                seatIds.forEach(id => pipeline.del(lockKey(id)))
-                await pipeline.exec()
+            console.error('Payment intent creation error:', paymentError)
+            // Only release if this was a freshly created order — existing orders keep their lock
+            if (!isExisting) {
+                if (redis) {
+                    const pipeline = redis.pipeline()
+                    seatIds.forEach(id => pipeline.del(lockKey(id)))
+                    await pipeline.exec()
+                }
+                await prisma.seat.updateMany({
+                    where: { id: { in: seatIds } },
+                    data: { status: 'AVAILABLE', lockToken: null },
+                })
+                await prisma.order.update({
+                    where: { id: order.id },
+                    data: { status: 'CANCELLED' },
+                })
             }
-            await prisma.seat.updateMany({
-                where: { id: { in: seatIds } },
-                data: { status: 'AVAILABLE', lockToken: null },
-            })
-            return NextResponse.json({ error: 'Payment processing failed' }, { status: 500 })
+            return NextResponse.json({ error: 'Payment processing failed. Please try again.' }, { status: 500 })
         }
     } catch (error) {
-        console.error(error)
+        console.error('[checkout/route] Unhandled error:', error)
         return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
     }
 }

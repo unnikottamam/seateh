@@ -1,20 +1,20 @@
+/**
+ * POST /api/checkout/ticket
+ *
+ * General Admission / Ticket-only event checkout (paid events only).
+ * Security measures:
+ *  - Idempotent: returns existing PENDING order if one exists for same email+selections within 10 min
+ *  - Postgres advisory lock (pg_advisory_xact_lock) serialises concurrent capacity checks
+ *  - Capacity re-validated inside the DB transaction (prevents TOCTOU overselling)
+ *  - PENDING orders count against available capacity for 10 minutes
+ */
+
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { auth } from '@/lib/auth'
 import { headers } from 'next/headers'
 import { resolveGatewayForEvent } from '@/lib/payments/gateway-resolver'
-
-interface TicketSelection {
-    name: string
-    subType?: string
-    categoryLabel?: string
-    price: number
-    quantity: number
-    requiresSeat?: boolean
-}
-
-// Only count PENDING orders within this window (matches sold-counts API)
-const PENDING_TTL_MS = 15 * 60 * 1000
+import { getOrCreateTicketOrder, type OrderTicketSelection } from '@/lib/checkout/order-manager'
 
 function extractTicketTypesConfig(raw: unknown): { name: string; maxTickets: number }[] {
     if (!raw) return []
@@ -28,13 +28,18 @@ export async function POST(request: Request) {
     try {
         const session = await auth.api.getSession({ headers: await headers() })
         const body = await request.json()
-        const { name, email, eventId, ticketSelections } = body as {
-            name: string
+        const { firstName, lastName, email, eventId, ticketSelections } = body as {
+            firstName: string
+            lastName: string
             email: string
             eventId: string
-            ticketSelections: TicketSelection[]
+            ticketSelections: OrderTicketSelection[]
         }
 
+        // ── Input validation ───────────────────────────────────────────────────
+        if (!firstName?.trim() || !email?.trim()) {
+            return NextResponse.json({ error: 'First name and email are required' }, { status: 400 })
+        }
         if (!eventId || !ticketSelections?.length) {
             return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
         }
@@ -44,6 +49,7 @@ export async function POST(request: Request) {
             return NextResponse.json({ error: 'Select at least one ticket' }, { status: 400 })
         }
 
+        // ── Fetch event ────────────────────────────────────────────────────────
         const event = await prisma.event.findUnique({
             where: { id: eventId },
             select: { isFree: true, name: true, ticketTypes: true } as any,
@@ -54,16 +60,14 @@ export async function POST(request: Request) {
 
         const ticketTypesConfig = extractTicketTypesConfig(event.ticketTypes)
 
-        // Validate that all requested types exist before acquiring lock
-        const requestedByType: Record<string, number> = {}
+        // Validate requested ticket types exist
         for (const sel of ticketSelections) {
             if (!ticketTypesConfig.find(t => t.name === sel.name)) {
                 return NextResponse.json({ error: `Unknown ticket type: ${sel.name}` }, { status: 400 })
             }
-            requestedByType[sel.name] = (requestedByType[sel.name] || 0) + sel.quantity
         }
 
-        // Resolve payment gateway before entering the transaction
+        // ── Resolve payment gateway ────────────────────────────────────────────
         const gateway = await resolveGatewayForEvent(eventId)
         if (!gateway) {
             return NextResponse.json({
@@ -74,66 +78,26 @@ export async function POST(request: Request) {
 
         const totalAmount = ticketSelections.reduce((sum, t) => sum + t.price * t.quantity, 0)
 
-        // ── Atomic capacity check + order creation ─────────────────────────────
-        // pg_advisory_xact_lock serialises concurrent checkouts for the same event.
-        // Only one transaction at a time can pass through the capacity check and
-        // create the PENDING order, preventing the TOCTOU race condition where two
-        // users simultaneously see "2 left" and both successfully book those 2 tickets.
+        // ── Get-or-Create order (idempotent, advisory-locked for capacity) ─────
         let order: any
+        let isExisting = false
+
         try {
-            order = await prisma.$transaction(async (tx) => {
-                // Acquire an exclusive advisory lock scoped to this event's checkout.
-                // Released automatically when the transaction ends (commit or rollback).
-                await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`checkout:${eventId}`}))`
-
-                // Re-count inside the lock — this is the authoritative capacity check.
-                const soldOrders = await (tx as any).order.findMany({
-                    where: {
-                        eventId,
-                        OR: [
-                            { status: { in: ['CONFIRMED', 'PAID', 'MANUAL_RESERVED'] } },
-                            { status: 'PENDING', createdAt: { gte: new Date(Date.now() - PENDING_TTL_MS) } },
-                        ],
-                    },
-                    select: { ticketSelections: true },
-                })
-
-                const soldCounts: Record<string, number> = {}
-                soldOrders.forEach((o: any) => {
-                    const sels = o.ticketSelections as TicketSelection[] | null
-                    sels?.forEach(sel => {
-                        soldCounts[sel.name] = (soldCounts[sel.name] || 0) + sel.quantity
-                    })
-                })
-
-                for (const [typeName, totalRequested] of Object.entries(requestedByType)) {
-                    const typeConfig = ticketTypesConfig.find(t => t.name === typeName)!
-                    const available = typeConfig.maxTickets - (soldCounts[typeName] || 0)
-                    if (totalRequested > available) {
-                        const err = new Error('CAPACITY_EXCEEDED') as any
-                        err.typeName = typeName
-                        err.available = available
-                        throw err
-                    }
-                }
-
-                return await (tx as any).order.create({
-                    data: {
-                        name,
-                        email,
-                        userId: session?.user?.id || null,
-                        eventId,
-                        total: totalAmount,
-                        status: 'PENDING',
-                        isFree: false,
-                        itemCount: totalQty,
-                        seatIds: [],
-                        ticketSelections: ticketSelections as any,
-                        createdBy: session?.user?.id || null,
-                        updatedBy: session?.user?.id || null,
-                    },
-                })
-            })
+            const result = await getOrCreateTicketOrder(
+                {
+                    firstName: firstName.trim(),
+                    lastName: (lastName ?? '').trim() || 'N/A',
+                    email: email.trim().toLowerCase(),
+                    eventId,
+                    totalAmount,
+                    totalQty,
+                    ticketSelections,
+                    userId: session?.user?.id ?? null,
+                },
+                ticketTypesConfig
+            )
+            order = result.order
+            isExisting = result.isExisting
         } catch (err: any) {
             if (err.message === 'CAPACITY_EXCEEDED') {
                 const msg = err.available === 0
@@ -144,17 +108,23 @@ export async function POST(request: Request) {
             throw err
         }
 
+        // ── Create Stripe Payment Intent ───────────────────────────────────────
         const paymentIntent = await gateway.provider.createIntent({
             amount: totalAmount,
             currency: 'cad',
             orderId: order.id,
             gatewayId: gateway.id,
             items: ticketSelections.map(sel => ({
-                name: (sel.categoryLabel || sel.subType) ? `${sel.name} — ${sel.categoryLabel || sel.subType}` : `${sel.name} Ticket`,
+                name: (sel.categoryLabel || sel.subType)
+                    ? `${sel.name} — ${sel.categoryLabel || sel.subType}`
+                    : `${sel.name} Ticket`,
                 price: sel.price,
                 quantity: sel.quantity,
             })),
-            customer: { email, name },
+            customer: {
+                email: email.trim().toLowerCase(),
+                name: `${firstName} ${lastName ?? ''}`.trim(),
+            },
         })
 
         return NextResponse.json({
@@ -162,9 +132,10 @@ export async function POST(request: Request) {
             orderId: order.id,
             clientSecret: paymentIntent.clientSecret,
             stripePublishableKey: gateway.publishableKey,
+            isExisting,
         })
     } catch (error) {
-        console.error('Ticket-only checkout error:', error)
+        console.error('[checkout/ticket] Unhandled error:', error)
         return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
     }
 }

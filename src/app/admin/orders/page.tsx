@@ -17,7 +17,9 @@ interface TicketSelection {
 
 interface Order {
     id: string
-    name: string
+    firstName: string
+    lastName: string
+    name?: string
     email: string
     eventName: string
     total: number
@@ -77,8 +79,9 @@ export default function AdminOrdersPage() {
         },
         {
             header: "Customer",
-            key: "name",
-            className: "font-medium text-white"
+            key: "firstName",
+            className: "font-medium text-white",
+            render: (row) => `${row.firstName} ${row.lastName}`.trim() || row.name || 'N/A'
         },
         {
             header: "Event",
@@ -158,7 +161,7 @@ export default function AdminOrdersPage() {
             <AdminDataTable
                 columns={columns}
                 data={orders}
-                searchKey="name"
+                searchKey="firstName"
                 filterOptions={filterOptions}
                 pageSize={10}
             />
@@ -179,7 +182,7 @@ export default function AdminOrdersPage() {
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-neutral-900/50 p-4 rounded-xl border border-neutral-800">
                                 <div className="space-y-1">
                                     <p className="text-xs font-black uppercase tracking-widest text-gray-500">Customer Name</p>
-                                    <p className="font-bold text-white">{selectedOrder.name || 'N/A'}</p>
+                                    <p className="font-bold text-white">{`${selectedOrder.firstName} ${selectedOrder.lastName}`.trim() || selectedOrder.name || 'N/A'}</p>
                                 </div>
                                 <div className="space-y-1">
                                     <p className="text-xs font-black uppercase tracking-widest text-gray-500">Email</p>

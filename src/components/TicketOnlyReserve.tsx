@@ -496,7 +496,8 @@ export default function TicketOnlyReserve({
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    name: `${data.firstName} ${data.lastName}`.trim(),
+                    firstName: data.firstName,
+                    lastName: data.lastName,
                     email: data.email,
                     eventId,
                     ticketSelections: selections,
