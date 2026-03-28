@@ -688,29 +688,31 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
                 </div>
             )}
 
-            {/* Stage Screen */}
-            <div className="w-full max-w-6xl px-1 sm:px-4 flex flex-col items-center gap-16 transition-all duration-700 animate-in fade-in zoom-in-95">
-                <div className="w-full max-w-3xl relative px-4">
-                    <div className="absolute inset-0 bg-emerald-500/10 blur-[100px] rounded-full"></div>
-                    <div className="w-full h-2 bg-gradient-to-r from-transparent via-emerald-500 to-transparent rounded-full shadow-[0_0_30px_rgba(16,185,129,0.5)]"></div>
-                    <div className="mt-4 text-center font-black tracking-[0.4em] sm:tracking-[0.8em] text-emerald-500/60 text-[8px] sm:text-[10px] uppercase italic">
-                        SCREEN THIS WAY
-                    </div>
-                </div>
-
-                {/* Seating Grid Container with Horizontal Scroll */}
-                <div className="w-full overflow-x-auto pb-8 custom-scrollbar select-none relative">
-                    <div className="flex flex-col gap-1.5 sm:gap-2 relative w-max mx-auto pb-32">
-                        {/* Column Header Row */}
-                        <div className="flex sticky top-0 z-40 bg-[#0c0c0c]/90 backdrop-blur-md pt-2 pb-2 -mt-2">
-                            {/* Empty space above the row labels */}
-                            <div className="w-8 sm:w-16 shrink-0" />
-                            {Array.from({ length: maxCol }).map((_, cIdx) => (
-                                <div key={`colhead-${cIdx}`} className="w-5 sm:w-6 shrink-0 flex items-center justify-center text-[8px] sm:text-[10px] font-black text-gray-500 mr-0.5 sm:mr-1">
-                                    {cIdx + 1}
-                                </div>
-                            ))}
+            {/* Overflow Container */}
+            <div className="w-full overflow-x-auto pb-8 custom-scrollbar select-none relative animate-in fade-in zoom-in-95 duration-700">
+                <div className="flex flex-col gap-1.5 sm:gap-2 relative w-max mx-auto pb-32 pt-8 sm:pt-16">
+                    
+                    {/* Stage Screen (Now scrolls with seats!) */}
+                    <div className="w-full flex flex-col items-center mb-12 sm:mb-16">
+                        <div className="w-[80%] max-w-3xl relative px-4">
+                            <div className="absolute inset-0 bg-emerald-500/10 blur-[60px] rounded-full"></div>
+                            <div className="w-full h-1.5 sm:h-2 bg-gradient-to-r from-transparent via-emerald-500 to-transparent rounded-full shadow-[0_0_30px_rgba(16,185,129,0.5)]"></div>
+                            <div className="mt-4 text-center font-black tracking-[0.4em] sm:tracking-[0.8em] text-emerald-500/60 text-[8px] sm:text-[10px] uppercase italic">
+                                SCREEN THIS WAY
+                            </div>
                         </div>
+                    </div>
+
+                    {/* Column Header Row */}
+                    <div className="flex sticky top-0 z-40 bg-[#0c0c0c]/90 backdrop-blur-md pt-2 pb-2 -mt-2">
+                        {/* Empty space above the row labels */}
+                        <div className="w-8 sm:w-14 shrink-0" />
+                        {Array.from({ length: maxCol }).map((_, cIdx) => (
+                            <div key={`colhead-${cIdx}`} className="w-4 sm:w-5 shrink-0 flex items-center justify-center text-[7px] sm:text-[9px] font-black text-gray-500 mr-[2px] sm:mr-1">
+                                {cIdx + 1}
+                            </div>
+                        ))}
+                    </div>
 
                         {Array.from({ length: (maxRow || 0) }).map((_, rIdx) => {
                             const r = rIdx + 1;
@@ -721,7 +723,7 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
                             return (
                                 <div key={`row-${r}`} className="flex items-center">
                                     {/* Row Header (A, B, C...) - Sticky Left */}
-                                    <div className="sticky left-0 z-30 flex items-center justify-center text-[10px] sm:text-xs font-black text-gray-500 bg-[#0c0c0c]/90 backdrop-blur-md border-r border-neutral-800/50 shadow-[4px_0_10px_rgba(0,0,0,0.5)] rounded-r-lg w-8 sm:w-16 h-5 sm:h-6 shrink-0 mr-1.5 sm:mr-3">
+                                    <div className="sticky left-0 z-30 flex items-center justify-center text-[9px] sm:text-xs font-black text-gray-500 bg-[#0c0c0c]/90 backdrop-blur-md border-r border-neutral-800/50 shadow-[4px_0_10px_rgba(0,0,0,0.5)] rounded-r-lg w-8 sm:w-14 h-4 sm:h-5 shrink-0 mr-1.5 sm:mr-3">
                                         {rowLabel}
                                     </div>
 
@@ -731,13 +733,13 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
                                         const seat = filteredSeats.find(s => s.row === r && s.col === c);
                                         const isSelected = seat ? selectedSeats.find((s) => s.id === seat.id) : false;
 
-                                        if (!seat) return <div key={`empty-${r}-${c}`} className="w-5 sm:w-6 h-5 sm:h-6 shrink-0 mr-0.5 sm:mr-1 opacity-0" />;
+                                        if (!seat) return <div key={`empty-${r}-${c}`} className="w-4 sm:w-5 h-4 sm:h-5 shrink-0 mr-[2px] sm:mr-1 opacity-0" />;
 
                                         return (
                                             <button
                                                 key={seat.id}
                                                 className={cn(
-                                                    "w-5 h-5 sm:w-6 sm:h-6 rounded-full shrink-0 flex items-center justify-center transition-all duration-300 transform mr-0.5 sm:mr-1",
+                                                    "w-4 h-4 sm:w-5 sm:h-5 rounded-full shrink-0 flex items-center justify-center transition-all duration-300 transform mr-[2px] sm:mr-1",
                                                     isSelected ? "z-40 scale-110" : "hover:scale-125 hover:z-40",
                                                     "focus:outline-none focus:ring-2 focus:ring-emerald-500/50",
                                                     getSeatColor(seat, !!isSelected)
@@ -756,7 +758,6 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
                         })}
                     </div>
                 </div>
-            </div>
 
             {/* Floating Selection Bar Container */}
             {
@@ -790,28 +791,32 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
                                 "transition-[transform,opacity] hover:scale-105 active:scale-95"
                             )}
                         >
-                            <div className="flex items-center gap-8">
-                                <div className="flex items-center gap-4">
-                                    <div className="flex items-baseline gap-2">
-                                        <span className="text-2xl font-black italic tracking-tighter">{selectedSeats.length} {isAdminMode ? '' : <span className="text-lg text-emerald-900">/ {requiredTickets}</span>}</span>
-                                        <span className="text-[10px] font-black uppercase tracking-wider opacity-60">SEATS SELECTED</span>
+                            <div className="flex justify-between items-center gap-4 sm:gap-8 w-full sm:w-auto px-2 sm:px-0">
+                                <div className="flex items-center gap-2 sm:gap-4">
+                                    <div className="flex items-center gap-1.5 sm:gap-2">
+                                        <span className="text-xl sm:text-2xl font-black italic tracking-tighter whitespace-nowrap leading-none">
+                                            {selectedSeats.length} {isAdminMode ? '' : <span className="text-base sm:text-lg text-emerald-900">/ {requiredTickets}</span>}
+                                        </span>
+                                        <span className="text-[8px] sm:text-[10px] font-black uppercase tracking-wider opacity-60 leading-none sm:leading-tight">
+                                            SEATS<br className="sm:hidden" /> SELECTED
+                                        </span>
                                     </div>
                                     {!isAdminMode && (
                                         <Button
                                             variant="outline"
                                             size="icon"
-                                            className="h-10 w-10 rounded-full border-black/20 bg-black/10 hover:bg-black/80 text-black hover:text-emerald-400 transition-all p-0 shadow-sm hover:shadow-md"
+                                            className="h-8 w-8 sm:h-10 sm:w-10 rounded-full border-black/20 bg-black/10 hover:bg-black/80 text-black hover:text-emerald-400 transition-all p-0 shadow-sm hover:shadow-md shrink-0"
                                             onClick={() => setIsQuantityDialogOpen(true)}
                                             title="Edit Quantity"
                                         >
-                                            <Pencil className="h-4 w-4" />
+                                            <Pencil className="h-3 w-3 sm:h-4 sm:w-4" />
                                         </Button>
                                     )}
                                 </div>
                                 <div className="h-6 w-[1px] bg-black/10"></div>
-                                <div className="flex items-baseline">
-                                    <span className="text-[16px] font-black uppercase tracking-wider opacity-60">$</span>
-                                    <span className="text-2xl font-black tracking-tighter leading-none">{calculateTotal()}</span>
+                                <div className="flex items-center gap-1">
+                                    <span className="text-[14px] sm:text-[16px] font-black uppercase tracking-wider opacity-60 leading-none">$</span>
+                                    <span className="text-xl sm:text-2xl font-black tracking-tighter leading-none">{calculateTotal()}</span>
                                 </div>
                             </div>
                             <Button
