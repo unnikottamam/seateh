@@ -130,6 +130,26 @@ export async function POST(request: Request) {
             userId: session?.user?.id ?? null,
         })
 
+        // ── Fast-path for $0 orders (e.g. 100% discount or free ticket tier) ───
+        if (totalAmount === 0) {
+            if (!isExisting) {
+                await prisma.order.update({ where: { id: order.id }, data: { status: 'CONFIRMED', isFree: true } })
+                await prisma.seat.updateMany({ where: { id: { in: seatIds } }, data: { status: 'SOLD', orderId: order.id, lockToken: null } })
+                if (redis) {
+                    const pipeline = redis.pipeline()
+                    seatIds.forEach(id => pipeline.del(lockKey(id)))
+                    await pipeline.exec()
+                }
+                try {
+                    const { sendOrderConfirmationEmail } = await import('@/lib/emailService')
+                    await sendOrderConfirmationEmail(order.id, email)
+                } catch (e) {
+                    console.error('Failed to send free order confirmation:', e)
+                }
+            }
+            return NextResponse.json({ success: true, orderId: order.id, isFree: true, isExisting })
+        }
+
         // ── Create / reuse Stripe Payment Intent ───────────────────────────────
         try {
             const lineItems = ticketSelections?.length
@@ -181,7 +201,8 @@ export async function POST(request: Request) {
                     data: { status: 'CANCELLED' },
                 })
             }
-            return NextResponse.json({ error: 'Payment processing failed. Please try again.' }, { status: 500 })
+            const errorMessage = paymentError instanceof Error ? paymentError.message : 'Unknown payment error'
+            return NextResponse.json({ error: `Payment processing failed: ${errorMessage}` }, { status: 500 })
         }
     } catch (error) {
         console.error('[checkout/route] Unhandled error:', error)

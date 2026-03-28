@@ -108,6 +108,20 @@ export async function POST(request: Request) {
             throw err
         }
 
+        // ── Fast-path for $0 orders (e.g. 100% discount or free ticket tier) ───
+        if (totalAmount === 0) {
+            if (!isExisting) {
+                await prisma.order.update({ where: { id: order.id }, data: { status: 'CONFIRMED', isFree: true } })
+                try {
+                    const { sendOrderConfirmationEmail } = await import('@/lib/emailService')
+                    await sendOrderConfirmationEmail(order.id, email)
+                } catch (e) {
+                    console.error('Failed to send free order confirmation:', e)
+                }
+            }
+            return NextResponse.json({ success: true, orderId: order.id, isFree: true, isExisting })
+        }
+
         // ── Create Stripe Payment Intent ───────────────────────────────────────
         const paymentIntent = await gateway.provider.createIntent({
             amount: totalAmount,

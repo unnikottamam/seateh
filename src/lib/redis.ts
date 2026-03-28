@@ -15,9 +15,9 @@ export const lockKey = (seatId: string) => `seat:${seatId}:lock`;
 /** TTL for initial seat selection lock: 3 minutes */
 export const LOCK_TTL_SECONDS = 180;
 
-/** TTL extension when user proceeds to payment: 10 minutes */
-export const PAYMENT_TTL_SECONDS = 600;
+/** TTL extension when user proceeds to payment: 5 minutes */
+export const PAYMENT_TTL_SECONDS = 300;
 
-/** PENDING order window for GA ticket-only events: 10 minutes in ms */
+/** PENDING order window for GA ticket-only events: 5 minutes in ms */
 export const PENDING_ORDER_TTL_MS = PAYMENT_TTL_SECONDS * 1000;
 

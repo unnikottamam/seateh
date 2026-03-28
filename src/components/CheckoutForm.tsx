@@ -478,6 +478,8 @@ export default function CheckoutForm({
     const [resendLoading, setResendLoading] = useState(false)
     const [statusConfig, setStatusConfig] = useState<any>({ open: false })
     const [showCancelConfirm, setShowCancelConfirm] = useState(false)
+    const [showProceedConfirm, setShowProceedConfirm] = useState(false)
+    const [pendingContactData, setPendingContactData] = useState<ContactData | null>(null)
     const contactRef = useRef<ContactData | null>(null)
     const [adjustedTotal, setAdjustedTotal] = useState<number>(total)
     const paymentSucceededRef = useRef(false)
@@ -507,7 +509,15 @@ export default function CheckoutForm({
         },
     })
 
-    const proceedAfterContact = async (data: ContactData) => {
+    const proceedAfterContact = (data: ContactData) => {
+        setPendingContactData(data)
+        setShowProceedConfirm(true)
+    }
+
+    const confirmProceed = async () => {
+        if (!pendingContactData) return
+        const data = pendingContactData
+        setShowProceedConfirm(false)
         contactRef.current = data
         const checkoutTotal = incomingTicketSelections.length > 0
             ? incomingTicketSelections.reduce((s, sel) => s + sel.price * sel.quantity, 0)
@@ -681,7 +691,7 @@ export default function CheckoutForm({
                 {!isFree && (
                     <div className="flex items-center gap-3 p-3 bg-amber-500/5 border border-amber-500/20 rounded-xl">
                         <ShieldCheck size={16} className="text-amber-400 flex-shrink-0" />
-                        <p className="text-xs text-amber-400 font-medium">Your seats are held for 10 minutes once you proceed to payment.</p>
+                        <p className="text-xs text-amber-400 font-medium">Your seats are held for 5 minutes once you proceed to payment.</p>
                     </div>
                 )}
                 {/* T&C consent */}
@@ -720,6 +730,7 @@ export default function CheckoutForm({
             </form>
             <StatusDialog open={statusConfig.open} onOpenChange={(o: boolean) => setStatusConfig((p: any) => ({ ...p, open: o }))} {...statusConfig} />
             <StatusDialog open={showCancelConfirm} onOpenChange={setShowCancelConfirm} type="confirm" title="Cancel Checkout?" description="Are you sure? The seats you have selected will be released." cancelLabel="Yes, Release Seats" confirmLabel="Keep Seats" onConfirm={() => setShowCancelConfirm(false)} onCancelClick={onCancel} />
+            <StatusDialog open={showProceedConfirm} onOpenChange={setShowProceedConfirm} type="confirm" title="Ready for Payment?" description="Please ensure your email and name are correct before proceeding. You will not be able to return to edit this information once you enter the payment screen." cancelLabel="Cancel" confirmLabel="Proceed to Payment" onConfirm={confirmProceed} onCancelClick={() => setShowProceedConfirm(false)} />
             <TermsAndConditionsModal open={termsOpen} onClose={() => setTermsOpen(false)} faqs={faqs} refundable={refundable} />
         </>
     )

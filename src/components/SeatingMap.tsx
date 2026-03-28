@@ -81,6 +81,11 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
         refreshSeats,
     } = useRealtimeSeats(eventId);
 
+    const isUnderOne = timeLeft?.startsWith('0:') && !timeLeft.includes('-');
+    const isUnderThirty = isUnderOne && parseInt(timeLeft!.split(':')[1] || '60', 10) < 30;
+    const isExpired = timeLeft === '0:00' || timeLeft?.includes('-');
+
+
     const allSeats = Object.values(seatMap);
     const levels = allSeats
         .map(s => s.level || 'Main Floor')
@@ -368,7 +373,7 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
 
     // Auto-Close Checkout on Expiry
     useEffect(() => {
-        if (showCheckout && timeLeft === '0:00') {
+        if (showCheckout && isExpired) {
             setShowCheckout(false);
             setSelectedSeats([]);
             setRequiredTickets(null);
@@ -378,9 +383,9 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
             setPickingIndex(0);
             setSeatsByCat({});
             setShowExpiryDialog(true);
-            // Don't auto-open quantity dialog here — let user reopen via the expiry confirm
+            clearLockState();
         }
-    }, [timeLeft, showCheckout]);
+    }, [isExpired, showCheckout, clearLockState]);
 
     // Auto-Restore Checkout State on Browser Refresh
     useEffect(() => {
@@ -500,16 +505,21 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
                             {timeLeft !== null && (
                                 <div className={cn(
                                     "flex flex-col items-end gap-1 px-4 py-2 rounded-xl border transition-colors",
-                                    (timeLeft === '0:00' || timeLeft.includes('-')) ? "bg-red-500/10 border-red-500/30 animate-pulse" : "bg-white/5 border-white/10"
+                                    isExpired ? "bg-red-500/10 border-red-500/30" 
+                                    : isUnderOne ? "bg-red-500/10 border-red-500/30" 
+                                    : "bg-white/5 border-white/10",
+                                    (isUnderThirty || isExpired) && "animate-pulse"
                                 )}>
                                     <span className={cn(
                                         "text-[8px] font-black tracking-widest uppercase",
-                                        (timeLeft === '0:00' || timeLeft.includes('-')) ? "text-red-400" : "text-gray-500"
+                                        (isExpired || isUnderOne) ? "text-red-400" : "text-gray-500"
                                     )}>EXPIRES</span>
                                     <span className={cn(
-                                        "text-xl font-black tabular-nums",
-                                        (timeLeft === '0:00' || timeLeft.includes('-')) ? "text-red-500" : "text-emerald-500"
-                                    )}>{timeLeft === '0:00' ? "0:00" : timeLeft}</span>
+                                        "text-xl font-black tabular-nums transition-colors duration-300",
+                                        isExpired ? "text-red-500" 
+                                        : isUnderOne ? "text-red-500" 
+                                        : "text-emerald-500"
+                                    )}>{isExpired ? "0:00" : timeLeft}</span>
                                 </div>
                             )}
                         </div>
@@ -721,14 +731,19 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
                         {/* Integrated Timer */}
                         {timeLeft !== null && (
                             <div className="pointer-events-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
-                                <div className="flex items-center justify-center gap-3 px-6 py-2 bg-neutral-900/90 backdrop-blur-xl border border-emerald-500/30 rounded-full shadow-2xl ring-1 ring-white/5">
+                                <div className={cn(
+                                    "flex items-center justify-center gap-3 px-6 py-2 backdrop-blur-xl rounded-full shadow-2xl ring-1 transition-colors duration-300",
+                                    (isExpired || isUnderOne) ? "bg-red-950/90 border border-red-500/50 ring-red-500/20" 
+                                    : "bg-neutral-900/90 border border-emerald-500/30 ring-white/5",
+                                    isUnderThirty && !isExpired && "animate-pulse"
+                                )}>
                                     <div className="relative flex items-center justify-center">
-                                        <Timer className="w-3.5 h-3.5 text-emerald-500 animate-pulse" />
-                                        <div className="absolute inset-0 bg-emerald-500/20 blur-lg rounded-full" />
+                                        <Timer className={cn("w-3.5 h-3.5 animate-pulse", (isExpired || isUnderOne) ? "text-red-500" : "text-emerald-500")} />
+                                        <div className={cn("absolute inset-0 blur-lg rounded-full", (isExpired || isUnderOne) ? "bg-red-500/20" : "bg-emerald-500/20")} />
                                     </div>
                                     <div className="flex items-center justify-center gap-2">
-                                        <span className="text-[9px] font-black tracking-[0.2em] text-gray-500 uppercase leading-none">SECURE YOUR SEATS IN</span>
-                                        <span className="text-base font-black text-white tabular-nums tracking-tight leading-none">{timeLeft}</span>
+                                        <span className={cn("text-[9px] font-black tracking-[0.2em] uppercase leading-none", (isExpired || isUnderOne) ? "text-red-400/80" : "text-gray-500")}>SECURE YOUR SEATS IN</span>
+                                        <span className={cn("text-base font-black tabular-nums tracking-tight leading-none", (isExpired || isUnderOne) ? "text-red-500" : "text-white")}>{timeLeft}</span>
                                     </div>
                                 </div>
                             </div>
