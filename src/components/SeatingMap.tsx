@@ -375,6 +375,18 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
     useEffect(() => {
         if (showCheckout && isExpired) {
             setShowCheckout(false);
+
+            // Optimistically release them in UI so they can be booked by others (or re-selected)
+            setSeatMap(prev => {
+                const next = { ...prev };
+                selectedSeats.forEach(s => {
+                    if (next[s.id]) {
+                        next[s.id] = { ...next[s.id], status: 'AVAILABLE', lockToken: null };
+                    }
+                });
+                return next;
+            });
+
             setSelectedSeats([]);
             setRequiredTickets(null);
             // Reset category-specific state so the map is clean for a fresh selection
@@ -385,7 +397,7 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
             setShowExpiryDialog(true);
             clearLockState();
         }
-    }, [isExpired, showCheckout, clearLockState]);
+    }, [isExpired, showCheckout, clearLockState, selectedSeats, setSeatMap]);
 
     // Auto-Restore Checkout State on Browser Refresh
     useEffect(() => {
