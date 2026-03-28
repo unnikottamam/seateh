@@ -84,6 +84,7 @@ export default async function OrgEventsPage({ params }: { params: PageParams }) 
                         <EventShareButtons
                             url={`${process.env.NEXT_PUBLIC_APP_URL ?? ''}/events/${org.slug}`}
                             title={`${org.name} — Events & Tickets`}
+                            type="page"
                         />
                     </div>
                     <div className="mt-4 flex items-center gap-4 text-sm text-gray-500">

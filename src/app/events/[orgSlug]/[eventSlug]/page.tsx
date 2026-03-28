@@ -411,6 +411,7 @@ export default async function EventPage({ params }: { params: PageParams }) {
                             <EventShareButtons
                                 url={`${process.env.NEXT_PUBLIC_APP_URL ?? ''}/events/${orgSlug}/${eventSlug}`}
                                 title={typedEvent.name}
+                                type="event"
                             />
 
                             {/* Event Description */}

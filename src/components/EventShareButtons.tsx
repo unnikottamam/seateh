@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 interface Props {
     url: string;
     title: string;
+    type?: 'event' | 'page';
 }
 
 const PLATFORMS = [
@@ -64,7 +65,7 @@ const PLATFORMS = [
     },
 ] as const;
 
-export default function EventShareButtons({ url, title }: Props) {
+export default function EventShareButtons({ url, title, type = 'event' }: Props) {
     const [copied, setCopied] = useState(false);
 
     const handleCopy = () => {
@@ -85,7 +86,9 @@ export default function EventShareButtons({ url, title }: Props) {
     return (
         <div className="rounded-2xl border border-white/5 bg-white/[0.02] p-5">
             <div className="flex items-center gap-3 mb-4">
-                <span className="text-[10px] font-black uppercase tracking-[0.25em] text-gray-500">Share this page</span>
+                <span className="text-[10px] font-black uppercase tracking-[0.25em] text-gray-500">
+                    {type === 'event' ? 'Share this Event' : 'Share this Page'}
+                </span>
                 <div className="flex-1 h-px bg-white/5" />
             </div>
 

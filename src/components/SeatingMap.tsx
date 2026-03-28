@@ -356,8 +356,8 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
     };
 
     const getSeatColor = (seat: Seat, isSelected: boolean) => {
-        if (seat.status === 'SOLD') return '!bg-neutral-900 !border !border-neutral-800 cursor-not-allowed opacity-50';
-        if (seat.status === 'LOCKED' && seat.lockToken !== lockToken) return '!bg-neutral-800 cursor-not-allowed opacity-50';
+        if (seat.status === 'SOLD') return '!bg-neutral-900 border-2 border-red-500/20 cursor-not-allowed opacity-60';
+        if (seat.status === 'LOCKED' && seat.lockToken !== lockToken) return '!bg-neutral-800 border-2 border-red-500/10 cursor-not-allowed opacity-50';
 
         // Ensure selected state ALWAYS overrides other colors to be pure white
         if (isSelected) return '!bg-white text-black ring-2 ring-white/30 z-50 shadow-[0_0_8px_rgba(255,255,255,0.6)]';
@@ -384,6 +384,23 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
         const section = event?.sections?.find((s: any) => s.name === seat.type);
         if (section) return { backgroundColor: section.color };
         return {};
+    };
+
+    const getSeatTextColor = (seat: Seat, isSelected: boolean) => {
+        if (isSelected) return 'text-black';
+        if (seat.status === 'SOLD' || (seat.status === 'LOCKED' && seat.lockToken !== lockToken)) return 'text-white/30';
+
+        const section = event?.sections?.find((s: any) => s.name === seat.type);
+        if (section?.color) {
+            const hex = section.color.replace('#', '');
+            const r = parseInt(hex.substr(0, 2), 16);
+            const g = parseInt(hex.substr(2, 2), 16);
+            const b = parseInt(hex.substr(4, 2), 16);
+            const yiq = ((r * 299) + (g * 587) + (b * 114)) / 1000;
+            return yiq >= 128 ? 'text-black' : 'text-white';
+        }
+
+        return 'text-secondary-foreground';
     };
 
     // Auto-Close Checkout on Expiry
@@ -484,7 +501,7 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
     };
 
     return (
-        <div className="flex flex-col items-center gap-12 px-2 py-8 sm:p-8 min-h-screen bg-black text-white selection:bg-emerald-500/30 pb-32">
+        <div className="flex flex-col items-center gap-12 px-2 py-8 sm:p-8 min-h-screen bg-black text-white selection:bg-emerald-500/30 pb-32 relative overflow-hidden">
 
             <TicketQuantityDialog
                 isOpen={isQuantityDialogOpen}
@@ -705,10 +722,10 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
 
                     {/* Column Header Row */}
                     <div className="flex sticky top-0 z-40 bg-[#0c0c0c]/90 backdrop-blur-md pt-2 pb-2 -mt-2">
-                        {/* Empty space above the row labels */}
-                        <div className="w-8 sm:w-14 shrink-0" />
+                        {/* Empty space above the row labels (including margin) */}
+                        <div className="w-8 sm:w-14 shrink-0 mr-1.5 sm:mr-3" />
                         {Array.from({ length: maxCol }).map((_, cIdx) => (
-                            <div key={`colhead-${cIdx}`} className="w-4 sm:w-5 shrink-0 flex items-center justify-center text-[7px] sm:text-[9px] font-black text-gray-500 mr-[2px] sm:mr-1">
+                            <div key={`colhead-${cIdx}`} className="w-5 shrink-0 flex items-center justify-center text-[9px] font-light text-gray-500 mr-1">
                                 {cIdx + 1}
                             </div>
                         ))}
@@ -723,7 +740,7 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
                             return (
                                 <div key={`row-${r}`} className="flex items-center">
                                     {/* Row Header (A, B, C...) - Sticky Left */}
-                                    <div className="sticky left-0 z-30 flex items-center justify-center text-[9px] sm:text-xs font-black text-gray-500 bg-[#0c0c0c]/90 backdrop-blur-md border-r border-neutral-800/50 shadow-[4px_0_10px_rgba(0,0,0,0.5)] rounded-r-lg w-8 sm:w-14 h-4 sm:h-5 shrink-0 mr-1.5 sm:mr-3">
+                                    <div className="sticky left-0 z-30 flex items-center justify-center text-xs font-light text-gray-500 bg-[#0c0c0c]/90 backdrop-blur-md border-r border-neutral-800/50 shadow-[4px_0_10px_rgba(0,0,0,0.5)] rounded-r-lg w-10 sm:w-14 h-5 shrink-0 mr-1.5 sm:mr-3">
                                         {rowLabel}
                                     </div>
 
@@ -733,13 +750,13 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
                                         const seat = filteredSeats.find(s => s.row === r && s.col === c);
                                         const isSelected = seat ? selectedSeats.find((s) => s.id === seat.id) : false;
 
-                                        if (!seat) return <div key={`empty-${r}-${c}`} className="w-4 sm:w-5 h-4 sm:h-5 shrink-0 mr-[2px] sm:mr-1 opacity-0" />;
+                                        if (!seat) return <div key={`empty-${r}-${c}`} className="w-5 h-5 shrink-0 mr-1 opacity-0" />;
 
                                         return (
                                             <button
                                                 key={seat.id}
                                                 className={cn(
-                                                    "w-4 h-4 sm:w-5 sm:h-5 rounded-full shrink-0 flex items-center justify-center transition-all duration-300 transform mr-[2px] sm:mr-1",
+                                                    "w-5 h-5 rounded-full shrink-0 flex items-center justify-center transition-all duration-300 transform mr-1",
                                                     isSelected ? "z-40 scale-110" : "hover:scale-125 hover:z-40",
                                                     "focus:outline-none focus:ring-2 focus:ring-emerald-500/50",
                                                     getSeatColor(seat, !!isSelected)
@@ -749,7 +766,12 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
                                                 disabled={(!isAdminMode && seat.status === 'SOLD') || (!isAdminMode && seat.status === 'LOCKED' && seat.lockToken !== lockToken)}
                                                 title={`Row ${rowLabel} - Seat ${c}`}
                                             >
-                                                {/* No text inside the circle as per request */}
+                                                <span className={cn(
+                                                    "text-[9px] font-light uppercase",
+                                                    getSeatTextColor(seat, !!isSelected)
+                                                )}>
+                                                    {c}
+                                                </span>
                                             </button>
                                         );
                                     })}
