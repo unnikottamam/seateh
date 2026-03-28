@@ -44,8 +44,6 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: 'Your seat hold expired. Please start the reservation again.' }, { status: 409 })
         }
 
-        const name = `${firstName} ${lastName ?? ''}`.trim()
-
         // Create order + mark seats SOLD + atomically claim OTP in a transaction.
         // updateMany WHERE verified=false is the idempotency gate — PostgreSQL's row-level
         // lock ensures only one concurrent request flips the flag; the rest get count=0.
@@ -60,7 +58,8 @@ export async function POST(req: Request) {
 
             const order = await tx.order.create({
                 data: {
-                    name,
+                    firstName,
+                    lastName: lastName || '',
                     email,
                     eventId: otp.eventId,
                     total: 0,

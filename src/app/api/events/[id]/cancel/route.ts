@@ -29,7 +29,7 @@ export async function POST(
             where: { id: params.id },
             include: {
                 location: { select: { name: true } },
-                orders: { select: { email: true, name: true } },
+                orders: { select: { email: true, firstName: true, lastName: true } },
             },
         });
         if (!event) return NextResponse.json({ error: 'Event not found' }, { status: 404 });
@@ -54,7 +54,7 @@ export async function POST(
         const recipientMap = new Map<string, string>();
         for (const o of event.orders) {
             if (o.email && !recipientMap.has(o.email)) {
-                recipientMap.set(o.email, o.name || '');
+                recipientMap.set(o.email, `${o.firstName} ${o.lastName}`.trim());
             }
         }
         const recipients = Array.from(recipientMap.entries()).map(([email, name]) => ({ email, name }));

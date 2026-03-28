@@ -161,7 +161,6 @@ model Order {
   id               String   @id @default(uuid())
   firstName        String   @map("first_name")
   lastName         String   @map("last_name")
-  name             String?
   email            String?
   userId           String?  @map("user_id")
   eventId          String?  @map("event_id")

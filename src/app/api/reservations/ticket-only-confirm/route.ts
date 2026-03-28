@@ -58,7 +58,6 @@ export async function POST(req: Request) {
             requestedByType[sel.name] = (requestedByType[sel.name] || 0) + sel.quantity
         }
 
-        const name = `${firstName} ${lastName ?? ''}`.trim()
         const totalQty = ticketSelections.reduce((sum, t) => sum + t.quantity, 0)
 
         // ── Atomic OTP claim + capacity check + order creation ─────────────────
@@ -112,7 +111,8 @@ export async function POST(req: Request) {
 
                 const order = await (tx as any).order.create({
                     data: {
-                        name,
+                        firstName,
+                        lastName: lastName || '',
                         email,
                         eventId: otp.eventId,
                         total: 0,

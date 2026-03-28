@@ -2,7 +2,8 @@ import * as React from 'react';
 
 export interface OrderConfirmationProps {
     orderId: string;
-    name: string;
+    firstName: string;
+    lastName: string;
     total: number;
     seats: {
         id: string;
@@ -24,13 +25,13 @@ export interface OrderConfirmationProps {
         requiresSeat?: boolean;
     }[];
     eventName: string;
-    eventDate: any;
-    eventEndDate?: any;
+    eventDate: Date | string | null;
+    eventEndDate?: Date | string | null;
     timezone?: string;
     locationName?: string;
 }
 
-const OrderConfirmationEmail: React.FC<OrderConfirmationProps> = ({ orderId, name, total, seats, ticketSelections, eventName, eventDate, eventEndDate, timezone, locationName }) => {
+const OrderConfirmationEmail: React.FC<OrderConfirmationProps> = ({ orderId, firstName, lastName, total, seats, ticketSelections, eventName, eventDate, eventEndDate, timezone, locationName }) => {
     const isTicketOnly = (!seats || seats.length === 0) && ticketSelections && ticketSelections.length > 0
     const totalQty = isTicketOnly
         ? ticketSelections!.reduce((sum, t) => sum + t.quantity, 0)
@@ -96,12 +97,12 @@ const OrderConfirmationEmail: React.FC<OrderConfirmationProps> = ({ orderId, nam
             {/* Content Section */}
             <div style={{ padding: '40px' }}>
                 <p style={{ color: '#9ca3af', fontSize: '16px', lineHeight: '1.6', margin: '0 0 32px 0' }}>
-                    Hello {name}, your order <strong>#{orderId}</strong> has been processed successfully. Your digital tickets are ready below.
+                    Hello {firstName} {lastName}, your order <strong>#{orderId}</strong> has been processed successfully. Your digital tickets are ready below.
                 </p>
 
                 {/* Ticket Aesthetic Breakdown */}
                 <div style={{ border: '1px dashed #404040', borderRadius: '16px', padding: '24px', backgroundColor: '#0a0a0a' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '24px', borderBottom: '1px solid #262626', paddingBottom: '16px' } as any}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '24px', borderBottom: '1px solid #262626', paddingBottom: '16px' } as React.CSSProperties}>
                         <div>
                             <div style={{ fontSize: '10px', fontWeight: '900', color: '#525252', letterSpacing: '0.1em', textTransform: 'uppercase' }}>Items</div>
                             <div style={{ fontSize: '18px', fontWeight: '900' }}>{totalQty} Ticket{totalQty !== 1 ? 's' : ''}</div>
@@ -122,8 +123,8 @@ const OrderConfirmationEmail: React.FC<OrderConfirmationProps> = ({ orderId, nam
                                 backgroundColor: '#171717',
                                 borderRadius: '12px',
                                 marginBottom: '8px'
-                            } as any}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' } as any}>
+                            } as React.CSSProperties}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' } as React.CSSProperties}>
                                     <div style={{
                                         width: '40px',
                                         height: '40px',
@@ -133,7 +134,7 @@ const OrderConfirmationEmail: React.FC<OrderConfirmationProps> = ({ orderId, nam
                                         alignItems: 'center',
                                         justifyContent: 'center',
                                         fontSize: '18px'
-                                    } as any}>
+                                    } as React.CSSProperties}>
                                         🎟️
                                     </div>
                                     <div>
@@ -154,8 +155,8 @@ const OrderConfirmationEmail: React.FC<OrderConfirmationProps> = ({ orderId, nam
                                 backgroundColor: '#171717',
                                 borderRadius: '12px',
                                 marginBottom: '8px'
-                            } as any}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' } as any}>
+                            } as React.CSSProperties}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' } as React.CSSProperties}>
                                     <div style={{
                                         width: '40px',
                                         height: '40px',
@@ -165,7 +166,7 @@ const OrderConfirmationEmail: React.FC<OrderConfirmationProps> = ({ orderId, nam
                                         alignItems: 'center',
                                         justifyContent: 'center',
                                         fontSize: '18px'
-                                    } as any}>
+                                    } as React.CSSProperties}>
                                         🎟️
                                     </div>
                                     <div>
@@ -188,7 +189,7 @@ const OrderConfirmationEmail: React.FC<OrderConfirmationProps> = ({ orderId, nam
                         backgroundColor: '#1c1007',
                         padding: '20px',
                     }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' } as any}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' } as React.CSSProperties}>
                             <span style={{ fontSize: '16px' }}>⚠️</span>
                             <p style={{ margin: 0, fontSize: '11px', fontWeight: '900', color: '#f59e0b', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
                                 Lap Seat Policy — Important

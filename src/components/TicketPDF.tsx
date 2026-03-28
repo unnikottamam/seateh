@@ -332,11 +332,26 @@ function TicketShell({ eventName, dateDisplay, venue, orderId, leftContent, stub
 // ── Props ──────────────────────────────────────────────────────────────────────
 
 export interface TicketPDFProps {
-    order: any;
+    order: {
+        id: string;
+        firstName: string;
+        lastName: string;
+        email?: string | null;
+        seats?: {
+            id: string;
+            row: number;
+            col: number;
+            rowLabel?: string;
+            colLabel?: string;
+            level?: string;
+            type: string;
+            price: number;
+        }[];
+    };
     eventName: string;
     locationName?: string;
-    eventDate: any;
-    eventEndDate?: any;
+    eventDate: Date | string | null;
+    eventEndDate?: Date | string | null;
     timezone?: string;
     ticketSelections?: {
         name: string;
@@ -395,7 +410,7 @@ export const TicketPDF: React.FC<TicketPDFProps> = ({
                     <Text style={S.pageTitle}>{isTicketOnly ? 'Your Tickets' : 'Your Tickets'}</Text>
                     <Text style={S.pageSubtitle}>Order #{order.id.split('-')[0].toUpperCase()} · {totalTickets} ticket{totalTickets !== 1 ? 's' : ''}</Text>
                     <Text style={S.pageSubtitle}>
-                        Issued to {order.name || 'Guest'}{order.email ? ` · ${order.email}` : ''}
+                        Issued to {`${order.firstName} ${order.lastName}`.trim() || 'Guest'}{order.email ? ` · ${order.email}` : ''}
                     </Text>
                 </View>
 

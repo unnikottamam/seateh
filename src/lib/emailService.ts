@@ -28,7 +28,7 @@ export async function sendOrderConfirmationEmail(orderId: string, email: string)
         }
 
         const selectedSeats = await prisma.seat.findMany({
-            where: { id: { in: order.seatIds || [] } }
+            where: { id: { in: (order.seatIds as string[]) || [] } }
         });
 
         const normalizedSeats = selectedSeats.map(s => ({
@@ -36,28 +36,39 @@ export async function sendOrderConfirmationEmail(orderId: string, email: string)
             eventId: s.eventId!,
             row: s.row,
             col: s.col,
-            rowLabel: s.rowLabel,
-            colLabel: s.colLabel,
-            level: s.level || undefined,
+            rowLabel: s.rowLabel ?? undefined,
+            colLabel: s.colLabel ?? undefined,
+            level: s.level ?? undefined,
             type: s.type,
             price: Number(s.price),
         }));
 
+        type TicketSel = {
+            name: string
+            categoryLabel?: string
+            subType?: string
+            price: number
+            quantity: number
+            requiresSeat?: boolean
+        };
+        const ticketSelections = (order.ticketSelections as TicketSel[] | null) ?? undefined;
+
         await resend.emails.send({
-            from: 'Ticket System <onboarding@resend.dev>',
+            from: process.env.EMAIL_FROM || 'Ticket System <onboarding@resend.dev>',
             to: email,
             subject: 'Your Ticket Confirmation',
             react: React.createElement(OrderConfirmationEmail, {
                 orderId: orderId,
-                name: order.name || 'Customer',
+                firstName: (order as unknown as { firstName: string }).firstName || '',
+                lastName: (order as unknown as { lastName: string }).lastName || '',
                 total: Number(order.total),
-                seats: normalizedSeats as any,
-                ticketSelections: (order as any).ticketSelections as any,
+                seats: normalizedSeats,
+                ticketSelections,
                 eventName: order.event?.name || 'Unknown Event',
-                eventDate: order.event?.startDate,
-                eventEndDate: order.event?.endDate,
-                timezone: order.event?.timezone,
-                locationName: order.event?.location?.name,
+                eventDate: order.event?.startDate ?? null,
+                eventEndDate: order.event?.endDate ?? null,
+                timezone: order.event?.timezone ?? undefined,
+                locationName: order.event?.location?.name ?? undefined,
             }),
         });
 

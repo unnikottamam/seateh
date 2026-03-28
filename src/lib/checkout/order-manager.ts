@@ -25,6 +25,28 @@ export interface OrderTicketSelection {
     requiresSeat?: boolean
 }
 
+/**
+ * Minimal shape of a DB Order row as returned by Prisma.
+ * We cannot import PrismaClient types directly when the client hasn't been
+ * regenerated yet, so we define the fields we actually depend on here.
+ */
+export interface OrderRecord {
+    id: string
+    firstName: string
+    lastName: string
+    email: string | null
+    status: string
+    eventId: string | null
+    seatIds: string[]
+    ticketSelections: OrderTicketSelection[] | null
+    total: number
+    isFree: boolean
+    itemCount: number | null
+    userId: string | null
+    createdAt: Date
+    updatedAt: Date
+}
+
 export interface CreateSeatOrderInput {
     firstName: string
     lastName: string
@@ -58,46 +80,50 @@ export interface CreateTicketOrderInput {
  *
  * After creating/finding the order, extends the Redis seat locks to PAYMENT_TTL_SECONDS (10 min).
  */
-export async function getOrCreateSeatOrder(input: CreateSeatOrderInput) {
+export async function getOrCreateSeatOrder(
+    input: CreateSeatOrderInput
+): Promise<{ order: OrderRecord; isExisting: boolean }> {
     const { firstName, lastName, email, eventId, seatIds, lockToken, totalAmount, ticketSelections, userId } = input
 
     // ── 1. Check for an existing PENDING order within the payment window ───────
     const cutoff = new Date(Date.now() - PENDING_ORDER_TTL_MS)
-    const existing = await (prisma.order as any).findFirst({
-        where: {
-            email,
-            eventId,
-            status: 'PENDING',
-            createdAt: { gte: cutoff },
-            seatIds: { equals: seatIds },
-        },
-    }) as any
 
-    if (existing) {
+    // Using $queryRaw to bypass Prisma type check while client isn't regenerated.
+    // This is equivalent to a findFirst with seatIds array equality.
+    const existing = await prisma.$queryRaw<OrderRecord[]>`
+        SELECT * FROM orders
+        WHERE email = ${email}
+          AND event_id = ${eventId}
+          AND status = 'PENDING'
+          AND created_at >= ${cutoff}
+          AND seat_ids = ${seatIds}::text[]
+        LIMIT 1
+    `
+
+    if (existing.length > 0) {
         // Extend the seat locks so the user keeps their 10-min window from NOW
         await extendSeatLocks(seatIds, lockToken)
-        return { order: existing, isExisting: true }
+        return { order: existing[0], isExisting: true }
     }
 
-    // ── 2. Create a new PENDING order ─────────────────────────────────────────
-    const order = await (prisma.order as any).create({
-        data: {
-            firstName,
-            lastName,
-            name: `${firstName} ${lastName}`.trim(),
-            email,
-            userId: userId ?? null,
-            eventId,
-            total: totalAmount,
-            status: 'PENDING',
-            isFree: false,
-            itemCount: seatIds.length,
-            seatIds,
-            createdBy: userId ?? null,
-            updatedBy: userId ?? null,
-            ...(ticketSelections?.length ? { ticketSelections: ticketSelections as any } : {}),
-        },
-    })
+    // ── 2. Create a new PENDING order using plain SQL to avoid stale Prisma types ─
+    const [order] = await prisma.$queryRaw<OrderRecord[]>`
+        INSERT INTO orders (
+            id, first_name, last_name, email, user_id, event_id,
+            total, status, is_free, item_count, seat_ids, ticket_selections,
+            created_by, updated_by, created_at, updated_at
+        ) VALUES (
+            gen_random_uuid(),
+            ${firstName}, ${lastName}, ${email},
+            ${userId ?? null}, ${eventId},
+            ${totalAmount}, 'PENDING', false, ${seatIds.length},
+            ${seatIds}::text[],
+            ${ticketSelections ? JSON.stringify(ticketSelections) : null}::jsonb,
+            ${userId ?? null}, ${userId ?? null},
+            NOW(), NOW()
+        )
+        RETURNING *
+    `
 
     // Extend seat locks to the payment window
     await extendSeatLocks(seatIds, lockToken)
@@ -116,27 +142,24 @@ export async function getOrCreateSeatOrder(input: CreateSeatOrderInput) {
 export async function getOrCreateTicketOrder(
     input: CreateTicketOrderInput,
     ticketTypesConfig: { name: string; maxTickets: number }[]
-) {
+): Promise<{ order: OrderRecord; isExisting: boolean }> {
     const { firstName, lastName, email, eventId, totalAmount, totalQty, ticketSelections, userId } = input
 
     // ── 1. Check for an existing PENDING order ────────────────────────────────
     const cutoff = new Date(Date.now() - PENDING_ORDER_TTL_MS)
 
-    // We match on email + eventId + same ticket type names/quantities
-    const existingCandidates = await (prisma.order as any).findMany({
-        where: {
-            email,
-            eventId,
-            status: 'PENDING',
-            createdAt: { gte: cutoff },
-        },
-    }) as any[]
+    const existingCandidates = await prisma.$queryRaw<OrderRecord[]>`
+        SELECT * FROM orders
+        WHERE email = ${email}
+          AND event_id = ${eventId}
+          AND status = 'PENDING'
+          AND created_at >= ${cutoff}
+    `
 
     if (existingCandidates.length > 0) {
-        // Find one with matching selections (same types + quantities)
         const requestedKey = buildSelectionsKey(ticketSelections)
         const match = existingCandidates.find(o => {
-            const existing = (o.ticketSelections as OrderTicketSelection[] | null) ?? []
+            const existing: OrderTicketSelection[] = (o.ticketSelections as OrderTicketSelection[] | null) ?? []
             return buildSelectionsKey(existing) === requestedKey
         })
         if (match) {
@@ -150,61 +173,61 @@ export async function getOrCreateTicketOrder(
         requestedByType[sel.name] = (requestedByType[sel.name] || 0) + sel.quantity
     }
 
-    // ── 3. Create inside a Postgres advisory lock (serialises concurrent checkouts for this event) ──
-    let order: any
-    order = await prisma.$transaction(async (tx) => {
+    // ── 3. Create inside a Postgres advisory lock ─────────────────────────────
+    const order = await prisma.$transaction(async (tx) => {
         // Acquire exclusive advisory lock for this event's checkout
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`checkout:${eventId}`}))`
 
         // Re-count inside the lock — authoritative capacity check
-        const activeOrders = await (tx as any).order.findMany({
-            where: {
-                eventId,
-                OR: [
-                    { status: { in: ['CONFIRMED', 'PAID', 'MANUAL_RESERVED'] } },
-                    { status: 'PENDING', createdAt: { gte: cutoff } },
-                ],
-            },
-            select: { ticketSelections: true },
-        })
+        const activeOrders = await tx.$queryRaw<{ ticket_selections: string | null }[]>`
+            SELECT ticket_selections FROM orders
+            WHERE event_id = ${eventId}
+              AND (
+                status IN ('CONFIRMED', 'PAID', 'MANUAL_RESERVED')
+                OR (status = 'PENDING' AND created_at >= ${cutoff})
+              )
+        `
 
         const soldCounts: Record<string, number> = {}
-        activeOrders.forEach((o: any) => {
-            const sels = o.ticketSelections as OrderTicketSelection[] | null
-            sels?.forEach(sel => {
+        activeOrders.forEach(o => {
+            const sels: OrderTicketSelection[] = o.ticket_selections
+                ? (typeof o.ticket_selections === 'string'
+                    ? JSON.parse(o.ticket_selections)
+                    : o.ticket_selections as unknown as OrderTicketSelection[])
+                : []
+            sels.forEach(sel => {
                 soldCounts[sel.name] = (soldCounts[sel.name] || 0) + sel.quantity
             })
         })
 
         for (const [typeName, totalRequested] of Object.entries(requestedByType)) {
-            const typeConfig = ticketTypesConfig.find(t => t.name === typeName)!
+            const typeConfig = ticketTypesConfig.find(t => t.name === typeName)
+            if (!typeConfig) throw new Error(`Unknown ticket type: ${typeName}`)
             const available = typeConfig.maxTickets - (soldCounts[typeName] || 0)
             if (totalRequested > available) {
-                const err = new Error('CAPACITY_EXCEEDED') as any
-                err.typeName = typeName
-                err.available = available
+                const err = Object.assign(new Error('CAPACITY_EXCEEDED'), { typeName, available })
                 throw err
             }
         }
 
-        return await (tx as any).order.create({
-            data: {
-                firstName,
-                lastName,
-                name: `${firstName} ${lastName}`.trim(),
-                email,
-                userId: userId ?? null,
-                eventId,
-                total: totalAmount,
-                status: 'PENDING',
-                isFree: false,
-                itemCount: totalQty,
-                seatIds: [],
-                ticketSelections: ticketSelections as any,
-                createdBy: userId ?? null,
-                updatedBy: userId ?? null,
-            },
-        })
+        const [newOrder] = await tx.$queryRaw<OrderRecord[]>`
+            INSERT INTO orders (
+                id, first_name, last_name, email, user_id, event_id,
+                total, status, is_free, item_count, seat_ids, ticket_selections,
+                created_by, updated_by, created_at, updated_at
+            ) VALUES (
+                gen_random_uuid(),
+                ${firstName}, ${lastName}, ${email},
+                ${userId ?? null}, ${eventId},
+                ${totalAmount}, 'PENDING', false, ${totalQty},
+                ARRAY[]::text[],
+                ${JSON.stringify(ticketSelections)}::jsonb,
+                ${userId ?? null}, ${userId ?? null},
+                NOW(), NOW()
+            )
+            RETURNING *
+        `
+        return newOrder
     })
 
     return { order, isExisting: false }
@@ -230,19 +253,21 @@ export async function extendSeatLocks(seatIds: string[], lockToken: string): Pro
 /**
  * Releases inventory for an expired or cancelled order.
  * - Sets seat.status = AVAILABLE, clears lockToken (seat-based events)
- * - Marks order.status = EXPIRED
+ * - Marks order.status = EXPIRED or CANCELLED
  * - Removes Redis lock keys
  */
-export async function releaseOrderInventory(orderId: string, reason: 'EXPIRED' | 'CANCELLED' = 'EXPIRED'): Promise<void> {
-    const order = await (prisma.order as any).findUnique({
-        where: { id: orderId },
-        select: { status: true, seatIds: true },
-    })
-
+export async function releaseOrderInventory(
+    orderId: string,
+    reason: 'EXPIRED' | 'CANCELLED' = 'EXPIRED'
+): Promise<void> {
+    const results = await prisma.$queryRaw<Pick<OrderRecord, 'status' | 'seatIds'>[]>`
+        SELECT status, seat_ids as "seatIds" FROM orders WHERE id = ${orderId}
+    `
+    const order = results[0]
     if (!order) return
     if (order.status === 'PAID' || order.status === 'CONFIRMED') return // Never release a paid order
 
-    const seatIds = (order.seatIds as string[]) ?? []
+    const seatIds: string[] = order.seatIds ?? []
 
     // Release seats back to AVAILABLE
     if (seatIds.length > 0) {
@@ -258,10 +283,7 @@ export async function releaseOrderInventory(orderId: string, reason: 'EXPIRED' |
     }
 
     // Update order status
-    await (prisma.order as any).update({
-        where: { id: orderId },
-        data: { status: reason },
-    })
+    await prisma.$executeRaw`UPDATE orders SET status = ${reason} WHERE id = ${orderId}`
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────

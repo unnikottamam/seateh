@@ -33,16 +33,24 @@ export async function GET(_request: Request, { params }: { params: { id: string 
             where: { id: { in: order.seatIds || [] } },
         });
 
-        const fullOrder = { ...order, seats };
+        const normalizedSeats = seats.map(s => ({
+            ...s,
+            rowLabel: s.rowLabel ?? undefined,
+            colLabel: s.colLabel ?? undefined,
+            level: s.level ?? undefined,
+            price: Number(s.price),
+        }));
 
-        const element = React.createElement(TicketPDF as any, {
+        const fullOrder = { ...order, seats: normalizedSeats };
+
+        const element = React.createElement(TicketPDF, {
             order: fullOrder,
             eventName: order.event?.name || 'Unknown Event',
-            eventDate: order.event?.startDate,
-            eventEndDate: order.event?.endDate,
-            timezone: order.event?.timezone,
-            locationName: (order.event as any)?.location?.name,
-            ticketSelections: (order as any).ticketSelections ?? [],
+            eventDate: order.event?.startDate || null,
+            eventEndDate: order.event?.endDate || null,
+            timezone: order.event?.timezone ?? undefined,
+            locationName: order.event?.location?.name,
+            ticketSelections: (order as unknown as { ticketSelections?: any[] }).ticketSelections ?? [],
         });
 
         const stream = await renderToStream(element as any);
