@@ -546,6 +546,10 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
                         ticketSelections={isSequentialMode ? buildTicketSelections() : undefined}
                         faqs={faqs}
                         refundable={refundable}
+                        onExtendTimer={(newExpiry) => {
+                            setLockExpiry(newExpiry);
+                            localStorage.setItem(`lockExpiry_${eventId}`, newExpiry.toString());
+                        }}
                         onCancel={() => {
                             setShowCheckout(false);
                             if (lockToken) {

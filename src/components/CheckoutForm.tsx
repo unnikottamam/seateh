@@ -453,6 +453,7 @@ export interface CheckoutFormProps {
     refundable?: boolean
     onCancel: () => void
     onSuccess: (orderId: string) => void
+    onExtendTimer?: (newExpiry: number) => void
 }
 
 export default function CheckoutForm({
@@ -467,6 +468,7 @@ export default function CheckoutForm({
     refundable,
     onCancel,
     onSuccess,
+    onExtendTimer,
 }: CheckoutFormProps) {
     const { data: session } = authClient.useSession()
     const [step, setStep] = useState<'contact' | 'otp' | 'stripe'>('contact')
@@ -585,6 +587,9 @@ export default function CheckoutForm({
                 if (result.clientSecret) {
                     setStripePromise(loadStripe(result.stripePublishableKey))
                     setStripeData(result)
+                    if (result.lockExpiry && onExtendTimer) {
+                        onExtendTimer(result.lockExpiry)
+                    }
                     setStep('stripe')
                 } else if (result.url) {
                     window.location.href = result.url

@@ -182,6 +182,7 @@ export async function POST(request: Request) {
                 clientSecret: paymentIntent.clientSecret,
                 stripePublishableKey: gateway.publishableKey,
                 isExisting,
+                lockExpiry: Date.now() + (process.env.PAYMENT_TTL_SECONDS ? parseInt(process.env.PAYMENT_TTL_SECONDS) * 1000 : 300 * 1000)
             })
         } catch (paymentError) {
             console.error('Payment intent creation error:', paymentError)
