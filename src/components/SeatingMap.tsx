@@ -86,18 +86,22 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
     const isExpired = timeLeft === '0:00' || timeLeft?.includes('-');
 
 
+    const BASE_LEVEL = 'Main Floor';
     const allSeats = Object.values(seatMap);
     const levels = allSeats
-        .map(s => s.level || 'Main Floor')
+        .map(s => s.level || BASE_LEVEL)
         .filter((value, index, self) => self.indexOf(value) === index);
-    const filteredSeats = allSeats.filter(s => (s.level || 'Main Floor') === currentLevel);
+    const filteredSeats = allSeats.filter(s => (s.level || BASE_LEVEL) === currentLevel);
+    const baseSeats = allSeats.filter(s => (s.level || BASE_LEVEL) === BASE_LEVEL);
 
-    const maxRow = Math.max(...filteredSeats.map(s => s.row), 0);
-    const maxCol = Math.max(...filteredSeats.map(s => s.col), 0);
+    // Grid dimensions are determined by the union of active level and base level to ensure alignment
+    const combinedSeats = currentLevel === BASE_LEVEL ? filteredSeats : [...filteredSeats, ...baseSeats];
+    const maxRow = Math.max(...combinedSeats.map(s => s.row), 0);
+    const maxCol = Math.max(...combinedSeats.map(s => s.col), 0);
 
     const validRows = Array.from({ length: maxRow || 0 })
         .map((_, i) => i + 1)
-        .filter(r => filteredSeats.some(s => s.row === r));
+        .filter(r => combinedSeats.some(s => s.row === r));
 
     // Category-aware seat selection helpers
     const currentPickEntry = pickQueue[pickingIndex] ?? null;
@@ -748,7 +752,22 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
                                     {Array.from({ length: maxCol }).map((_, cIdx) => {
                                         const c = cIdx + 1;
                                         const seat = filteredSeats.find(s => s.row === r && s.col === c);
+                                        const baseSeat = currentLevel !== BASE_LEVEL ? baseSeats.find(s => s.row === r && s.col === c) : null;
                                         const isSelected = seat ? selectedSeats.find((s) => s.id === seat.id) : false;
+
+                                        if (!seat && !baseSeat) return <div key={`empty-${r}-${c}`} className="w-5 h-5 shrink-0 mr-1 opacity-0" />;
+
+                                        // Ghost seat rendering for Main Floor base layer
+                                        if (!seat && baseSeat) {
+                                            const section = event?.sections?.find((s: any) => s.name === baseSeat.type);
+                                            return (
+                                                <div
+                                                    key={`ghost-${baseSeat.id}`}
+                                                    className="w-5 h-5 rounded-full shrink-0 flex items-center justify-center border border-white/5 opacity-10 grayscale pointer-events-none mr-1"
+                                                    style={section ? { backgroundColor: section.color } : { backgroundColor: '#222' }}
+                                                />
+                                            );
+                                        }
 
                                         if (!seat) return <div key={`empty-${r}-${c}`} className="w-5 h-5 shrink-0 mr-1 opacity-0" />;
 
@@ -758,13 +777,13 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
                                                 className={cn(
                                                     "w-5 h-5 rounded-full shrink-0 flex items-center justify-center transition-all duration-300 transform mr-1",
                                                     isSelected ? "z-40 scale-110" : "hover:scale-125 hover:z-40",
-                                                    "focus:outline-none focus:ring-2 focus:ring-emerald-500/50",
+                                                    "focus:outline-none focus:ring-2 focus:ring-emerald-500/50 relative",
                                                     getSeatColor(seat, !!isSelected)
                                                 )}
                                                 style={getSeatButtonStyle(seat, !!isSelected)}
                                                 onClick={() => toggleSeat(seat)}
                                                 disabled={(!isAdminMode && seat.status === 'SOLD') || (!isAdminMode && seat.status === 'LOCKED' && seat.lockToken !== lockToken)}
-                                                title={`Row ${rowLabel} - Seat ${c}`}
+                                                title={`Row ${rowLabel} - Seat ${c} (${currentLevel})`}
                                             >
                                                 <span className={cn(
                                                     "text-[9px] font-light uppercase",
