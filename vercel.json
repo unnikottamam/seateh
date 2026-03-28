@@ -1,7 +1,4 @@
 {
-  "_notes": {
-    "crons": "Cron jobs require Vercel Hobby plan or above. Set CRON_SECRET in Vercel Environment Variables (same value as .env.local) to secure the endpoint."
-  },
   "crons": [
     {
       "path": "/api/cron/release-expired",
