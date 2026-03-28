@@ -480,6 +480,7 @@ export default function CheckoutForm({
     const [showCancelConfirm, setShowCancelConfirm] = useState(false)
     const [showProceedConfirm, setShowProceedConfirm] = useState(false)
     const [pendingContactData, setPendingContactData] = useState<ContactData | null>(null)
+    const [isProcessing, setIsProcessing] = useState(false)
     const contactRef = useRef<ContactData | null>(null)
     const [adjustedTotal, setAdjustedTotal] = useState<number>(total)
     const paymentSucceededRef = useRef(false)
@@ -511,6 +512,7 @@ export default function CheckoutForm({
 
     const proceedAfterContact = (data: ContactData) => {
         setPendingContactData(data)
+        setIsProcessing(true)
         setShowProceedConfirm(true)
     }
 
@@ -524,6 +526,7 @@ export default function CheckoutForm({
             : total
         setAdjustedTotal(checkoutTotal)
         await submitCheckout(data, incomingTicketSelections, checkoutTotal)
+        setIsProcessing(false)
     }
 
 
@@ -720,8 +723,8 @@ export default function CheckoutForm({
                     <Button type="button" variant="ghost" className="hover:bg-neutral-900 text-gray-400 hover:text-white" onClick={() => setShowCancelConfirm(true)}>
                         Cancel
                     </Button>
-                    <Button type="submit" disabled={isSubmitting || (!isFree && !hasGateway) || !termsAccepted}>
-                        {isSubmitting
+                    <Button type="submit" disabled={isSubmitting || isProcessing || (!isFree && !hasGateway) || !termsAccepted}>
+                        {(isSubmitting || isProcessing)
                             ? <><Loader2 className="animate-spin w-4 h-4 mr-2" />Please wait...</>
                             : isFree ? 'Send Confirmation Code' : 'Continue to Payment'
                         }
@@ -730,7 +733,7 @@ export default function CheckoutForm({
             </form>
             <StatusDialog open={statusConfig.open} onOpenChange={(o: boolean) => setStatusConfig((p: any) => ({ ...p, open: o }))} {...statusConfig} />
             <StatusDialog open={showCancelConfirm} onOpenChange={setShowCancelConfirm} type="confirm" title="Cancel Checkout?" description="Are you sure? The seats you have selected will be released." cancelLabel="Yes, Release Seats" confirmLabel="Keep Seats" onConfirm={() => setShowCancelConfirm(false)} onCancelClick={onCancel} />
-            <StatusDialog open={showProceedConfirm} onOpenChange={setShowProceedConfirm} type="confirm" title="Ready for Payment?" description="Please ensure your email and name are correct before proceeding. You will not be able to return to edit this information once you enter the payment screen." cancelLabel="Cancel" confirmLabel="Proceed to Payment" onConfirm={confirmProceed} onCancelClick={() => setShowProceedConfirm(false)} />
+            <StatusDialog open={showProceedConfirm} onOpenChange={(open) => { setShowProceedConfirm(open); if(!open) setIsProcessing(false); }} type="confirm" title="Ready for Payment?" description="Please ensure your email and name are correct before proceeding. You will not be able to return to edit this information once you enter the payment screen." cancelLabel="Cancel" confirmLabel="Proceed to Payment" onConfirm={confirmProceed} onCancelClick={() => { setShowProceedConfirm(false); setIsProcessing(false); }} />
             <TermsAndConditionsModal open={termsOpen} onClose={() => setTermsOpen(false)} faqs={faqs} refundable={refundable} />
         </>
     )

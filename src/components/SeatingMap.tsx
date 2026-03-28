@@ -738,7 +738,7 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
 
             {/* Floating Selection Bar Container */}
             {
-                mounted && (requiredTickets || categorySelections.length > 0 || (isAdminMode && selectedSeats.length > 0)) && createPortal(
+                mounted && (requiredTickets || categorySelections.length > 0 || (isAdminMode && selectedSeats.length > 0)) && !showCheckout && createPortal(
                     <div className="fixed bottom-8 inset-x-0 z-[200] pointer-events-none flex flex-col items-center gap-3 px-4">
                         {/* Integrated Timer */}
                         {timeLeft !== null && (
@@ -846,16 +846,20 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
             <StatusDialog
                 open={showExpiryDialog}
                 // @ts-ignore
-                onOpenChange={setShowExpiryDialog}
+                onOpenChange={(isOpen) => {
+                    setShowExpiryDialog(isOpen);
+                    if (!isOpen) {
+                        refreshSeats();
+                        setIsQuantityDialogOpen(true);
+                    }
+                }}
                 type="warning"
                 title="Time Expired"
                 description="Your time to secure these seats has expired. They have been released back to the pool."
                 confirmLabel="Select Again"
                 onConfirm={() => {
                     setShowExpiryDialog(false);
-                    // Refresh seat map from server to clear any stale lock states
                     refreshSeats();
-                    // Re-open quantity dialog so user can start a fresh selection
                     setIsQuantityDialogOpen(true);
                 }}
             />
