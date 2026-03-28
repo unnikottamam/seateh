@@ -396,11 +396,11 @@ export const TicketPDF: React.FC<TicketPDFProps> = ({
             }
         });
     }
-    const hasLapTickets = expandedTickets.some(t => t.isLap);
+    const hasLapTickets = expandedTickets.some(t => t.isLap) || ticketSelections.some(s => s.requiresSeat === false);
 
     const totalTickets = isTicketOnly
         ? expandedTickets.length
-        : order.seats?.length || 0;
+        : (order.seats?.length || 0) + ticketSelections.filter(s => s.requiresSeat === false).reduce((acc, s) => acc + s.quantity, 0);
 
     return (
         <Document>
@@ -479,20 +479,70 @@ export const TicketPDF: React.FC<TicketPDFProps> = ({
                             venue={venue}
                             orderId={order.id}
                             qrData={qrData}
-                            stubTopLine={`Row ${seat.rowLabel || seat.row}`}
-                            stubTopLabel={`Seat ${seat.colLabel || seat.col}`}
-                            stubPrice={`$${Number(seat.price).toFixed(2)}`}
+                            stubTopLine={seat.rowLabel ? `Row ${seat.rowLabel}` : `Row ${seat.row}`}
+                            stubTopLabel="SEAT"
+                            stubPrice={seat.price ? `$${seat.price.toFixed(2)}` : 'FREE'}
                             leftContent={
                                 <View style={S.typePill}>
                                     <View style={S.typePillBadge}>
-                                        <Text style={S.typePillText}>{ticketType}</Text>
+                                        <Text style={S.typePillText}>{seat.col}</Text>
                                     </View>
+                                    <Text style={S.typePillSub}>{ticketType}</Text>
                                 </View>
                             }
                         />
                     );
                 })}
+
+                {/* ── Lap Seats for Seat-based events ─────────────────────────── */}
+                {!isTicketOnly && ticketSelections.some(s => s.requiresSeat === false) && ticketSelections.filter(s => s.requiresSeat === false).map((lapSel, idxOuter) => {
+                    const entries = [];
+                    for(let i = 0; i < lapSel.quantity; i++) {
+                        const qrData = `${order.id}-lap-${idxOuter}-${i}`;
+                        entries.push(
+                            <TicketShell
+                                key={`lap-${idxOuter}-${i}`}
+                                eventName={eventName}
+                                dateDisplay={dateDisplay}
+                                venue={venue}
+                                orderId={order.id}
+                                qrData={qrData}
+                                stubTopLine={lapSel.categoryLabel || 'Lap Seat'}
+                                stubTopLabel="Ticket"
+                                stubPrice={lapSel.price ? `$${lapSel.price.toFixed(2)}` : 'FREE'}
+                                leftContent={
+                                    <View>
+                                        <View style={S.typePill}>
+                                            <View style={S.typePillBadge}>
+                                                <Text style={S.typePillText}>{lapSel.categoryLabel || 'Lap Seat'}</Text>
+                                            </View>
+                                            <Text style={S.typePillSub}>General Admission</Text>
+                                        </View>
+                                        <View style={S.lapBadge}>
+                                            <Text style={S.lapBadgeText}>⚠ Lap Seat — Adult (18+) required</Text>
+                                        </View>
+                                    </View>
+                                }
+                            />
+                        );
+                    }
+                    return entries;
+                })}
+
+                {/* ── Lap seat policy notice (Seat mode) ─────────────────────── */}
+                {!isTicketOnly && hasLapTickets && (
+                    <View style={S.lapPolicy}>
+                        <Text style={S.lapPolicyTitle}>⚠  Lap Seat Policy</Text>
+                        <Text style={S.lapPolicyBody}>
+                            Each lap ticket holder must be accompanied by one adult (18 years or older) who holds their own valid ticket. One adult may accommodate only one lap child per seat.
+                        </Text>
+                        <Text style={S.lapPolicyWarning}>
+                            Entry may be denied if a 1:1 adult-to-lap-child ratio cannot be verified at the door. The ticket holder accepts full responsibility for compliance with this policy.
+                        </Text>
+                    </View>
+                )}
             </Page>
         </Document>
     );
+
 };

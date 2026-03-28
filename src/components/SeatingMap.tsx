@@ -303,25 +303,40 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
         else setSelectedSeats([...currentSelectionBase, ...bestOption.block]);
     };
 
-    // Build ticketSelections for checkout from seatsByCat + categorySelections
     const buildTicketSelections = () => {
         const venueSections = (event?.sections || []) as SeatingSection[];
-        return categorySelections.map(cs => {
-            const seats = cs.requiresSeat ? (seatsByCat[cs.categoryLabel] || []) : [];
-            let price = 0;
-            if (seats.length > 0) {
-                const section = venueSections.find(s => s.name === seats[0].type);
-                price = section?.categoryPricing?.[cs.categoryLabel]?.price ?? seats[0].price;
-            }
-            return {
-                sectionName: seats[0]?.type || '',
-                categoryLabel: cs.categoryLabel,
-                price,
-                quantity: cs.quantity,
-                requiresSeat: cs.requiresSeat,
-                seatIds: seats.map(s => s.id),
-            };
-        });
+        
+        if (isSequentialMode) {
+            return categorySelections.map(cs => {
+                const seats = cs.requiresSeat ? (seatsByCat[cs.categoryLabel] || []) : [];
+                let price = 0;
+                if (seats.length > 0) {
+                    const section = venueSections.find(s => s.name === seats[0].type);
+                    price = section?.categoryPricing?.[cs.categoryLabel]?.price ?? seats[0].price;
+                }
+                return {
+                    sectionName: seats[0]?.type || '',
+                    categoryLabel: cs.categoryLabel,
+                    price,
+                    quantity: cs.quantity,
+                    requiresSeat: cs.requiresSeat,
+                    seatIds: seats.map(s => s.id),
+                };
+            });
+        } else {
+            // For standard seat picking, we only need to pass Lap Seats down for the receipt/PDF rendering
+            const lapCategories = categorySelections.filter(c => !c.requiresSeat);
+            return lapCategories.map(cs => {
+                return {
+                    sectionName: 'Lap Seat',
+                    categoryLabel: cs.categoryLabel,
+                    price: 0,
+                    quantity: cs.quantity,
+                    requiresSeat: false,
+                    seatIds: [],
+                };
+            });
+        }
     };
 
     const calculateTotal = () => {
@@ -543,7 +558,7 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
                         isFree={!!event?.isFree}
                         hasGateway={event?.hasGateway !== false}
                         sections={event?.sections || []}
-                        ticketSelections={isSequentialMode ? buildTicketSelections() : undefined}
+                        ticketSelections={isSequentialMode ? buildTicketSelections() : buildTicketSelections()}
                         faqs={faqs}
                         refundable={refundable}
                         onExtendTimer={(newExpiry) => {
@@ -685,11 +700,18 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
 
                 {/* Seating Grid Container with Horizontal Scroll */}
                 <div className="w-full overflow-x-auto pb-8 custom-scrollbar select-none relative">
-                    <div
-                        className="grid gap-[2px] sm:gap-[4px] mx-auto w-fit px-1.5 py-4 sm:p-8 bg-neutral-900/20 border border-neutral-800/30 rounded-[2rem] sm:rounded-[3rem] backdrop-blur-sm shadow-inner"
-                        style={{ gridTemplateColumns: `40px repeat(${maxCol}, minmax(1.25rem, 1.75rem))` }}
-                    >
-                        {/* Grid Body with Row Headers */}
+                    <div className="flex flex-col gap-1.5 sm:gap-2 relative w-max mx-auto pb-32">
+                        {/* Column Header Row */}
+                        <div className="flex sticky top-0 z-40 bg-[#0c0c0c]/90 backdrop-blur-md pt-2 pb-2 -mt-2">
+                            {/* Empty space above the row labels */}
+                            <div className="w-8 sm:w-16 shrink-0" />
+                            {Array.from({ length: maxCol }).map((_, cIdx) => (
+                                <div key={`colhead-${cIdx}`} className="w-5 sm:w-6 shrink-0 flex items-center justify-center text-[8px] sm:text-[10px] font-black text-gray-500 mr-0.5 sm:mr-1">
+                                    {cIdx + 1}
+                                </div>
+                            ))}
+                        </div>
+
                         {Array.from({ length: (maxRow || 0) }).map((_, rIdx) => {
                             const r = rIdx + 1;
                             const validRowIndex = validRows.indexOf(r);
@@ -697,9 +719,9 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
                             const rowLabel = rowSeats[0]?.rowLabel || (validRowIndex >= 0 ? String.fromCharCode(65 + validRowIndex) : "");
 
                             return (
-                                <React.Fragment key={`row-${r}`}>
+                                <div key={`row-${r}`} className="flex items-center">
                                     {/* Row Header (A, B, C...) - Sticky Left */}
-                                    <div className="sticky left-0 z-30 flex items-center justify-center text-[10px] sm:text-xs font-black text-gray-500 bg-[#0c0c0c]/90 backdrop-blur-md border-r border-neutral-800/50 shadow-[4px_0_10px_rgba(0,0,0,0.5)] rounded-r-lg -ml-1.5 pl-1.5 pr-2 sm:-ml-8 sm:pl-8 sm:pr-4">
+                                    <div className="sticky left-0 z-30 flex items-center justify-center text-[10px] sm:text-xs font-black text-gray-500 bg-[#0c0c0c]/90 backdrop-blur-md border-r border-neutral-800/50 shadow-[4px_0_10px_rgba(0,0,0,0.5)] rounded-r-lg w-8 sm:w-16 h-5 sm:h-6 shrink-0 mr-1.5 sm:mr-3">
                                         {rowLabel}
                                     </div>
 
@@ -709,13 +731,13 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
                                         const seat = filteredSeats.find(s => s.row === r && s.col === c);
                                         const isSelected = seat ? selectedSeats.find((s) => s.id === seat.id) : false;
 
-                                        if (!seat) return <div key={`empty-${r}-${c}`} className="w-3.5 h-3.5 sm:w-5 sm:h-5 opacity-0" />;
+                                        if (!seat) return <div key={`empty-${r}-${c}`} className="w-5 sm:w-6 h-5 sm:h-6 shrink-0 mr-0.5 sm:mr-1 opacity-0" />;
 
                                         return (
                                             <button
                                                 key={seat.id}
                                                 className={cn(
-                                                    "w-5 h-5 sm:w-7 sm:h-7 rounded-md shrink-0 flex items-center justify-center transition-all duration-300 transform",
+                                                    "w-5 h-5 sm:w-6 sm:h-6 rounded-full shrink-0 flex items-center justify-center transition-all duration-300 transform mr-0.5 sm:mr-1",
                                                     isSelected ? "z-40 scale-110" : "hover:scale-125 hover:z-40",
                                                     "focus:outline-none focus:ring-2 focus:ring-emerald-500/50",
                                                     getSeatColor(seat, !!isSelected)
@@ -723,17 +745,13 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
                                                 style={getSeatButtonStyle(seat, !!isSelected)}
                                                 onClick={() => toggleSeat(seat)}
                                                 disabled={(!isAdminMode && seat.status === 'SOLD') || (!isAdminMode && seat.status === 'LOCKED' && seat.lockToken !== lockToken)}
+                                                title={`Row ${rowLabel} - Seat ${c}`}
                                             >
-                                                <span className={cn(
-                                                    "text-[6px] sm:text-[8px] font-normal transition-all drop-shadow-md",
-                                                    isSelected ? "text-black" : (!isAdminMode && seat.status === 'SOLD' || (!isAdminMode && seat.status === 'LOCKED' && seat.lockToken !== lockToken)) ? "text-neutral-600" : "text-white/90"
-                                                )}>
-                                                    {c}
-                                                </span>
+                                                {/* No text inside the circle as per request */}
                                             </button>
                                         );
                                     })}
-                                </React.Fragment>
+                                </div>
                             );
                         })}
                     </div>

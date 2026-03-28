@@ -177,6 +177,42 @@ const OrderConfirmationEmail: React.FC<OrderConfirmationProps> = ({ orderId, fir
                                 <div style={{ fontWeight: '900', fontSize: '14px' }}>${seat.price}</div>
                             </div>
                         ))}
+
+                        {/* List explicit lap seats independently for seat-based mode (as they don't have a physical seat mapping) */}
+                        {!isTicketOnly && ticketSelections && ticketSelections.find(s => s.requiresSeat === false) && ticketSelections.filter(s => s.requiresSeat === false).map((sel, i) => (
+                            <div key={`lap-${i}`} style={{
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                padding: '12px',
+                                backgroundColor: '#171717',
+                                borderRadius: '12px',
+                                marginBottom: '8px',
+                                border: '1px solid #451a03'
+                            } as React.CSSProperties}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' } as React.CSSProperties}>
+                                    <div style={{
+                                        width: '40px',
+                                        height: '40px',
+                                        backgroundColor: '#451a03',
+                                        borderRadius: '8px',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        fontSize: '18px'
+                                    } as React.CSSProperties}>
+                                        👶
+                                    </div>
+                                    <div>
+                                        <div style={{ fontSize: '14px', fontWeight: '700', color: '#f59e0b' }}>
+                                            Lap Seat{sel.categoryLabel ? ` — ${sel.categoryLabel}` : ''}
+                                        </div>
+                                        <div style={{ fontSize: '10px', color: '#f59e0b', fontWeight: '900', textTransform: 'uppercase' }}>QTY: {sel.quantity}</div>
+                                    </div>
+                                </div>
+                                <div style={{ fontWeight: '900', fontSize: '14px', color: '#f59e0b' }}>{sel.price === 0 ? 'Free' : `$${sel.price * sel.quantity}`}</div>
+                            </div>
+                        ))}
                     </div>
                 </div>
 
