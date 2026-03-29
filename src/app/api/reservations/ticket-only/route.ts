@@ -44,11 +44,21 @@ export async function POST(req: Request) {
 
         const event = await prisma.event.findUnique({
             where: { id: eventId },
-            select: { isFree: true, name: true, ticketTypes: true } as any,
+            select: { isFree: true, name: true, ticketTypes: true, ordersClosed: true, ordersCloseAt: true } as any,
         }) as any
 
         if (!event) return NextResponse.json({ error: 'Event not found' }, { status: 404 })
         if (!event.isFree) return NextResponse.json({ error: 'This event is not free' }, { status: 400 })
+
+        // Orders-closed gate
+        if (event.ordersClosed) {
+            return NextResponse.json({ error: 'Orders for this event are closed' }, { status: 403 })
+        }
+        const ordersCloseAt: Date | null = event.ordersCloseAt ?? null
+        if (ordersCloseAt && new Date() >= ordersCloseAt) {
+            return NextResponse.json({ error: 'Ticket sales for this event have ended' }, { status: 403 })
+        }
+
 
         // Validate capacity for each requested ticket type
         const ticketTypesConfig = extractTicketTypesConfig(event.ticketTypes)

@@ -8,7 +8,7 @@ const MAX_ATTEMPTS = 5
 export async function POST(req: Request) {
     try {
         const body = await req.json()
-        const { otpId, code, firstName, lastName, email } = body
+        const { otpId, code, firstName, lastName, email, phone } = body
 
         if (!otpId || !code || !firstName || !email) {
             return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
@@ -61,6 +61,7 @@ export async function POST(req: Request) {
                     firstName,
                     lastName: lastName || '',
                     email,
+                    phone: phone || '8888888888',
                     eventId: otp.eventId,
                     total: 0,
                     status: 'CONFIRMED',

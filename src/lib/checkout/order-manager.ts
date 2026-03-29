@@ -51,6 +51,7 @@ export interface CreateSeatOrderInput {
     firstName: string
     lastName: string
     email: string
+    phone?: string
     eventId: string
     seatIds: string[]
     lockToken: string
@@ -63,6 +64,7 @@ export interface CreateTicketOrderInput {
     firstName: string
     lastName: string
     email: string
+    phone?: string
     eventId: string
     totalAmount: number
     totalQty: number
@@ -83,7 +85,7 @@ export interface CreateTicketOrderInput {
 export async function getOrCreateSeatOrder(
     input: CreateSeatOrderInput
 ): Promise<{ order: OrderRecord; isExisting: boolean }> {
-    const { firstName, lastName, email, eventId, seatIds, lockToken, totalAmount, ticketSelections, userId } = input
+    const { firstName, lastName, email, phone = '8888888888', eventId, seatIds, lockToken, totalAmount, ticketSelections, userId } = input
 
     // ── 1. Check for an existing PENDING order within the payment window ───────
     const cutoff = new Date(Date.now() - PENDING_ORDER_TTL_MS)
@@ -109,12 +111,12 @@ export async function getOrCreateSeatOrder(
     // ── 2. Create a new PENDING order using plain SQL to avoid stale Prisma types ─
     const [order] = await prisma.$queryRaw<OrderRecord[]>`
         INSERT INTO orders (
-            id, first_name, last_name, email, user_id, event_id,
+            id, first_name, last_name, email, phone, user_id, event_id,
             total, status, is_free, item_count, seat_ids, ticket_selections,
             created_by, updated_by, created_at, updated_at
         ) VALUES (
             gen_random_uuid(),
-            ${firstName}, ${lastName}, ${email},
+            ${firstName}, ${lastName}, ${email}, ${phone},
             ${userId ?? null}, ${eventId},
             ${totalAmount}, 'PENDING', false, ${seatIds.length},
             ${seatIds}::text[],
@@ -143,7 +145,7 @@ export async function getOrCreateTicketOrder(
     input: CreateTicketOrderInput,
     ticketTypesConfig: { name: string; maxTickets: number }[]
 ): Promise<{ order: OrderRecord; isExisting: boolean }> {
-    const { firstName, lastName, email, eventId, totalAmount, totalQty, ticketSelections, userId } = input
+    const { firstName, lastName, email, phone = '8888888888', eventId, totalAmount, totalQty, ticketSelections, userId } = input
 
     // ── 1. Check for an existing PENDING order ────────────────────────────────
     const cutoff = new Date(Date.now() - PENDING_ORDER_TTL_MS)
@@ -212,12 +214,12 @@ export async function getOrCreateTicketOrder(
 
         const [newOrder] = await tx.$queryRaw<OrderRecord[]>`
             INSERT INTO orders (
-                id, first_name, last_name, email, user_id, event_id,
+                id, first_name, last_name, email, phone, user_id, event_id,
                 total, status, is_free, item_count, seat_ids, ticket_selections,
                 created_by, updated_by, created_at, updated_at
             ) VALUES (
                 gen_random_uuid(),
-                ${firstName}, ${lastName}, ${email},
+                ${firstName}, ${lastName}, ${email}, ${phone},
                 ${userId ?? null}, ${eventId},
                 ${totalAmount}, 'PENDING', false, ${totalQty},
                 ARRAY[]::text[],

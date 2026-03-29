@@ -9,6 +9,7 @@ import EventPendingReviewEmail from '@/emails/EventPendingReview';
 import EventPublishedEmail from '@/emails/EventPublished';
 import EventCancelledEmail from '@/emails/EventCancelled';
 import EventCancellationRequestedEmail from '@/emails/EventCancellationRequested';
+import EventTimeChangedEmail from '@/emails/EventTimeChanged';
 import * as React from 'react';
 
 const resend = process.env.RESEND_API_KEY
@@ -262,6 +263,85 @@ export const mailer = {
             }
         } catch (error) {
             console.error('Failed to send event cancellation emails:', error);
+        }
+    },
+
+    async sendEventTimeChangedBulk(
+        data: {
+            eventId: string;
+            eventName: string;
+            oldStart: string;
+            oldEnd: string;
+            newStart: string;
+            newEnd: string;
+            timezone: string;
+        }
+    ) {
+        if (!resend) {
+            console.log(`[MOCK EMAIL] Event time change for "${data.eventName}" — notifying all customers`);
+            return;
+        }
+
+        // 1. Fetch all confirmed/paid orders for this event to get recipient list
+        const prisma = (await import('@/lib/prisma')).default;
+        const event = await prisma.event.findUnique({
+            where: { id: data.eventId },
+            select: { 
+                organization: { select: { email: true } },
+                cancellationContactEmail: true 
+            }
+        });
+
+        const contactEmail = event?.cancellationContactEmail || event?.organization?.email || FROM_EMAIL;
+
+        const orders = await prisma.order.findMany({
+            where: { 
+                eventId: data.eventId,
+                status: { in: ['CONFIRMED', 'PAID', 'MANUAL_RESERVED'] }
+            },
+            select: { email: true, firstName: true }
+        });
+
+        if (!orders.length) return;
+
+        // Deduplicate by email
+        const recipients = Array.from(new Map(orders.map(o => [o.email?.toLowerCase(), { email: o.email!, name: o.firstName }])).values())
+            .filter(r => !!r.email);
+
+        const subject = `Schedule Updated: ${data.eventName}`;
+        const entityRefId = `event-time-${data.eventId}-${Date.now()}`;
+
+        const buildPayload = async (r: { email: string; name?: string }) => {
+            const html = await render(
+                React.createElement(EventTimeChangedEmail, { ...data, recipientName: r.name, contactEmail })
+            );
+            return {
+                from: FROM_EMAIL,
+                to: r.email,
+                subject,
+                html,
+                headers: {
+                    'List-Unsubscribe': `<mailto:${contactEmail}?subject=Unsubscribe%20from%20${encodeURIComponent(data.eventName)}>`,
+                    'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+                    'Precedence': 'bulk',
+                    'X-Entity-Ref-ID': entityRefId,
+                },
+                replyTo: contactEmail,
+            };
+        };
+
+        try {
+            const allPayloads = await Promise.all(recipients.map(buildPayload));
+            const CHUNK = 50;
+            for (let i = 0; i < allPayloads.length; i += CHUNK) {
+                const chunk = allPayloads.slice(i, i + CHUNK);
+                await resend.batch.send(chunk as any);
+                if (i + CHUNK < allPayloads.length) {
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                }
+            }
+        } catch (error) {
+            console.error('Failed to send event time change emails:', error);
         }
     },
 };

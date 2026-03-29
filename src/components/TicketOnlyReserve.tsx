@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useRef } from "react"
+import React, { useState, useEffect, useRef } from "react"
 import { useRealtimeSoldCounts } from "@/hooks/useRealtimeSoldCounts"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -14,7 +14,7 @@ import { StatusDialog } from "@/components/ui/StatusDialog"
 import { cn } from "@/lib/utils"
 import {
     Ticket, Minus, Plus, Loader2, Mail, ShieldCheck,
-    RefreshCw, AlertCircle, AlertTriangle, ArrowRight, Baby, Download, FileText,
+    RefreshCw, AlertCircle, AlertTriangle, ArrowRight, Baby, Download, FileText, Lock
 } from "lucide-react"
 import TermsAndConditionsModal from "@/components/TermsAndConditionsModal"
 import { loadStripe, type Stripe } from "@stripe/stripe-js"
@@ -130,12 +130,12 @@ function OtpStep({
         Math.max(0, Math.floor((new Date(expiresAt).getTime() - Date.now()) / 1000))
     )
 
-    useState(() => {
+    useEffect(() => {
         const interval = setInterval(() => {
             setSecondsLeft(s => Math.max(0, s - 1))
         }, 1000)
         return () => clearInterval(interval)
-    })
+    }, [])
 
     const mins = Math.floor(secondsLeft / 60)
     const secs = String(secondsLeft % 60).padStart(2, "0")
@@ -227,6 +227,7 @@ const contactSchema = z.object({
     firstName: z.string().min(2, "First name is required"),
     lastName: z.string().min(1, "Last name is required"),
     email: z.string().email("Invalid email address"),
+    phone: z.string().regex(/^\d{10}$/, "Phone number must be exactly 10 digits"),
 })
 type ContactData = z.infer<typeof contactSchema>
 
@@ -252,6 +253,7 @@ interface Props {
     refundable?: boolean
     /** Called whenever the total selected quantity changes (used by mobile sheet to show count on button) */
     onTotalChange?: (total: number) => void
+    salesClosed?: boolean
 }
 
 export default function TicketOnlyReserve({
@@ -268,6 +270,7 @@ export default function TicketOnlyReserve({
     faqs = [],
     refundable,
     onTotalChange,
+    salesClosed,
 }: Props) {
     const { data: session } = authClient.useSession()
     const [termsOpen, setTermsOpen] = useState(false)
@@ -322,14 +325,26 @@ export default function TicketOnlyReserve({
     const [lapPolicyAcknowledged, setLapPolicyAcknowledged] = useState(false)
     const [pendingLapAction, setPendingLapAction] = useState<{ typeName: string; catLabel: string; val: number } | null>(null)
 
-    const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<ContactData>({
+    const { register, handleSubmit, watch, setValue, formState: { errors, isSubmitting } } = useForm<ContactData>({
         resolver: zodResolver(contactSchema),
         defaultValues: {
             firstName: session?.user?.name?.split(" ")[0] || "",
             lastName: session?.user?.name?.split(" ").slice(1).join(" ") || "",
             email: session?.user?.email || "",
+            phone: "",
         },
     })
+
+    const formatPhone = (val: string) => {
+        if (!val) return '';
+        let digits = val.replace(/\D/g, '');
+        if (digits.startsWith('1') && digits.length > 10) digits = digits.slice(1);
+        digits = digits.slice(0, 10);
+        
+        if (digits.length <= 3) return `+1 (${digits}`;
+        if (digits.length <= 6) return `+1 (${digits.slice(0, 3)}) ${digits.slice(3)}`;
+        return `+1 (${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+    }
 
     // ── Quantity setters ───────────────────────────────────────────────────────
 
@@ -477,6 +492,7 @@ export default function TicketOnlyReserve({
                     email: data.email,
                     firstName: data.firstName,
                     lastName: data.lastName,
+                    phone: data.phone,
                     ticketSelections: selections,
                 }),
             })
@@ -499,6 +515,7 @@ export default function TicketOnlyReserve({
                     firstName: data.firstName,
                     lastName: data.lastName,
                     email: data.email,
+                    phone: data.phone,
                     eventId,
                     ticketSelections: selections,
                 }),
@@ -534,6 +551,7 @@ export default function TicketOnlyReserve({
                     email: data.email,
                     firstName: data.firstName,
                     lastName: data.lastName,
+                    phone: data.phone,
                     ticketSelections: selections,
                 }),
             })
@@ -610,6 +628,22 @@ export default function TicketOnlyReserve({
                             Back to Event
                         </a>
                     </Button>
+                </div>
+            </div>
+        )
+    }
+
+    if (salesClosed) {
+        return (
+            <div className={cn("w-full", !compact && "max-w-lg mx-auto")}>
+                <div className="flex flex-col items-center gap-3 p-5 rounded-2xl border border-rose-500/20 bg-rose-500/[0.05]">
+                    <div className="flex items-center justify-center w-12 h-12 rounded-full bg-rose-500/10 border border-rose-500/20">
+                        <Lock size={20} className="text-rose-400" />
+                    </div>
+                    <div className="text-center">
+                        <p className="text-sm font-black uppercase tracking-widest text-rose-400">Sales Closed</p>
+                        <p className="text-xs text-gray-500 mt-1">Ticket sales for this event have ended.</p>
+                    </div>
                 </div>
             </div>
         )
@@ -939,15 +973,33 @@ export default function TicketOnlyReserve({
                                         {errors.lastName && <p className="text-red-500 text-xs">{errors.lastName.message}</p>}
                                     </div>
                                 </div>
-                                <div className="grid gap-1.5">
-                                    <Label className="text-[10px] font-black uppercase tracking-widest text-emerald-500">Email Address</Label>
-                                    <Input
-                                        type="email"
-                                        placeholder="john@example.com"
-                                        {...register("email")}
-                                        className={cn("h-11 rounded-xl bg-neutral-900 border-neutral-800 text-white placeholder:text-neutral-600 focus-visible:ring-emerald-500/30 focus-visible:border-emerald-500/50", errors.email && "border-red-500")}
-                                    />
-                                    {errors.email && <p className="text-red-500 text-xs">{errors.email.message}</p>}
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div className="grid gap-1.5">
+                                        <Label className="text-[10px] font-black uppercase tracking-widest text-emerald-500">Email Address</Label>
+                                        <Input
+                                            type="email"
+                                            placeholder="john@example.com"
+                                            {...register("email")}
+                                            className={cn("h-11 rounded-xl bg-neutral-900 border-neutral-800 text-white placeholder:text-neutral-600 focus-visible:ring-emerald-500/30 focus-visible:border-emerald-500/50", errors.email && "border-red-500")}
+                                        />
+                                        {errors.email && <p className="text-red-500 text-xs">{errors.email.message}</p>}
+                                    </div>
+                                    <div className="grid gap-1.5">
+                                        <Label className="text-[10px] font-black uppercase tracking-widest text-emerald-500">Phone</Label>
+                                        <Input
+                                            type="tel"
+                                            placeholder="+1 (888) 888-8888"
+                                            value={formatPhone(watch('phone') || '')}
+                                            onChange={(e) => {
+                                                let raw = e.target.value;
+                                                let digits = raw.replace(/\D/g, '');
+                                                if (digits.startsWith('1') && digits.length > 10) digits = digits.slice(1);
+                                                setValue('phone', digits.slice(0, 10), { shouldValidate: !!watch('phone') });
+                                            }}
+                                            className={cn("h-11 rounded-xl bg-neutral-900 border-neutral-800 text-white placeholder:text-neutral-600 focus-visible:ring-emerald-500/30 focus-visible:border-emerald-500/50", errors.phone && "border-red-500")}
+                                        />
+                                        {errors.phone && <p className="text-red-500 text-xs">{errors.phone.message}</p>}
+                                    </div>
                                 </div>
                                 {isFree && (
                                     <div className="flex items-center gap-3 p-3.5 bg-emerald-500/5 border border-emerald-500/20 rounded-xl">

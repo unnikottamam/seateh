@@ -45,6 +45,8 @@ export async function GET(
             hasGateway,
             eventType: typedEvent.eventType || 'SEAT_SELECTION',
             ticketTypes: typedEvent.ticketTypes || null,
+            ordersClosed: typedEvent.ordersClosed ?? false,
+            ordersCloseAt: typedEvent.ordersCloseAt ?? null,
             location: undefined,
             organization: undefined,
             paymentGateway: undefined,
@@ -68,11 +70,42 @@ export async function PUT(
 
         const body = await request.json();
 
+        // Fetch existing event for validation
+        const existing = await prisma.event.findUnique({
+            where: { id },
+            select: {
+                organizationId: true,
+                startDate: true,
+                endDate: true,
+                timezone: true,
+                _count: { select: { orders: { where: { status: { in: ['CONFIRMED', 'PAID', 'MANUAL_RESERVED'] } } } } }
+            }
+        });
+
+        if (!existing) return NextResponse.json({ error: 'Event not found' }, { status: 404 });
+
         // If organization, ensure it's their event
         if ((session?.user as any)?.role === 'ORGANIZATION') {
-            const existing = await prisma.event.findUnique({ where: { id }, select: { organizationId: true } });
-            if (!existing || existing.organizationId !== session.user.id) {
+            if (existing.organizationId !== session.user.id) {
                 return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+            }
+        }
+
+        const dateChanged = (body.startDate && new Date(body.startDate).getTime() !== new Date(existing.startDate).getTime()) ||
+                          (body.endDate && new Date(body.endDate).getTime() !== new Date(existing.endDate).getTime());
+
+        if (dateChanged) {
+            // ── 1. 7-Day Lockdown Check ──────────────────────────────────────
+            // Check if the current event is starting within 7 days.
+            // We use the event's timezone to determine "today".
+            const now = new Date();
+            const startLimit = new Date(existing.startDate);
+            startLimit.setDate(startLimit.getDate() - 7);
+
+            if (now > startLimit) {
+                return NextResponse.json({
+                    error: 'Cannot change event dates/times within 7 days of the event start.'
+                }, { status: 400 });
             }
         }
 
@@ -140,9 +173,30 @@ export async function PUT(
                 ticketTypes: body.ticketTypes !== undefined ? body.ticketTypes : undefined,
                 isFree: body.isFree !== undefined ? !!body.isFree : undefined,
                 paymentGatewayId: body.paymentGatewayId !== undefined ? body.paymentGatewayId : undefined,
+                // ordersCloseAt is stored as UTC; the client sends an ISO string already converted from event tz
+                ordersCloseAt: body.ordersCloseAt ? new Date(body.ordersCloseAt) : undefined,
                 updatedBy: session.user.id,
             } as any
         });
+
+        // ── 2. Trigger Bulk Email if dates changed and orders exist ──────────
+        if (dateChanged && existing._count.orders > 0) {
+            try {
+                const { mailer } = await import('@/lib/mailer');
+                // Fires asynchronously — we don't await the entire bulk send to avoid timing out the PUT
+                mailer.sendEventTimeChangedBulk({
+                    eventId: id,
+                    oldStart: existing.startDate.toISOString(),
+                    oldEnd: existing.endDate.toISOString(),
+                    newStart: updatedEvent.startDate.toISOString(),
+                    newEnd: updatedEvent.endDate.toISOString(),
+                    timezone: updatedEvent.timezone,
+                    eventName: updatedEvent.name
+                }).catch((err: any) => console.error('[sendEventTimeChangedBulk] async error:', err));
+            } catch (err) {
+                console.error('Failed to trigger bulk email:', err);
+            }
+        }
 
         return NextResponse.json(updatedEvent);
     } catch (error: any) {

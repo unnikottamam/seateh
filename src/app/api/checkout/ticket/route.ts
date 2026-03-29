@@ -28,10 +28,11 @@ export async function POST(request: Request) {
     try {
         const session = await auth.api.getSession({ headers: await headers() })
         const body = await request.json()
-        const { firstName, lastName, email, eventId, ticketSelections } = body as {
+        const { firstName, lastName, email, phone, eventId, ticketSelections } = body as {
             firstName: string
             lastName: string
             email: string
+            phone: string
             eventId: string
             ticketSelections: OrderTicketSelection[]
         }
@@ -88,6 +89,7 @@ export async function POST(request: Request) {
                     firstName: firstName.trim(),
                     lastName: (lastName ?? '').trim() || 'N/A',
                     email: email.trim().toLowerCase(),
+                    phone,
                     eventId,
                     totalAmount,
                     totalQty,

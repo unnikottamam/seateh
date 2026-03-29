@@ -12,9 +12,10 @@ export interface DateTimePickerProps {
     onChange: (value: string) => void
     label?: string
     error?: string
+    disabled?: boolean
 }
 
-export default function DateTimePicker({ value, onChange, label, error }: DateTimePickerProps) {
+export default function DateTimePicker({ value, onChange, label, error, disabled }: DateTimePickerProps) {
     const [isOpen, setIsOpen] = React.useState(false)
 
     const current = value ? new Date(value) : new Date()
@@ -63,10 +64,12 @@ export default function DateTimePicker({ value, onChange, label, error }: DateTi
                 trigger={
                     <button
                         type="button"
+                        disabled={disabled}
                         className={cn(
                             "flex h-11 w-full items-center justify-between rounded-xl border border-neutral-800 bg-neutral-950 px-4 py-2 text-sm text-white transition-all hover:border-neutral-700 focus:outline-none focus:ring-1 focus:ring-emerald-500/50 focus:border-emerald-500/50",
                             !value && "text-gray-600",
-                            error && "border-red-500/50 ring-1 ring-red-500/20"
+                            error && "border-red-500/50 ring-1 ring-red-500/20",
+                            disabled && "opacity-50 cursor-not-allowed hover:border-neutral-800"
                         )}
                     >
                         <div className="flex items-center gap-3">

@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, LayoutGrid, Ticket, ChevronDown, ChevronRight, Pencil, Globe, CreditCard, AlertTriangle } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import { Select } from "@/components/ui/select";
 import DateTimePicker from "@/components/ui/date-time-picker";
 import RichTextEditor from "@/components/ui/RichTextEditor";
@@ -100,6 +100,8 @@ interface Event {
     faqItems?: FaqItem[] | null
     ticketTypes?: unknown | null
     status?: string
+    ordersCloseAt?: string | null
+    orderCount?: number
 }
 
 interface Location {
@@ -125,6 +127,53 @@ export interface EventDialogProps {
     initialEventType?: "SEAT_SELECTION" | "TICKET_ONLY"
 }
 
+/**
+ * Convert a UTC ISO datetime string to a datetime-local input value
+ * displayed in the given event timezone.
+ * e.g. "2026-04-01T18:00:00.000Z" + "America/Vancouver" → "2026-04-01T11:00"
+ */
+function utcToEventLocalDatetimeInput(utcIso: string, tz: string): string {
+    try {
+        const d = new Date(utcIso);
+        // Format in the target tz using Intl, then convert to datetime-local format
+        const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: tz,
+            year: 'numeric', month: '2-digit', day: '2-digit',
+            hour: '2-digit', minute: '2-digit', hour12: false,
+        }).formatToParts(d);
+        const get = (t: string) => parts.find(p => p.type === t)?.value ?? '00';
+        return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}`;
+    } catch {
+        return '';
+    }
+}
+
+/**
+ * Convert a datetime-local input value (interpreted as being in the given event timezone)
+ * back to a UTC ISO string for storage.
+ * e.g. "2026-04-01T11:00" + "America/Vancouver" → "2026-04-01T18:00:00.000Z"
+ */
+function eventLocalDatetimeInputToUtc(localDatetime: string, tz: string): string {
+    try {
+        if (!localDatetime) return '';
+        // Use Temporal-polyfill approach via Intl to get offset, then subtract
+        // Simple approach: create a dummy date in UTC, measure the offset at that point
+        const naive = new Date(localDatetime + ':00');
+        // Get the UTC time that corresponds to localDatetime in tz
+        // We iterate: find the UTC offset at the naive time, adjust, re-check once
+        const getOffsetMs = (d: Date) => {
+            const utcStr = d.toLocaleString('en-US', { timeZone: 'UTC' });
+            const tzStr = d.toLocaleString('en-US', { timeZone: tz });
+            return new Date(utcStr).getTime() - new Date(tzStr).getTime();
+        };
+        const offsetMs = getOffsetMs(naive);
+        const approx = new Date(naive.getTime() + offsetMs);
+        return approx.toISOString();
+    } catch {
+        return '';
+    }
+}
+
 export default function EventDialog({
     open,
     onOpenChange,
@@ -147,6 +196,9 @@ export default function EventDialog({
     // For edit mode: whether the ticket config section is expanded for editing
     const [ticketConfigEditing, setTicketConfigEditing] = useState(false);
 
+    // ordersCloseAt stored as a datetime-local string in the EVENT's timezone for display
+    const [ordersCloseAt, setOrdersCloseAt] = useState<string>('');
+
     const [gateways, setGateways] = useState<{ id: string; label: string; publishableKey: string; isDefault: boolean }[]>([]);
     const [gatewaysLoading, setGatewaysLoading] = useState(false);
 
@@ -158,6 +210,8 @@ export default function EventDialog({
         type: StatusDialogType
         title: string
         description: string
+        onConfirm?: () => void
+        action?: React.ReactNode
     }>({ open: false, type: "error", title: "", description: "" });
 
     const { register, handleSubmit, reset, setValue, watch, formState: { errors, isSubmitting } } = useForm<EventFormValues>({
@@ -197,7 +251,30 @@ export default function EventDialog({
         }
     }, [nameValue, isEdit, setValue]);
 
+    // Auto-populate ordersCloseAt to 24h before startDate when empty
+    useEffect(() => {
+        if (!ordersCloseAt && startDateValue) {
+            try {
+                const tz = timezoneValue || 'America/Vancouver';
+                const d = new Date(startDateValue);
+                d.setHours(d.getHours() - 24);
+                if (!isNaN(d.getTime())) {
+                    setOrdersCloseAt(utcToEventLocalDatetimeInput(d.toISOString(), tz));
+                }
+            } catch (e) { }
+        }
+    }, [startDateValue, timezoneValue, ordersCloseAt]);
+
     const [lastResetKey, setLastResetKey] = useState<string | null>(null);
+
+    const isLockedForEditing = useMemo(() => {
+        if (!isEdit || !event?.startDate) return false;
+        const now = new Date();
+        const start = new Date(event.startDate);
+        const limit = new Date(start);
+        limit.setDate(limit.getDate() - 7);
+        return now > limit;
+    }, [isEdit, event?.startDate]);
 
     useEffect(() => {
         const currentKey = open ? `${open}-${event?.id || 'new'}` : null;
@@ -212,8 +289,8 @@ export default function EventDialog({
                     eventType: (event.eventType as any) || "SEAT_SELECTION",
                     name: event.name,
                     slug: event.slug || "",
-                    startDate: event.startDate,
-                    endDate: event.endDate || event.startDate,
+                    startDate: utcToEventLocalDatetimeInput(event.startDate, event.timezone || "America/Vancouver"),
+                    endDate: utcToEventLocalDatetimeInput(event.endDate || event.startDate, event.timezone || "America/Vancouver"),
                     timezone: event.timezone || "America/Vancouver",
                     image: event.image || null,
                     description: event.description || "",
@@ -228,6 +305,12 @@ export default function EventDialog({
                 setTicketConfig(normaliseTicketConfig(event.ticketTypes));
                 setTicketStep('details');
                 setTicketConfigEditing(false);
+                // Populate ordersCloseAt: convert the stored UTC value to the event's local tz for display
+                if (event.ordersCloseAt) {
+                    setOrdersCloseAt(utcToEventLocalDatetimeInput(event.ordersCloseAt, event.timezone || 'America/Vancouver'));
+                } else {
+                    setOrdersCloseAt('');
+                }
                 // Fetch order constraints for TICKET_ONLY events so prices/types can be protected
                 if ((event.eventType || 'SEAT_SELECTION') === 'TICKET_ONLY') {
                     fetch(`/api/events/${event.id}/constraints`)
@@ -259,6 +342,7 @@ export default function EventDialog({
                 });
                 setFaqItems([]);
                 setTicketConstraints(undefined);
+                setOrdersCloseAt('');
                 setTicketConfig(
                     (initialEventType || "SEAT_SELECTION") === "TICKET_ONLY"
                         ? { version: 2, categories: [], ticketTypes: [{ name: "Regular", maxTickets: 100, description: "", basePrice: 0, prices: {}, disabledCategories: [] }] }
@@ -309,6 +393,28 @@ export default function EventDialog({
 
 
     const onSubmit = async (data: EventFormValues) => {
+        // Check for date changes if event has orders
+        const ordersCount = event?.orderCount ?? 0;
+        const currentStartLocal = event ? utcToEventLocalDatetimeInput(event.startDate, event.timezone) : '';
+        const currentEndLocal = event ? utcToEventLocalDatetimeInput(event.endDate, event.timezone) : '';
+        
+        const dateChanged = isEdit && (data.startDate !== currentStartLocal || data.endDate !== currentEndLocal);
+
+        if (dateChanged && ordersCount > 0) {
+            setStatusConfig({
+                open: true,
+                type: 'confirm',
+                title: 'Confirm Schedule Change',
+                description: `This event has ${ordersCount} existing order(s). Saving this change will automatically notify all ticket holders via email. Do you want to proceed?`,
+                onConfirm: () => performSubmit(data),
+            });
+            return;
+        }
+
+        await performSubmit(data);
+    };
+
+    const performSubmit = async (data: EventFormValues) => {
         try {
             // Client-side price floor validation for TICKET_ONLY events
             if (data.eventType === 'TICKET_ONLY' && ticketConstraints) {
@@ -342,6 +448,15 @@ export default function EventDialog({
                 }
             }
 
+            if (!ordersCloseAt) {
+                setStatusConfig({
+                    open: true, type: 'error',
+                    title: 'Missing Required Field',
+                    description: 'Order Cutoff Time is mandatory.',
+                });
+                return;
+            }
+
             const url = isEdit ? `/api/events/${event?.id}` : '/api/events';
             const method = isEdit ? 'PUT' : 'POST';
 
@@ -353,6 +468,8 @@ export default function EventDialog({
                     faqItems,
                     ticketTypes: ticketConfig,
                     isFree: data.isFree ?? false,
+                    // Convert ordersCloseAt from event-tz datetime-local string back to UTC ISO
+                    ordersCloseAt: eventLocalDatetimeInputToUtc(ordersCloseAt, data.timezone || timezoneValue || 'America/Vancouver'),
                 }),
             });
 
@@ -686,18 +803,36 @@ export default function EventDialog({
                                 )}
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <DateTimePicker
-                                        label="Start Date & Time"
-                                        value={startDateValue}
-                                        onChange={(val) => setValue("startDate", val, { shouldValidate: true })}
-                                        error={errors.startDate?.message}
-                                    />
-                                    <DateTimePicker
-                                        label="End Date & Time"
-                                        value={endDateValue}
-                                        onChange={(val) => setValue("endDate", val, { shouldValidate: true })}
-                                        error={errors.endDate?.message}
-                                    />
+                                    <div className="space-y-2">
+                                        <DateTimePicker
+                                            label="Start Date & Time"
+                                            value={startDateValue}
+                                            onChange={(val) => setValue("startDate", val, { shouldValidate: true })}
+                                            error={errors.startDate?.message}
+                                            disabled={isLockedForEditing}
+                                        />
+                                        {isLockedForEditing && (
+                                            <p className="mt-1.5 text-[10px] font-bold text-amber-500/90 flex items-center gap-1.5 bg-amber-500/5 px-2.5 py-1.5 rounded-md border border-amber-500/10">
+                                                <AlertTriangle size={12} className="shrink-0" />
+                                                Locked (event starts in &lt; 7 days)
+                                            </p>
+                                        )}
+                                    </div>
+                                    <div className="space-y-2">
+                                        <DateTimePicker
+                                            label="End Date & Time"
+                                            value={endDateValue}
+                                            onChange={(val) => setValue("endDate", val, { shouldValidate: true })}
+                                            error={errors.endDate?.message}
+                                            disabled={isLockedForEditing}
+                                        />
+                                        {isLockedForEditing && (
+                                            <p className="mt-1.5 text-[10px] font-bold text-amber-500/90 flex items-center gap-1.5 bg-amber-500/5 px-2.5 py-1.5 rounded-md border border-amber-500/10">
+                                                <AlertTriangle size={12} className="shrink-0" />
+                                                Locked for upcoming events
+                                            </p>
+                                        )}
+                                    </div>
                                 </div>
 
                                 <div className="space-y-2">
@@ -711,6 +846,44 @@ export default function EventDialog({
                                         searchable
                                     />
                                     {errors.timezone && <p className="text-red-500 text-xs mt-1 ml-1">{errors.timezone.message}</p>}
+                                </div>
+
+                                {/* Orders Close At */}
+                                <div className="space-y-2">
+                                    <div className="flex justify-between items-center mb-1">
+                                        <Label htmlFor="ordersCloseAt" className="text-sm font-medium text-gray-300">
+                                            Order Cutoff Time <span className="text-rose-500">*</span>
+                                            <span className="ml-2 text-[10px] font-black uppercase tracking-widest text-gray-500">
+                                                (in event timezone)
+                                            </span>
+                                        </Label>
+                                        {startDateValue && timezoneValue && (
+                                            <button
+                                                type="button"
+                                                className="text-[10px] font-black uppercase tracking-widest text-emerald-400 hover:text-emerald-300 transition-colors"
+                                                onClick={() => {
+                                                    // Set to 48 hrs before startDate, in the event's timezone
+                                                    try {
+                                                        const startUtc = new Date(startDateValue);
+                                                        const cutoffUtc = new Date(startUtc.getTime() - 48 * 60 * 60 * 1000);
+                                                        setOrdersCloseAt(utcToEventLocalDatetimeInput(cutoffUtc.toISOString(), timezoneValue));
+                                                    } catch { /* ignore */ }
+                                                }}
+                                            >
+                                                Set to 48h before start
+                                            </button>
+                                        )}
+                                    </div>
+                                    <input
+                                        id="ordersCloseAt"
+                                        type="datetime-local"
+                                        value={ordersCloseAt}
+                                        onChange={e => setOrdersCloseAt(e.target.value)}
+                                        className="w-full h-11 bg-neutral-900 border border-neutral-800 rounded-xl px-4 text-sm text-white focus:outline-none focus:border-amber-500/50 focus:ring-1 focus:ring-amber-500/20 transition-all [color-scheme:dark]"
+                                    />
+                                    <p className="text-[10px] text-gray-500 ml-1">
+                                        New ticket purchases will be blocked after this date/time (based on event timezone: {timezoneValue || 'America/Vancouver'}). Leave blank for no automatic cutoff.
+                                    </p>
                                 </div>
 
                                 <div className="space-y-2">

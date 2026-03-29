@@ -5,7 +5,7 @@ import TicketTypesPricing from '@/components/TicketTypesPricing';
 import TicketOnlyReserve from '@/components/TicketOnlyReserve';
 import { normaliseTicketConfig } from '@/lib/ticketConfig';
 import TicketOnlyMobileSheet from '@/components/TicketOnlyMobileSheet';
-import { Calendar, MapPin, Ticket, ShieldCheck, ArrowLeft, Clock, HelpCircle, Info, Users, Shield, CreditCard, AlertCircle, CheckCircle, Ban, Camera, Music, Star, Gift, Phone, Baby, Car } from 'lucide-react';
+import { Calendar, MapPin, Ticket, ShieldCheck, ArrowLeft, Clock, HelpCircle, Info, Users, Shield, CreditCard, AlertCircle, CheckCircle, Ban, Camera, Music, Star, Gift, Phone, Baby, Car, Lock } from 'lucide-react';
 
 const FAQ_ICON_MAP: Record<string, any> = {
     HelpCircle, Info, Calendar, Clock, MapPin, Ticket, Users, Shield,
@@ -253,6 +253,11 @@ export default async function EventPage({ params }: { params: PageParams }) {
     const requiredQuestions = new Set(requiredFaqItems.map(f => f.question.toLowerCase()));
     const extraEventFaqs = eventFaqItems.filter(f => !requiredQuestions.has(f.question.toLowerCase()));
     const mergedFaqItems = [...requiredFaqItems, ...extraEventFaqs];
+
+    // Sales closed check — UTC comparison (ordersCloseAt is stored as UTC)
+    const ordersClosed: boolean = typedEvent.ordersClosed === true;
+    const ordersCloseAt: Date | null = typedEvent.ordersCloseAt ? new Date(typedEvent.ordersCloseAt) : null;
+    const salesClosed = ordersClosed || (ordersCloseAt !== null && new Date() >= ordersCloseAt);
 
     return (
         <div className="min-h-screen bg-[#060606] text-white">
@@ -515,25 +520,38 @@ export default async function EventPage({ params }: { params: PageParams }) {
                                         faqs={mergedFaqItems}
                                         refundable={typedEvent.refundable}
                                         compact
+                                        salesClosed={salesClosed}
                                     />
                                 </div>
                             ) : (
                                 <div className="space-y-4">
-                                    <Button
-                                        asChild
-                                        className="w-full p-0 h-auto overflow-hidden rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white transition-all duration-300 shadow-xl shadow-emerald-600/20 border-none group"
-                                    >
-                                        <Link href={`/events/${orgSlug}/${eventSlug}/reserve`} className="flex items-center justify-center gap-3 px-4 h-14 w-full">
-                                            <div className="flex items-center justify-center w-8 h-8 rounded-full bg-white text-emerald-600 group-hover:scale-110 transition-transform duration-300 shadow-lg shadow-black/10">
-                                                <Ticket size={14} fill="currentColor" />
+                                    {salesClosed ? (
+                                        <div className="flex flex-col items-center gap-3 p-5 rounded-2xl border border-rose-500/20 bg-rose-500/[0.05]">
+                                            <div className="flex items-center justify-center w-12 h-12 rounded-full bg-rose-500/10 border border-rose-500/20">
+                                                <Lock size={20} className="text-rose-400" />
                                             </div>
-                                            <span className="text-sm font-black uppercase tracking-widest italic">
-                                                {typedEvent.isFree ? 'Get Tickets' : 'Buy Tickets'}
-                                            </span>
-                                        </Link>
-                                    </Button>
+                                            <div className="text-center">
+                                                <p className="text-sm font-black uppercase tracking-widest text-rose-400">Sales Closed</p>
+                                                <p className="text-xs text-gray-500 mt-1">Ticket sales for this event have ended.</p>
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <Button
+                                            asChild
+                                            className="w-full p-0 h-auto overflow-hidden rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white transition-all duration-300 shadow-xl shadow-emerald-600/20 border-none group"
+                                        >
+                                            <Link href={`/events/${orgSlug}/${eventSlug}/reserve`} className="flex items-center justify-center gap-3 px-4 h-14 w-full">
+                                                <div className="flex items-center justify-center w-8 h-8 rounded-full bg-white text-emerald-600 group-hover:scale-110 transition-transform duration-300 shadow-lg shadow-black/10">
+                                                    <Ticket size={14} fill="currentColor" />
+                                                </div>
+                                                <span className="text-sm font-black uppercase tracking-widest italic">
+                                                    {typedEvent.isFree ? 'Get Tickets' : 'Buy Tickets'}
+                                                </span>
+                                            </Link>
+                                        </Button>
+                                    )}
 
-                                    {minPrice !== null && (
+                                    {minPrice !== null && !salesClosed && (
                                         <div className="flex items-baseline gap-1.5 px-1">
                                             <span className="text-xs text-gray-500 font-medium">Tickets starting from</span>
                                             <span className="text-lg font-black text-emerald-400">
@@ -563,10 +581,11 @@ export default async function EventPage({ params }: { params: PageParams }) {
                             soldCounts={soldCounts}
                             orgSlug={orgSlug}
                             eventSlug={eventSlug}
+                            salesClosed={salesClosed}
                         />
                     ) : (
                         <>
-                            {minPrice !== null && (
+                            {!salesClosed && minPrice !== null && (
                                 <div className="flex flex-col shrink-0">
                                     <span className="text-[10px] font-black uppercase tracking-widest text-gray-500">From</span>
                                     <span className="text-lg font-black text-emerald-400 leading-tight">
@@ -574,17 +593,24 @@ export default async function EventPage({ params }: { params: PageParams }) {
                                     </span>
                                 </div>
                             )}
-                            <Button
-                                asChild
-                                className="flex-1 p-0 h-auto overflow-hidden rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-lg shadow-emerald-600/20 border-none group"
-                            >
-                                <Link href={`/events/${orgSlug}/${eventSlug}/reserve`} className="flex items-center justify-center gap-2.5 h-12 w-full">
-                                    <div className="flex items-center justify-center w-7 h-7 rounded-full bg-white text-emerald-600 group-hover:scale-110 transition-transform shadow-md">
-                                        <Ticket size={13} fill="currentColor" />
-                                    </div>
-                                    <span className="text-sm font-black uppercase tracking-widest italic">Buy Tickets</span>
-                                </Link>
-                            </Button>
+                            {salesClosed ? (
+                                <div className="flex-1 flex items-center justify-center gap-2 h-12 rounded-xl border border-rose-500/20 bg-rose-500/[0.08]">
+                                    <Lock size={14} className="text-rose-400" />
+                                    <span className="text-sm font-black uppercase tracking-widest text-rose-400">Sales Closed</span>
+                                </div>
+                            ) : (
+                                <Button
+                                    asChild
+                                    className="flex-1 p-0 h-auto overflow-hidden rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-lg shadow-emerald-600/20 border-none group"
+                                >
+                                    <Link href={`/events/${orgSlug}/${eventSlug}/reserve`} className="flex items-center justify-center gap-2.5 h-12 w-full">
+                                        <div className="flex items-center justify-center w-7 h-7 rounded-full bg-white text-emerald-600 group-hover:scale-110 transition-transform shadow-md">
+                                            <Ticket size={13} fill="currentColor" />
+                                        </div>
+                                        <span className="text-sm font-black uppercase tracking-widest italic">Buy Tickets</span>
+                                    </Link>
+                                </Button>
+                            )}
                         </>
                     )}
                 </div>

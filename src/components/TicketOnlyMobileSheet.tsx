@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react"
 import { createPortal } from "react-dom"
-import { Ticket, Pencil, X } from "lucide-react"
+import { Ticket, Pencil, X, Lock } from "lucide-react"
 import TicketOnlyReserve from "@/components/TicketOnlyReserve"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -17,6 +17,7 @@ interface Props {
     soldCounts: Record<string, number>
     orgSlug: string
     eventSlug: string
+    salesClosed?: boolean
 }
 
 export default function TicketOnlyMobileSheet(props: Props) {
@@ -38,6 +39,15 @@ export default function TicketOnlyMobileSheet(props: Props) {
     const hasSelection = totalSelected > 0
 
     const handleTotalChange = useCallback((n: number) => setTotalSelected(n), [])
+
+    if (props.salesClosed) {
+        return (
+            <div className="flex-1 flex items-center justify-center gap-2 h-12 rounded-xl border border-rose-500/20 bg-rose-500/[0.08]">
+                <Lock size={14} className="text-rose-400" />
+                <span className="text-sm font-black uppercase tracking-widest text-rose-400">Sales Closed</span>
+            </div>
+        )
+    }
 
     return (
         <>

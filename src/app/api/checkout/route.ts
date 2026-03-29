@@ -30,6 +30,7 @@ interface CheckoutRequest {
     firstName: string
     lastName: string
     email: string
+    phone: string
     seats: { id: string; eventId: string; row: number; col: number; type: string }[]
     lockToken: string
     ticketSelections?: SeatTicketSelection[]
@@ -39,7 +40,7 @@ export async function POST(request: Request) {
     try {
         const session = await auth.api.getSession({ headers: await headers() })
         const body: CheckoutRequest = await request.json()
-        const { firstName, lastName, email, seats, lockToken, ticketSelections } = body
+        const { firstName, lastName, email, phone, seats, lockToken, ticketSelections } = body
 
         // ── Input validation ───────────────────────────────────────────────────
         if (!firstName?.trim() || !email?.trim()) {
@@ -62,11 +63,20 @@ export async function POST(request: Request) {
         // ── Fetch event ────────────────────────────────────────────────────────
         const event = await prisma.event.findUnique({
             where: { id: eventId },
-            select: { isFree: true, name: true },
+            select: { isFree: true, name: true, ordersClosed: true, ordersCloseAt: true } as any,
         })
         if (!event) return NextResponse.json({ error: 'Event not found' }, { status: 404 })
-        if (event.isFree) {
+        if ((event as any).isFree) {
             return NextResponse.json({ error: 'Use /api/reservations/request-otp for free events' }, { status: 400 })
+        }
+
+        // ── Orders-closed gate ────────────────────────────────────────────────
+        if ((event as any).ordersClosed) {
+            return NextResponse.json({ error: 'Orders for this event are closed' }, { status: 403 })
+        }
+        const ordersCloseAt: Date | null = (event as any).ordersCloseAt ?? null
+        if (ordersCloseAt && new Date() >= ordersCloseAt) {
+            return NextResponse.json({ error: 'Ticket sales for this event have ended' }, { status: 403 })
         }
 
         // ── Authoritative seat availability check ──────────────────────────────
@@ -122,6 +132,7 @@ export async function POST(request: Request) {
             firstName: firstName.trim(),
             lastName: (lastName ?? '').trim() || 'N/A',
             email: email.trim().toLowerCase(),
+            phone,
             eventId,
             seatIds,
             lockToken,

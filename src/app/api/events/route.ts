@@ -64,6 +64,7 @@ interface CreateEventRequest {
     organizationId?: string
     isFree?: boolean
     paymentGatewayId?: string
+    ordersCloseAt?: string
 }
 
 export async function POST(request: Request) {
@@ -74,7 +75,7 @@ export async function POST(request: Request) {
         }
 
         const body: CreateEventRequest = await request.json();
-        const { eventType = 'SEAT_SELECTION', name, slug, startDate, endDate, timezone, image, description, refundable, faqItems, ticketTypes, locationId, organizationId, isFree, paymentGatewayId } = body;
+        const { eventType = 'SEAT_SELECTION', name, slug, startDate, endDate, timezone, image, description, refundable, faqItems, ticketTypes, locationId, organizationId, isFree, paymentGatewayId, ordersCloseAt } = body;
 
         if (!name || !slug || !startDate || !endDate || !timezone || !locationId) {
             return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
@@ -110,7 +111,16 @@ export async function POST(request: Request) {
             return NextResponse.json({ error: 'Location not found' }, { status: 404 });
         }
 
-        // 2. Create Event (and Seats if SEAT_SELECTION) in a transaction
+        // 2. Compute ordersCloseAt default (24h before start date) if missing
+        let computedOrdersCloseAt: Date;
+        if (ordersCloseAt) {
+            computedOrdersCloseAt = new Date(ordersCloseAt);
+        } else {
+            computedOrdersCloseAt = new Date(startDate);
+            computedOrdersCloseAt.setHours(computedOrdersCloseAt.getHours() - 24);
+        }
+
+        // 3. Create Event (and Seats if SEAT_SELECTION) in a transaction
         const result = await prisma.$transaction(async (tx) => {
             const newEvent = await tx.event.create({
                 data: {
@@ -127,6 +137,7 @@ export async function POST(request: Request) {
                     ticketTypes: eventType === 'TICKET_ONLY' ? (ticketTypes ?? undefined) : undefined,
                     isFree: !!isFree,
                     paymentGatewayId: paymentGatewayId || null,
+                    ordersCloseAt: computedOrdersCloseAt,
                     locationId,
                     organizationId: resolvedOrgId,
                     createdBy: session.user.id,

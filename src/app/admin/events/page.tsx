@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { Button } from "@/components/ui/button";
-import { Plus, Edit, Trash2, Eye, Armchair, MapPin, LayoutGrid, Ticket, Globe, Clock, CheckCircle2, CreditCard, AlertTriangle, Loader2, RotateCcw, XCircle, Ban, MessageSquareWarning, ExternalLink } from "lucide-react";
+import { Plus, Edit, Trash2, Eye, Armchair, MapPin, LayoutGrid, Ticket, Globe, Clock, CheckCircle2, CreditCard, AlertTriangle, Loader2, RotateCcw, XCircle, Ban, MessageSquareWarning, ExternalLink, Lock, LockOpen } from "lucide-react";
 import AdminDataTable, { type Column } from "@/components/admin/AdminDataTable";
 import EventDialog from "@/components/admin/EventDialog";
 import EventPreviewDialog from "@/components/admin/EventPreviewDialog";
@@ -33,6 +33,8 @@ interface Event {
     cancellationContactEmail?: string
     cancellationContactPhone?: string
     orderCount?: number
+    ordersClosed?: boolean
+    ordersCloseAt?: string | null
 }
 
 export default function AdminEventsPage() {
@@ -69,6 +71,11 @@ export default function AdminEventsPage() {
     const [reqCancelEmail, setReqCancelEmail] = useState('');
     const [reqCancelPhone, setReqCancelPhone] = useState('');
     const [reqCancelSubmitting, setReqCancelSubmitting] = useState(false);
+
+    // Close Orders dialog state
+    const [closeOrdersDialogOpen, setCloseOrdersDialogOpen] = useState(false);
+    const [closeOrdersEvent, setCloseOrdersEvent] = useState<Event | null>(null);
+    const [closeOrdersSubmitting, setCloseOrdersSubmitting] = useState(false);
 
     // Cancel dialog state
     const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
@@ -348,6 +355,26 @@ export default function AdminEventsPage() {
         finally { setReqCancelSubmitting(false); }
     };
 
+    const handleToggleOrdersClosed = async (closedValue: boolean) => {
+        if (!closeOrdersEvent) return;
+        setCloseOrdersSubmitting(true);
+        try {
+            const res = await fetch(`/api/events/${closeOrdersEvent.id}/close-orders`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ closed: closedValue }),
+            });
+            if (res.ok) {
+                setCloseOrdersDialogOpen(false);
+                fetchData(isAdmin);
+            } else {
+                const err = await res.json();
+                setStatusConfig({ open: true, type: 'error', title: 'Action Failed', description: err.error || 'Failed to update order status.' });
+            }
+        } catch { console.error('Failed to toggle orders closed'); }
+        finally { setCloseOrdersSubmitting(false); }
+    };
+
     const columns: Column<Event>[] = [
         {
             header: "Event Name",
@@ -380,28 +407,35 @@ export default function AdminEventsPage() {
             header: "Status",
             key: "status",
             render: (row) => (
-                <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border ${
-                    row.status === 'PUBLISHED'
-                        ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
-                        : row.status === 'PENDING_REVIEW'
-                            ? 'bg-amber-500/10 border-amber-500/20 text-amber-400'
-                            : row.status === 'CANCELLED'
-                                ? 'bg-red-500/10 border-red-500/20 text-red-400'
-                                : row.status === 'CANCELLATION_REQUESTED'
-                                    ? 'bg-orange-500/10 border-orange-500/20 text-orange-400'
-                                    : 'bg-neutral-800/60 border-neutral-700/40 text-gray-500'
-                }`}>
-                    {row.status === 'PUBLISHED' ? <Globe size={10} />
-                        : row.status === 'PENDING_REVIEW' ? <CheckCircle2 size={10} />
-                        : row.status === 'CANCELLED' ? <Ban size={10} />
-                        : row.status === 'CANCELLATION_REQUESTED' ? <MessageSquareWarning size={10} />
-                        : <Clock size={10} />}
-                    {row.status === 'PUBLISHED' ? 'Published'
-                        : row.status === 'PENDING_REVIEW' ? 'Pending Review'
-                        : row.status === 'CANCELLED' ? 'Cancelled'
-                        : row.status === 'CANCELLATION_REQUESTED' ? 'Cancel Requested'
-                        : 'Draft'}
-                </span>
+                <div className="flex flex-col gap-1">
+                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border ${
+                        row.status === 'PUBLISHED'
+                            ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
+                            : row.status === 'PENDING_REVIEW'
+                                ? 'bg-amber-500/10 border-amber-500/20 text-amber-400'
+                                : row.status === 'CANCELLED'
+                                    ? 'bg-red-500/10 border-red-500/20 text-red-400'
+                                    : row.status === 'CANCELLATION_REQUESTED'
+                                        ? 'bg-orange-500/10 border-orange-500/20 text-orange-400'
+                                        : 'bg-neutral-800/60 border-neutral-700/40 text-gray-500'
+                    }`}>
+                        {row.status === 'PUBLISHED' ? <Globe size={10} />
+                            : row.status === 'PENDING_REVIEW' ? <CheckCircle2 size={10} />
+                            : row.status === 'CANCELLED' ? <Ban size={10} />
+                            : row.status === 'CANCELLATION_REQUESTED' ? <MessageSquareWarning size={10} />
+                            : <Clock size={10} />}
+                        {row.status === 'PUBLISHED' ? 'Published'
+                            : row.status === 'PENDING_REVIEW' ? 'Pending Review'
+                            : row.status === 'CANCELLED' ? 'Cancelled'
+                            : row.status === 'CANCELLATION_REQUESTED' ? 'Cancel Requested'
+                            : 'Draft'}
+                    </span>
+                    {row.status === 'PUBLISHED' && row.ordersClosed && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest bg-rose-500/10 border border-rose-500/20 text-rose-400">
+                            <Lock size={8} /> Orders Closed
+                        </span>
+                    )}
+                </div>
             )
         },
         {
@@ -501,6 +535,30 @@ export default function AdminEventsPage() {
                                     <Armchair size={16} />
                                 </Button>
                             </Link>
+                        )}
+                        {/* Close / Reopen Orders button — PUBLISHED events only, visible to canManage users */}
+                        {!isLocked && row.status === 'PUBLISHED' && canManage && (
+                            row.ordersClosed ? (
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    title="Reopen Orders"
+                                    onClick={() => { setCloseOrdersEvent(row); setCloseOrdersDialogOpen(true); }}
+                                    className="text-emerald-400 hover:text-emerald-300"
+                                >
+                                    <LockOpen size={15} />
+                                </Button>
+                            ) : (
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    title="Close Orders"
+                                    onClick={() => { setCloseOrdersEvent(row); setCloseOrdersDialogOpen(true); }}
+                                    className="text-rose-400 hover:text-rose-300"
+                                >
+                                    <Lock size={15} />
+                                </Button>
+                            )
                         )}
                         {!isLocked && canManage && (
                             <Button
@@ -969,6 +1027,67 @@ export default function AdminEventsPage() {
                         >
                             {cancelSubmitting && <Loader2 size={14} className="animate-spin" />}
                             Cancel Event{cancelOrderCount !== null && cancelOrderCount > 0 ? ` & Notify ${cancelOrderCount} Customer(s)` : ''}
+                        </Button>
+                    </div>
+                </DialogContent>
+            </Dialog>
+
+            {/* Close / Reopen Orders Dialog */}
+            <Dialog open={closeOrdersDialogOpen} onOpenChange={(open) => { if (!closeOrdersSubmitting) setCloseOrdersDialogOpen(open); }}>
+                <DialogContent
+                    onOpenChange={(open) => { if (!closeOrdersSubmitting) setCloseOrdersDialogOpen(open); }}
+                    className="max-w-md border-neutral-800 bg-neutral-950 p-8"
+                >
+                    <DialogHeader className="mb-6">
+                        <div className="flex items-center gap-3 mb-1">
+                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${closeOrdersEvent?.ordersClosed ? 'bg-emerald-500/10 border-emerald-500/20' : 'bg-rose-500/10 border-rose-500/20'}`}>
+                                {closeOrdersEvent?.ordersClosed
+                                    ? <LockOpen size={18} className="text-emerald-400" />
+                                    : <Lock size={18} className="text-rose-400" />
+                                }
+                            </div>
+                            <DialogTitle className="text-xl font-black tracking-tight text-white">
+                                {closeOrdersEvent?.ordersClosed ? 'Reopen Orders' : 'Close Orders'}
+                            </DialogTitle>
+                        </div>
+                        <p className="text-sm text-gray-500 mt-1">
+                            {closeOrdersEvent?.ordersClosed ? (
+                                <>
+                                    Reopening orders for <span className="text-gray-300 font-bold">{closeOrdersEvent?.name}</span> will allow visitors to purchase tickets again.
+                                </>
+                            ) : (
+                                <>
+                                    Closing orders for <span className="text-gray-300 font-bold">{closeOrdersEvent?.name}</span> will prevent any new ticket purchases. Existing orders are not affected.
+                                </>
+                            )}
+                        </p>
+                    </DialogHeader>
+
+                    {!closeOrdersEvent?.ordersClosed && (
+                        <div className="mb-6 rounded-xl border border-rose-500/20 bg-rose-500/[0.04] p-4 flex items-start gap-3">
+                            <Lock size={14} className="text-rose-400 shrink-0 mt-0.5" />
+                            <p className="text-xs text-rose-300 leading-relaxed">
+                                Once closed, visitors will see a <strong>&quot;Sales Closed&quot;</strong> message and the Buy Tickets button will be disabled. You can reopen at any time.
+                            </p>
+                        </div>
+                    )}
+
+                    <div className="flex flex-col-reverse sm:flex-row gap-2">
+                        <Button
+                            variant="ghost"
+                            className="flex-1 sm:flex-none text-gray-400 hover:text-white border border-neutral-800"
+                            onClick={() => setCloseOrdersDialogOpen(false)}
+                            disabled={closeOrdersSubmitting}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            className={`flex-1 sm:flex-none gap-2 ${closeOrdersEvent?.ordersClosed ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'} text-white`}
+                            disabled={closeOrdersSubmitting}
+                            onClick={() => handleToggleOrdersClosed(!closeOrdersEvent?.ordersClosed)}
+                        >
+                            {closeOrdersSubmitting && <Loader2 size={14} className="animate-spin" />}
+                            {closeOrdersEvent?.ordersClosed ? 'Reopen Orders' : 'Close Orders'}
                         </Button>
                     </div>
                 </DialogContent>

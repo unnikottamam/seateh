@@ -113,6 +113,8 @@ model Event {
   organizationId   String?   @map("organization_id")
   paymentGatewayId String?   @map("payment_gateway_id")
   status           String    @default("DRAFT")
+  ordersClosed     Boolean   @default(false) @map("orders_closed")
+  ordersCloseAt    DateTime  @map("orders_close_at")
   cancellationReason       String?   @map("cancellation_reason")
   cancellationContactEmail String?   @map("cancellation_contact_email")
   cancellationContactPhone String?   @map("cancellation_contact_phone")
@@ -161,6 +163,7 @@ model Order {
   id               String   @id @default(uuid())
   firstName        String   @map("first_name")
   lastName         String   @map("last_name")
+  phone            String   @default("8888888888") @map("phone")
   email            String?
   userId           String?  @map("user_id")
   eventId          String?  @map("event_id")

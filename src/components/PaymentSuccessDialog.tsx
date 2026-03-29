@@ -62,9 +62,9 @@ export default function PaymentSuccessDialog({
     };
 
     const startDate = new Date(event.startDate);
-    const endDate = new Date(event.endDate);
+    const endDate = event.endDate ? new Date(event.endDate) : null;
     const timezone = event.timezone;
-    const isSameDay = startDate.toDateString() === endDate.toDateString();
+    const isSameDay = endDate ? startDate.toDateString() === endDate.toDateString() : false;
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>

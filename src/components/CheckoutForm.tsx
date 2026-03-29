@@ -33,6 +33,7 @@ const contactSchema = z.object({
     firstName: z.string().min(2, "First name is required"),
     lastName: z.string().min(1, "Last name is required"),
     email: z.string().email("Invalid email address"),
+    phone: z.string().regex(/^\d{10}$/, "Phone number must be exactly 10 digits"),
 })
 
 type ContactData = z.infer<typeof contactSchema>
@@ -85,12 +86,13 @@ function StripePaymentForm({ total, orderId, onCancel, onSuccess }: {
 
 // ─── OTP Step ────────────────────────────────────────────────────────────────
 
-function OtpStep({ otpId, expiresAt, firstName, lastName, email, seatCount, onSuccess, onCancel, onResend, resendLoading }: {
+function OtpStep({ otpId, expiresAt, firstName, lastName, email, phone, seatCount, onSuccess, onCancel, onResend, resendLoading }: {
     otpId: string
     expiresAt: string
     firstName: string
     lastName: string
     email: string
+    phone: string
     seatCount: number
     onSuccess: (orderId: string) => void
     onCancel: () => void
@@ -125,7 +127,7 @@ function OtpStep({ otpId, expiresAt, firstName, lastName, email, seatCount, onSu
             const res = await fetch('/api/reservations/confirm', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ otpId, code, firstName, lastName, email }),
+                body: JSON.stringify({ otpId, code, firstName, lastName, email, phone }),
             })
             const data = await res.json()
             if (!res.ok) { setError(data.error || 'Invalid code'); return }
@@ -503,14 +505,26 @@ export default function CheckoutForm({
         };
     }, [])
 
-    const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<ContactData>({
+    const { register, handleSubmit, watch, setValue, formState: { errors, isSubmitting } } = useForm<ContactData>({
         resolver: zodResolver(contactSchema),
         defaultValues: {
             firstName: session?.user?.name ? session.user.name.split(' ')[0] : '',
             lastName: session?.user?.name ? session.user.name.split(' ').slice(1).join(' ') : '',
             email: session?.user?.email || '',
+            phone: '',
         },
     })
+
+    const formatPhone = (val: string) => {
+        if (!val) return '';
+        let digits = val.replace(/\D/g, '');
+        if (digits.startsWith('1') && digits.length > 10) digits = digits.slice(1);
+        digits = digits.slice(0, 10);
+        
+        if (digits.length <= 3) return `+1 (${digits}`;
+        if (digits.length <= 6) return `+1 (${digits.slice(0, 3)}) ${digits.slice(3)}`;
+        return `+1 (${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+    }
 
     const proceedAfterContact = (data: ContactData) => {
         setPendingContactData(data)
@@ -543,6 +557,7 @@ export default function CheckoutForm({
                         email: data.email,
                         firstName: data.firstName,
                         lastName: data.lastName,
+                        phone: data.phone,
                         seatIds: selectedSeats.map(s => s.id),
                         lockToken,
                         ticketSelections: selections.length > 0 ? selections : undefined,
@@ -571,6 +586,7 @@ export default function CheckoutForm({
                         firstName: data.firstName,
                         lastName: data.lastName,
                         email: data.email,
+                        phone: data.phone,
                         seats: selectedSeats,
                         lockToken,
                         ticketSelections: selections.length > 0 ? selections : undefined,
@@ -637,6 +653,7 @@ export default function CheckoutForm({
                     firstName={contactRef.current.firstName}
                     lastName={contactRef.current.lastName}
                     email={contactRef.current.email}
+                    phone={contactRef.current.phone}
                     seatCount={selectedSeats.length}
                     onSuccess={onSuccess}
                     onCancel={() => setShowCancelConfirm(true)}
@@ -685,10 +702,29 @@ export default function CheckoutForm({
                         {errors.lastName && <p className="text-red-500 text-xs">{errors.lastName.message}</p>}
                     </div>
                 </div>
-                <div className="grid gap-2 text-left">
-                    <Label htmlFor="email" className="text-gray-300">Email</Label>
-                    <Input id="email" type="email" placeholder="john@example.com" {...register('email')} className={cn('bg-neutral-900 border-neutral-800 text-white placeholder:text-gray-600', errors.email && 'border-red-500')} />
-                    {errors.email && <p className="text-red-500 text-xs">{errors.email.message}</p>}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid gap-2 text-left">
+                        <Label htmlFor="email" className="text-gray-300">Email</Label>
+                        <Input id="email" type="email" placeholder="john@example.com" {...register('email')} className={cn('bg-neutral-900 border-neutral-800 text-white placeholder:text-gray-600', errors.email && 'border-red-500')} />
+                        {errors.email && <p className="text-red-500 text-xs">{errors.email.message}</p>}
+                    </div>
+                    <div className="grid gap-2 text-left">
+                        <Label htmlFor="phone" className="text-gray-300">Phone</Label>
+                        <Input 
+                            id="phone" 
+                            type="tel" 
+                            placeholder="+1 (888) 888-8888" 
+                            value={formatPhone(watch('phone'))}
+                            onChange={(e) => {
+                                let raw = e.target.value;
+                                let digits = raw.replace(/\D/g, '');
+                                if (digits.startsWith('1') && digits.length > 10) digits = digits.slice(1);
+                                setValue('phone', digits.slice(0, 10), { shouldValidate: !!watch('phone') });
+                            }}
+                            className={cn('bg-neutral-900 border-neutral-800 text-white placeholder:text-gray-600', errors.phone && 'border-red-500')} 
+                        />
+                        {errors.phone && <p className="text-red-500 text-xs">{errors.phone.message}</p>}
+                    </div>
                 </div>
                 {isFree && (
                     <div className="flex items-center gap-3 p-3 bg-emerald-500/5 border border-emerald-500/20 rounded-xl">

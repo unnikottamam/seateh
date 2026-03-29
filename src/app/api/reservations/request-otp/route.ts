@@ -17,11 +17,20 @@ export async function POST(req: Request) {
 
         const event = await prisma.event.findUnique({
             where: { id: eventId },
-            select: { isFree: true, name: true },
+            select: { isFree: true, name: true, ordersClosed: true, ordersCloseAt: true } as any,
         })
 
         if (!event) return NextResponse.json({ error: 'Event not found' }, { status: 404 })
-        if (!event.isFree) return NextResponse.json({ error: 'This event is not free' }, { status: 400 })
+        if (!(event as any).isFree) return NextResponse.json({ error: 'This event is not free' }, { status: 400 })
+
+        // Orders-closed gate
+        if ((event as any).ordersClosed) {
+            return NextResponse.json({ error: 'Orders for this event are closed' }, { status: 403 })
+        }
+        const ordersCloseAt: Date | null = (event as any).ordersCloseAt ?? null
+        if (ordersCloseAt && new Date() >= ordersCloseAt) {
+            return NextResponse.json({ error: 'Ticket sales for this event have ended' }, { status: 403 })
+        }
 
         // Verify seats are still locked under this token
         const seats = await prisma.seat.findMany({
@@ -64,7 +73,7 @@ export async function POST(req: Request) {
         })
 
         const name = `${firstName} ${lastName}`.trim()
-        await mailer.sendReservationOTP(email, code, event.name, seatIds.length)
+        await mailer.sendReservationOTP(email, code, (event as any).name as string, seatIds.length)
 
         return NextResponse.json({ otpId: otp.id, expiresAt: expiresAt.toISOString() })
     } catch (error) {
