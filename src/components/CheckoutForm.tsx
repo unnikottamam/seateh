@@ -1,10 +1,12 @@
-import { useForm } from "react-hook-form"
+import { useForm, Controller } from "react-hook-form"
+
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { authClient } from "@/lib/auth-client"
 import { Loader2, Mail, ShieldCheck, RefreshCw, Minus, Plus, Baby, AlertCircle, Users } from "lucide-react"
 import TermsAndConditionsModal from "@/components/TermsAndConditionsModal"
 import { Input } from "@/components/ui/input"
+import { PhoneInput } from "@/components/ui/PhoneInput"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
 import { cn, rowToLabel } from "@/lib/utils"
@@ -505,7 +507,7 @@ export default function CheckoutForm({
         };
     }, [])
 
-    const { register, handleSubmit, watch, setValue, formState: { errors, isSubmitting } } = useForm<ContactData>({
+    const { register, handleSubmit, watch, setValue, control, formState: { errors, isSubmitting } } = useForm<ContactData>({
         resolver: zodResolver(contactSchema),
         defaultValues: {
             firstName: session?.user?.name ? session.user.name.split(' ')[0] : '',
@@ -515,16 +517,6 @@ export default function CheckoutForm({
         },
     })
 
-    const formatPhone = (val: string) => {
-        if (!val) return '';
-        let digits = val.replace(/\D/g, '');
-        if (digits.startsWith('1') && digits.length > 10) digits = digits.slice(1);
-        digits = digits.slice(0, 10);
-        
-        if (digits.length <= 3) return `+1 (${digits}`;
-        if (digits.length <= 6) return `+1 (${digits.slice(0, 3)}) ${digits.slice(3)}`;
-        return `+1 (${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
-    }
 
     const proceedAfterContact = (data: ContactData) => {
         setPendingContactData(data)
@@ -710,18 +702,16 @@ export default function CheckoutForm({
                     </div>
                     <div className="grid gap-2 text-left">
                         <Label htmlFor="phone" className="text-gray-300">Phone</Label>
-                        <Input 
-                            id="phone" 
-                            type="tel" 
-                            placeholder="+1 (888) 888-8888" 
-                            value={formatPhone(watch('phone'))}
-                            onChange={(e) => {
-                                let raw = e.target.value;
-                                let digits = raw.replace(/\D/g, '');
-                                if (digits.startsWith('1') && digits.length > 10) digits = digits.slice(1);
-                                setValue('phone', digits.slice(0, 10), { shouldValidate: !!watch('phone') });
-                            }}
-                            className={cn('bg-neutral-900 border-neutral-800 text-white placeholder:text-gray-600', errors.phone && 'border-red-500')} 
+                        <Controller
+                            name="phone"
+                            control={control}
+                            render={({ field }) => (
+                                <PhoneInput
+                                    {...field}
+                                    id="phone"
+                                    className={cn('bg-neutral-900 border-neutral-800 text-white placeholder:text-gray-600', errors.phone && 'border-red-500')}
+                                />
+                            )}
                         />
                         {errors.phone && <p className="text-red-500 text-xs">{errors.phone.message}</p>}
                     </div>

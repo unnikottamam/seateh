@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect, useRef } from "react"
 import { useRealtimeSoldCounts } from "@/hooks/useRealtimeSoldCounts"
-import { useForm } from "react-hook-form"
+import { useForm, Controller } from "react-hook-form"
+
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { authClient } from "@/lib/auth-client"
@@ -10,8 +11,10 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { cn, stripPhoneFormatting } from "@/lib/utils"
+import { PhoneInput } from "@/components/ui/PhoneInput"
 import { StatusDialog } from "@/components/ui/StatusDialog"
-import { cn } from "@/lib/utils"
+
 import {
     Ticket, Minus, Plus, Loader2, Mail, ShieldCheck,
     RefreshCw, AlertCircle, AlertTriangle, ArrowRight, Baby, Download, FileText, Lock
@@ -325,7 +328,7 @@ export default function TicketOnlyReserve({
     const [lapPolicyAcknowledged, setLapPolicyAcknowledged] = useState(false)
     const [pendingLapAction, setPendingLapAction] = useState<{ typeName: string; catLabel: string; val: number } | null>(null)
 
-    const { register, handleSubmit, watch, setValue, formState: { errors, isSubmitting } } = useForm<ContactData>({
+    const { register, handleSubmit, watch, setValue, control, formState: { errors, isSubmitting } } = useForm<ContactData>({
         resolver: zodResolver(contactSchema),
         defaultValues: {
             firstName: session?.user?.name?.split(" ")[0] || "",
@@ -335,16 +338,6 @@ export default function TicketOnlyReserve({
         },
     })
 
-    const formatPhone = (val: string) => {
-        if (!val) return '';
-        let digits = val.replace(/\D/g, '');
-        if (digits.startsWith('1') && digits.length > 10) digits = digits.slice(1);
-        digits = digits.slice(0, 10);
-        
-        if (digits.length <= 3) return `+1 (${digits}`;
-        if (digits.length <= 6) return `+1 (${digits.slice(0, 3)}) ${digits.slice(3)}`;
-        return `+1 (${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
-    }
 
     // ── Quantity setters ───────────────────────────────────────────────────────
 
@@ -986,17 +979,16 @@ export default function TicketOnlyReserve({
                                     </div>
                                     <div className="grid gap-1.5">
                                         <Label className="text-[10px] font-black uppercase tracking-widest text-emerald-500">Phone</Label>
-                                        <Input
-                                            type="tel"
-                                            placeholder="+1 (888) 888-8888"
-                                            value={formatPhone(watch('phone') || '')}
-                                            onChange={(e) => {
-                                                let raw = e.target.value;
-                                                let digits = raw.replace(/\D/g, '');
-                                                if (digits.startsWith('1') && digits.length > 10) digits = digits.slice(1);
-                                                setValue('phone', digits.slice(0, 10), { shouldValidate: !!watch('phone') });
-                                            }}
-                                            className={cn("h-11 rounded-xl bg-neutral-900 border-neutral-800 text-white placeholder:text-neutral-600 focus-visible:ring-emerald-500/30 focus-visible:border-emerald-500/50", errors.phone && "border-red-500")}
+                                        <Controller
+                                            name="phone"
+                                            control={control}
+                                            render={({ field }) => (
+                                                <PhoneInput
+                                                    {...field}
+                                                    id="phone"
+                                                    className={cn("h-11 rounded-xl bg-neutral-900 border-neutral-800 text-white placeholder:text-neutral-600 focus-visible:ring-emerald-500/30 focus-visible:border-emerald-500/50", errors.phone && "border-red-500")}
+                                                />
+                                            )}
                                         />
                                         {errors.phone && <p className="text-red-500 text-xs">{errors.phone.message}</p>}
                                     </div>

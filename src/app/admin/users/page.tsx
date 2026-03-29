@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { StatusDialog, type StatusDialogType } from "@/components/ui/StatusDialog";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
+import { formatPhoneNumber } from "@/lib/utils";
 
 interface User {
     id: string
@@ -192,12 +193,10 @@ export default function AdminUsersPage() {
                                     <p className="text-xs font-black uppercase tracking-widest text-gray-500 shrink-0 w-24">Joined</p>
                                     <p className="font-bold text-white text-right">{new Date(viewUser.createdAt).toLocaleDateString()}</p>
                                 </div>
-                                {viewUser.phone && (
                                     <div className="flex items-center justify-between px-4 py-3">
                                         <p className="text-xs font-black uppercase tracking-widest text-gray-500 shrink-0 w-24">Phone</p>
-                                        <p className="font-bold text-white text-right">{viewUser.phone}</p>
+                                        <p className="font-bold text-white text-right">{formatPhoneNumber(viewUser.phone)}</p>
                                     </div>
-                                )}
                                 {viewUser.slug && (
                                     <div className="flex items-center justify-between px-4 py-3">
                                         <p className="text-xs font-black uppercase tracking-widest text-gray-500 shrink-0 w-24">Slug</p>

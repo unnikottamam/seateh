@@ -1,11 +1,13 @@
 "use client"
 
 import { useState, useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, Controller } from "react-hook-form";
+
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PhoneInput } from "@/components/ui/PhoneInput";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select } from "@/components/ui/select";
@@ -42,7 +44,7 @@ export default function UserDialog({ open, onOpenChange, onSuccess }: UserDialog
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
 
-    const { register, handleSubmit, reset, watch, setValue, formState: { errors } } = useForm<UserFormValues>({
+    const { register, handleSubmit, reset, watch, setValue, control, formState: { errors } } = useForm<UserFormValues>({
         resolver: zodResolver(userSchema) as any,
         defaultValues: {
             role: "ORGANIZATION"
@@ -177,11 +179,16 @@ export default function UserDialog({ open, onOpenChange, onSuccess }: UserDialog
                             <>
                                 <div className="space-y-2">
                                     <Label htmlFor="phone">Phone Number</Label>
-                                    <Input
-                                        id="phone"
-                                        type="tel"
-                                        className="bg-neutral-950 border-neutral-800"
-                                        {...register("phone")}
+                                    <Controller
+                                        name="phone"
+                                        control={control}
+                                        render={({ field }) => (
+                                            <PhoneInput
+                                                {...field}
+                                                id="phone"
+                                                className="bg-neutral-950 border-neutral-800"
+                                            />
+                                        )}
                                     />
                                     {errors.phone && <p className="text-red-500 text-xs">{errors.phone.message}</p>}
                                 </div>

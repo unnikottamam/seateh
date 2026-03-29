@@ -2,11 +2,13 @@
 
 import { useState, useEffect, useRef } from "react";
 import { authClient } from "@/lib/auth-client";
-import { useForm } from "react-hook-form";
+import { useForm, Controller } from "react-hook-form";
+
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PhoneInput } from "@/components/ui/PhoneInput";
 import { Label } from "@/components/ui/label";
 import { Loader2, User, Mail, Save, ShieldCheck, CreditCard, AlertTriangle } from "lucide-react";
 import { StatusDialog } from "@/components/ui/StatusDialog";
@@ -213,7 +215,7 @@ export default function ProfilePage() {
     const [gatewayHighlighted, setGatewayHighlighted] = useState(false);
     const gatewayRef = useRef<HTMLDivElement>(null);
 
-    const { register, handleSubmit, reset, formState: { errors } } = useForm<ProfileFormValues>({
+    const { register, handleSubmit, reset, control, formState: { errors } } = useForm<ProfileFormValues>({
         resolver: zodResolver(profileSchema),
     });
 
@@ -348,12 +350,16 @@ export default function ProfilePage() {
                                     <Label htmlFor="phone" className="text-sm font-medium text-gray-400 ml-1">
                                         Phone Number
                                     </Label>
-                                    <Input
-                                        id="phone"
-                                        type="tel"
-                                        placeholder="+1 (555) 000-0000"
-                                        className="h-12 bg-neutral-950 border-neutral-800 rounded-xl focus:ring-2 focus:ring-emerald-500/20 transition-all px-4"
-                                        {...register("phone")}
+                                    <Controller
+                                        name="phone"
+                                        control={control}
+                                        render={({ field }) => (
+                                            <PhoneInput
+                                                {...field}
+                                                id="phone"
+                                                className="h-12 bg-neutral-950 border-neutral-800 rounded-xl focus:ring-2 focus:ring-emerald-500/20 transition-all px-4"
+                                            />
+                                        )}
                                     />
                                     {errors.phone && <p className="text-red-500 text-xs mt-1 ml-1">{errors.phone.message}</p>}
                                 </div>
