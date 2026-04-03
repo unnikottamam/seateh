@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Ticket, MapPin, Users, Zap, Shield, BarChart3, ArrowRight, Check, Star, LayoutGrid, type LucideIcon } from 'lucide-react';
+import { Ticket, MapPin, Users, Zap, Shield, BarChart3, ArrowRight, Check, Star, LayoutGrid, Building2, type LucideIcon } from 'lucide-react';
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion';
 import Footer from '@/components/Footer';
 import { useEffect } from 'react';
@@ -37,7 +37,7 @@ const features: Feature[] = [
     {
         icon: Shield,
         title: 'Secure Payments',
-        desc: 'Stripe-powered checkout with fraud protection. Attendees pay safely, you get paid fast.',
+        desc: 'Secure payment processing with built-in fraud protection. Attendees pay safely, you get paid fast.',
     },
     {
         icon: BarChart3,
@@ -63,7 +63,7 @@ const ticketOnlySteps: Step[] = [
     { step: '01', title: 'Create your organization', desc: 'Sign up and get your own branded event page at /events/your-org — shareable and always live.' },
     { step: '02', title: 'Define your ticket types', desc: 'Add ticket types (Regular, VIP, Student) with per-category pricing (Adult, Child, Senior) and quantity limits.' },
     { step: '03', title: 'Publish your event', desc: 'Add event info, set your date, and go live instantly — no seating map required.' },
-    { step: '04', title: 'Sell tickets & manage orders', desc: 'Attendees choose ticket quantities, pay securely via Stripe, and receive digital tickets by email.' },
+    { step: '04', title: 'Sell tickets & manage orders', desc: 'Attendees choose ticket quantities, pay securely online, and receive digital tickets by email.' },
 ];
 
 interface FAQ {
@@ -73,8 +73,8 @@ interface FAQ {
 
 const faqs: FAQ[] = [
     {
-        q: 'How do I get a SeatEh page for my organization?',
-        a: 'Contact us or request an account from an admin. Once your Organization account is created, you get a dedicated page at /events/your-org-slug where attendees can browse and book your events.',
+        q: 'How do I get a SeatEh event page?',
+        a: 'Register for an account and your dedicated event page at /events/your-slug is ready immediately. Share it anywhere — attendees can browse and book your events directly from that page.',
     },
     {
         q: 'Can I reserve seats without payment?',
@@ -96,6 +96,43 @@ const faqs: FAQ[] = [
         q: 'Is the platform mobile-friendly?',
         a: 'Yes. The seat selection map, checkout, and organization landing pages are all fully responsive and optimized for mobile browsers.',
     },
+    {
+        q: 'Who can use SeatEh to sell tickets?',
+        a: 'Anyone hosting a live event — theatres, concert venues, sports clubs, schools, churches, community groups, festivals, charities, conferences, independent artists, and more. If you\'re running an event with tickets, SeatEh handles the rest.',
+    },
+    {
+        q: 'Are there any upfront costs to get started on SeatEh?',
+        a: 'Register for an account and your branded event page at seateh.com/events/your-slug is ready immediately. From there, you control your events, pricing, and ticket inventory directly from your dashboard.',
+    },
+];
+
+const seatSelectionHighlights = [
+    'Custom venue seating map designer',
+    'Real-time seat locking — no double-bookings',
+    'Multiple sections with independent pricing (VIP, General, Balcony)',
+    'PDF tickets with unique QR codes per seat',
+    'Admin manual reservations for VIPs & complimentary seats',
+];
+
+const ticketOnlyHighlights = [
+    'Multiple ticket types (Regular, VIP, Student, Senior, Child)',
+    'Per-category pricing and per-type quantity caps',
+    'Secure checkout via major payment gateways',
+    'Email delivery — no printing required',
+    'Free events with OTP confirmation flow',
+];
+
+const orgTypes = [
+    'Theatres & Performing Arts',
+    'Concert Venues',
+    'Sports Clubs & Leagues',
+    'Schools & Universities',
+    'Churches & Community Groups',
+    'Festivals & Fairs',
+    'Conferences & Summits',
+    'Charities & Fundraisers',
+    'Gyms & Fitness Studios',
+    'Comedy & Improv Clubs',
 ];
 
 export default function EventsLandingClient() {
@@ -145,7 +182,7 @@ export default function EventsLandingClient() {
                 <div className="relative max-w-5xl mx-auto text-center">
                     <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-black uppercase tracking-widest mb-8">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                        Modern Ticketing Platform
+                        Canada&apos;s Event Ticketing Platform
                     </div>
                     <h1 className="text-6xl sm:text-8xl font-black tracking-tighter leading-[0.85] mb-8">
                         Tickets that work<br />
@@ -154,7 +191,7 @@ export default function EventsLandingClient() {
                         </span>
                     </h1>
                     <p className="text-gray-400 text-xl max-w-2xl mx-auto leading-relaxed mb-12">
-                        SeatEh gives organizations a beautiful, seat-by-seat ticketing experience. Design your venue, publish your event, and sell tickets — in minutes.
+                        The modern event ticketing platform for anyone hosting events in Canada. Design your venue map, set ticket types, publish your event, and sell tickets online — in minutes, with no hidden fees.
                     </p>
                     <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
                         <Link href="/register" className="flex items-center gap-2 px-8 py-4 bg-emerald-500 text-black font-black text-sm uppercase tracking-widest rounded-2xl hover:bg-emerald-400 transition-all shadow-2xl shadow-emerald-500/25 hover:shadow-emerald-400/30 hover:-translate-y-0.5">
@@ -189,6 +226,202 @@ export default function EventsLandingClient() {
                                 <p className="text-gray-500 text-sm leading-relaxed">{desc}</p>
                             </div>
                         ))}
+                    </div>
+                </div>
+            </section>
+
+            {/* Event Type Cards */}
+            <section id="event-types" className="py-24 px-6 border-t border-white/5">
+                <div className="max-w-6xl mx-auto">
+                    <div className="text-center mb-12">
+                        <p className="text-xs font-black uppercase tracking-[0.3em] text-emerald-500 mb-4">Two formats, one platform</p>
+                        <h2 className="text-4xl sm:text-5xl font-black tracking-tighter">Pick the format that fits your event.</h2>
+                        <p className="text-gray-500 text-lg mt-4 max-w-2xl mx-auto">
+                            SeatEh supports interactive seat selection and flexible general-admission ticketing —
+                            so every type of event organizer feels right at home.
+                        </p>
+                    </div>
+
+                    {/* Mobile: horizontal scroll with right-card peek. Desktop: two columns. */}
+                    <div className="flex gap-5 overflow-x-auto snap-x snap-mandatory pb-4 -mx-6 px-6 lg:grid lg:grid-cols-2 lg:overflow-visible lg:pb-0 lg:mx-0 lg:px-0 [&::-webkit-scrollbar]:hidden">
+
+                        {/* Seat Selection Card */}
+                        <article className="snap-start shrink-0 w-[88%] sm:w-[78%] lg:w-auto lg:shrink-0 rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-emerald-950/40 to-neutral-950 p-7 flex flex-col">
+                            <div className="flex items-center gap-3 mb-5">
+                                <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0">
+                                    <LayoutGrid size={18} className="text-emerald-400" />
+                                </div>
+                                <div>
+                                    <h3 className="font-black text-white text-lg tracking-tight leading-none">Seat Selection Events</h3>
+                                    <p className="text-emerald-400/70 text-xs mt-0.5">Interactive venue map · assign exact seats</p>
+                                </div>
+                            </div>
+
+                            <p className="text-gray-400 text-sm leading-relaxed mb-6">
+                                Let attendees choose their exact seat from a live, interactive map of your venue.
+                                Ideal for any event where location inside the venue matters — front row or balcony, VIP or general.
+                            </p>
+
+                            <div className="mb-6">
+                                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-600 mb-3">Best for</p>
+                                <div className="flex flex-wrap gap-2">
+                                    {['Concerts & Live Music', 'Theatre & Performing Arts', 'Sports & Arena Events', 'Galas & Award Ceremonies'].map(t => (
+                                        <span key={t} className="text-xs px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/15 text-emerald-300 font-bold">{t}</span>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <ul className="space-y-2.5 mb-8 flex-1">
+                                {seatSelectionHighlights.map(h => (
+                                    <li key={h} className="flex items-start gap-2.5 text-sm text-gray-400">
+                                        <Check size={14} className="text-emerald-500 mt-0.5 shrink-0" />
+                                        {h}
+                                    </li>
+                                ))}
+                            </ul>
+
+                            <Link href="/register" className="flex items-center justify-center gap-2 w-full px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-sm transition-all">
+                                Create a Seated Event <ArrowRight size={14} />
+                            </Link>
+                        </article>
+
+                        {/* Ticket-Only Card */}
+                        <article className="snap-start shrink-0 w-[88%] sm:w-[78%] lg:w-auto lg:shrink-0 rounded-2xl border border-violet-500/20 bg-gradient-to-br from-violet-950/30 to-neutral-950 p-7 flex flex-col">
+                            <div className="flex items-center gap-3 mb-5">
+                                <div className="w-10 h-10 rounded-xl bg-violet-500/10 border border-violet-500/20 flex items-center justify-center shrink-0">
+                                    <Ticket size={18} className="text-violet-400" />
+                                </div>
+                                <div>
+                                    <h3 className="font-black text-white text-lg tracking-tight leading-none">Ticket-Only Events</h3>
+                                    <p className="text-violet-400/70 text-xs mt-0.5">General admission · no seat map needed</p>
+                                </div>
+                            </div>
+
+                            <p className="text-gray-400 text-sm leading-relaxed mb-6">
+                                Sell tickets by type and quantity — no seating map required. Flexible pricing,
+                                multiple ticket categories, and instant secure checkout. Even free events are covered.
+                            </p>
+
+                            <div className="mb-6">
+                                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-600 mb-3">Best for</p>
+                                <div className="flex flex-wrap gap-2">
+                                    {['Festivals & Outdoor Events', 'Workshops & Classes', 'Community & Charity Events', 'Parties & Private Events'].map(t => (
+                                        <span key={t} className="text-xs px-2.5 py-1 rounded-full bg-violet-500/10 border border-violet-500/15 text-violet-300 font-bold">{t}</span>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <ul className="space-y-2.5 mb-8 flex-1">
+                                {ticketOnlyHighlights.map(h => (
+                                    <li key={h} className="flex items-start gap-2.5 text-sm text-gray-400">
+                                        <Check size={14} className="text-violet-400 mt-0.5 shrink-0" />
+                                        {h}
+                                    </li>
+                                ))}
+                            </ul>
+
+                            <Link href="/register" className="flex items-center justify-center gap-2 w-full px-5 py-3 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-black text-sm transition-all">
+                                Create a Ticket Event <ArrowRight size={14} />
+                            </Link>
+                        </article>
+                    </div>
+
+                    <p className="text-center text-xs text-gray-600 mt-3 lg:hidden">Swipe to compare ›</p>
+                </div>
+            </section>
+
+            {/* For Organizations */}
+            <section id="for-organizations" className="py-24 px-6 border-t border-white/5">
+                <div className="max-w-6xl mx-auto">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-start">
+
+                        {/* Left: pitch copy */}
+                        <div>
+                            <p className="text-xs font-black uppercase tracking-[0.3em] text-emerald-500 mb-4">For event creators</p>
+                            <h2 className="text-4xl sm:text-5xl font-black tracking-tighter leading-[0.9] mb-6">
+                                Your events.<br />
+                                <span className="text-emerald-400">Your way.</span><br />
+                                Your platform.
+                            </h2>
+                            <p className="text-gray-400 text-lg leading-relaxed mb-8">
+                                SeatEh gives you a permanent, professional ticketing presence — without
+                                enterprise complexity or pricing. Whether you sell 50 tickets or 50,000, you&apos;re in full control.
+                            </p>
+
+                            <div className="space-y-5 mb-10">
+                                {[
+                                    {
+                                        title: 'Your own branded event page',
+                                        desc: 'Get a permanent, shareable page at seateh.com/events/your-org. Link it anywhere — attendees always know where to find you and your upcoming events.',
+                                    },
+                                    {
+                                        title: 'No interference, complete control',
+                                        desc: 'Set your own prices, manage your own inventory, export your own order data. Your events run on your terms — SeatEh just handles the ticketing infrastructure.',
+                                    },
+                                    {
+                                        title: 'Seated or general admission — your choice',
+                                        desc: 'Run a structured theatre show with assigned seating one night and a general-admission community festival the next. Both formats, one dashboard.',
+                                    },
+                                ].map(({ title, desc }) => (
+                                    <div key={title} className="flex gap-3">
+                                        <div className="w-5 h-5 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0 mt-0.5">
+                                            <Check size={10} className="text-emerald-500" />
+                                        </div>
+                                        <div>
+                                            <h3 className="font-black text-white text-sm mb-1">{title}</h3>
+                                            <p className="text-gray-500 text-sm leading-relaxed">{desc}</p>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+
+                            <Link href="/register" className="inline-flex items-center gap-2 px-7 py-3.5 bg-emerald-500 text-black font-black text-sm rounded-xl hover:bg-emerald-400 transition-all shadow-lg shadow-emerald-500/20">
+                                Start selling tickets on SeatEh <ArrowRight size={14} />
+                            </Link>
+                        </div>
+
+                        {/* Right: org types + platform specs */}
+                        <div className="rounded-2xl border border-neutral-800 bg-neutral-900/30 p-7">
+                            <div className="flex items-center gap-2 mb-5">
+                                <Building2 size={15} className="text-emerald-500" />
+                                <p className="text-sm font-black text-white">Who hosts events on SeatEh</p>
+                            </div>
+                            <div className="flex flex-wrap gap-2 mb-8">
+                                {orgTypes.map(type => (
+                                    <span
+                                        key={type}
+                                        className="text-xs px-3 py-1.5 rounded-full border border-neutral-700 bg-neutral-800/50 text-gray-300 font-bold"
+                                    >
+                                        {type}
+                                    </span>
+                                ))}
+                            </div>
+
+                            <div className="border-t border-neutral-800 pt-6 space-y-4">
+                                {[
+                                    { label: 'Event formats', value: 'Seated & General Admission' },
+                                    { label: 'Payment processing', value: 'Major gateways supported' },
+                                    { label: 'Ticket delivery', value: 'Email PDF with QR code' },
+                                    { label: 'Seat management', value: 'Real-time admin dashboard' },
+                                    { label: 'Free events', value: 'OTP confirmation flow' },
+                                ].map(({ label, value }) => (
+                                    <div key={label} className="flex items-center justify-between gap-4">
+                                        <span className="text-xs text-gray-500">{label}</span>
+                                        <span className="text-xs font-black text-emerald-400 text-right">{value}</span>
+                                    </div>
+                                ))}
+                            </div>
+
+                            <div className="mt-6 pt-6 border-t border-neutral-800">
+                                <p className="text-xs text-gray-600 leading-relaxed">
+                                    Ready to sell tickets for your next event?{' '}
+                                    <Link href="/register" className="text-emerald-400 hover:text-emerald-300 underline underline-offset-2 font-bold">
+                                        Get started free
+                                    </Link>{' '}
+                                    and have your event page live in minutes.
+                                </p>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </section>
