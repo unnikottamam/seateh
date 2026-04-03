@@ -458,6 +458,7 @@ export default async function EventPage({ params }: { params: PageParams }) {
                             )}
 
                             {/* Refund Policy + FAQ */}
+                            <AnimateIn variants={fadeUpVariants}>
                             <section>
                                 <div className="flex flex-col gap-3">
                                     {/* Refund policy card */}
@@ -490,25 +491,31 @@ export default async function EventPage({ params }: { params: PageParams }) {
                                     </div>
 
                                     {/* FAQ items */}
-                                    {mergedFaqItems.map((item, i) => (
-                                        <div key={i} className="group rounded-2xl border border-emerald-500/15 bg-gradient-to-br from-emerald-500/[0.06] to-transparent p-5 hover:border-emerald-500/35 hover:from-emerald-500/10 transition-all duration-200">
-                                            <div className="flex items-start gap-3">
-                                                <div className="shrink-0 w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/20 flex items-center justify-center mt-0.5 group-hover:bg-emerald-500/20 transition-colors">
-                                                    <FaqIcon name={item.icon} size={14} className="text-emerald-400" />
+                                    <StaggerIn className="flex flex-col gap-3" stagger={0.07} delayStart={0.05}>
+                                        {mergedFaqItems.map((item, i) => (
+                                            <StaggerItem key={i}>
+                                                <div className="group rounded-2xl border border-emerald-500/15 bg-gradient-to-br from-emerald-500/[0.06] to-transparent p-5 hover:border-emerald-500/35 hover:from-emerald-500/10 transition-all duration-200">
+                                                    <div className="flex items-start gap-3">
+                                                        <div className="shrink-0 w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/20 flex items-center justify-center mt-0.5 group-hover:bg-emerald-500/20 transition-colors">
+                                                            <FaqIcon name={item.icon} size={14} className="text-emerald-400" />
+                                                        </div>
+                                                        <div className="min-w-0">
+                                                            <p className="text-xs font-black uppercase tracking-[0.15em] text-white mb-1.5 leading-tight">{item.question}</p>
+                                                            <p className="text-sm text-gray-400 leading-relaxed">{item.answer}</p>
+                                                        </div>
+                                                    </div>
                                                 </div>
-                                                <div className="min-w-0">
-                                                    <p className="text-xs font-black uppercase tracking-[0.15em] text-white mb-1.5 leading-tight">{item.question}</p>
-                                                    <p className="text-sm text-gray-400 leading-relaxed">{item.answer}</p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    ))}
+                                            </StaggerItem>
+                                        ))}
+                                    </StaggerIn>
                                 </div>
                             </section>
+                            </AnimateIn>
                         </div>
 
                         {/* ── RIGHT COLUMN — sticky ── */}
-                        <aside className="hidden lg:block lg:col-span-1 sticky top-24 self-start">
+                        <AnimateIn variants={slideRightVariants} delay={0.15} className="hidden lg:block lg:col-span-1 sticky top-24 self-start">
+                        <aside>
                             {eventType === 'TICKET_ONLY' ? (
                                 <div className="space-y-3">
                                     {/* Select Tickets header */}
@@ -574,6 +581,7 @@ export default async function EventPage({ params }: { params: PageParams }) {
                                 </div>
                             )}
                         </aside>
+                        </AnimateIn>
                     </div>
                 </div>
             </main>
