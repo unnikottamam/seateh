@@ -65,6 +65,9 @@ interface CreateEventRequest {
     isFree?: boolean
     paymentGatewayId?: string
     ordersCloseAt?: string
+    feePaidBy?: string
+    taxPaidBy?: string
+    taxProvinceCode?: string | null
 }
 
 export async function POST(request: Request) {
@@ -75,7 +78,7 @@ export async function POST(request: Request) {
         }
 
         const body: CreateEventRequest = await request.json();
-        const { eventType = 'SEAT_SELECTION', name, slug, startDate, endDate, timezone, image, description, refundable, faqItems, ticketTypes, locationId, organizationId, isFree, paymentGatewayId, ordersCloseAt } = body;
+        const { eventType = 'SEAT_SELECTION', name, slug, startDate, endDate, timezone, image, description, refundable, faqItems, ticketTypes, locationId, organizationId, isFree, paymentGatewayId, ordersCloseAt, feePaidBy, taxPaidBy, taxProvinceCode } = body;
 
         if (!name || !slug || !startDate || !endDate || !timezone || !locationId) {
             return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
@@ -136,6 +139,9 @@ export async function POST(request: Request) {
                     faqItems: faqItems ?? undefined,
                     ticketTypes: eventType === 'TICKET_ONLY' ? (ticketTypes ?? undefined) : undefined,
                     isFree: !!isFree,
+                    feePaidBy: feePaidBy || 'ATTENDEE',
+                    taxPaidBy: taxPaidBy || 'ATTENDEE',
+                    taxProvinceCode: taxProvinceCode || null,
                     paymentGatewayId: paymentGatewayId || null,
                     ordersCloseAt: computedOrdersCloseAt,
                     locationId,

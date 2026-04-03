@@ -109,6 +109,9 @@ model Event {
   faqItems         Json?     @map("faq_items")
   ticketTypes      Json?     @map("ticket_types")
   isFree           Boolean   @default(false) @map("is_free")
+  feePaidBy        String    @default("ATTENDEE") @map("fee_paid_by")
+  taxPaidBy        String    @default("ATTENDEE") @map("tax_paid_by")
+  taxProvinceCode  String?   @map("tax_province_code")
   locationId       String?   @map("location_id")
   organizationId   String?   @map("organization_id")
   paymentGatewayId String?   @map("payment_gateway_id")
@@ -168,6 +171,9 @@ model Order {
   userId           String?  @map("user_id")
   eventId          String?  @map("event_id")
   event            Event?   @relation(fields: [eventId], references: [id])
+  subtotal         Float    @default(0)
+  platformFee      Float    @default(0) @map("platform_fee")
+  taxAmount        Float    @default(0) @map("tax_amount")
   total            Float
   status           String
   isFree           Boolean  @default(false) @map("is_free")
@@ -180,6 +186,22 @@ model Order {
   updatedBy        String?  @map("updated_by")
 
   @@map("orders")
+}
+
+model TaxRate {
+  id           String   @id @default(uuid())
+  provinceCode String   @unique @map("province_code")
+  provinceName String   @map("province_name")
+  gstRate      Float    @default(0) @map("gst_rate")
+  pstRate      Float    @default(0) @map("pst_rate")
+  hstRate      Float    @default(0) @map("hst_rate")
+  qstRate      Float    @default(0) @map("qst_rate")
+  totalRate    Float    @map("total_rate")
+  notes        String?
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at")
+  updatedBy    String?  @map("updated_by")
+
+  @@map("tax_rates")
 }
 
 model User {

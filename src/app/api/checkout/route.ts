@@ -16,6 +16,7 @@ import { auth } from '@/lib/auth'
 import { headers } from 'next/headers'
 import { resolveGatewayForEvent } from '@/lib/payments/gateway-resolver'
 import { getOrCreateSeatOrder } from '@/lib/checkout/order-manager'
+import { calculateBreakdown } from '@/lib/feeCalculator'
 
 interface SeatTicketSelection {
     sectionName: string
@@ -63,7 +64,7 @@ export async function POST(request: Request) {
         // ── Fetch event ────────────────────────────────────────────────────────
         const event = await prisma.event.findUnique({
             where: { id: eventId },
-            select: { isFree: true, name: true, ordersClosed: true, ordersCloseAt: true } as any,
+            select: { isFree: true, name: true, ordersClosed: true, ordersCloseAt: true, eventType: true, feePaidBy: true, taxPaidBy: true, taxProvinceCode: true } as any,
         })
         if (!event) return NextResponse.json({ error: 'Event not found' }, { status: 404 })
         if ((event as any).isFree) {
@@ -122,10 +123,36 @@ export async function POST(request: Request) {
             }, { status: 402 })
         }
 
-        // ── Calculate total ────────────────────────────────────────────────────
-        const totalAmount = ticketSelections?.length
+        // ── Calculate total with fee/tax breakdown ─────────────────────────────
+        const subtotal = ticketSelections?.length
             ? ticketSelections.reduce((sum, sel) => sum + sel.price * sel.quantity, 0)
             : dbSeats.reduce((sum, s) => sum + Number(s.price), 0)
+
+        const ticketCount = ticketSelections?.length
+            ? ticketSelections.reduce((sum, sel) => sum + sel.quantity, 0)
+            : dbSeats.length
+
+        // Resolve tax rate from DB
+        let taxRatePercent = 0
+        const ev = event as any
+        if (ev.taxProvinceCode && ev.taxPaidBy === 'ATTENDEE') {
+            try {
+                const taxRow = await prisma.$queryRaw<{ total_rate: number }[]>`
+                    SELECT total_rate FROM tax_rates WHERE province_code = ${ev.taxProvinceCode} LIMIT 1
+                `
+                taxRatePercent = taxRow[0]?.total_rate ?? 0
+            } catch { /* treat as 0 */ }
+        }
+
+        const breakdown = calculateBreakdown({
+            subtotal,
+            ticketCount,
+            eventType: ev.eventType ?? 'SEAT_SELECTION',
+            feePaidBy: ev.feePaidBy ?? 'ATTENDEE',
+            taxPaidBy: ev.taxPaidBy ?? 'ATTENDEE',
+            taxRatePercent,
+        })
+        const totalAmount = breakdown.total
 
         // ── Get-or-Create order (idempotent) ───────────────────────────────────
         const { order, isExisting } = await getOrCreateSeatOrder({
@@ -136,6 +163,9 @@ export async function POST(request: Request) {
             eventId,
             seatIds,
             lockToken,
+            subtotal: breakdown.subtotal,
+            platformFee: breakdown.platformFee,
+            taxAmount: breakdown.taxAmount,
             totalAmount,
             ticketSelections: ticketSelections as any,
             userId: session?.user?.id ?? null,
@@ -175,6 +205,13 @@ export async function POST(request: Request) {
                     quantity: 1,
                 }))
 
+            if (breakdown.platformFee > 0) {
+                lineItems.push({ name: 'Platform Fee', price: breakdown.platformFee, quantity: 1 })
+            }
+            if (breakdown.taxAmount > 0) {
+                lineItems.push({ name: `Tax (${taxRatePercent}%)`, price: breakdown.taxAmount, quantity: 1 })
+            }
+
             const paymentIntent = await gateway.provider.createIntent({
                 amount: totalAmount,
                 currency: 'cad',
@@ -193,6 +230,8 @@ export async function POST(request: Request) {
                 clientSecret: paymentIntent.clientSecret,
                 stripePublishableKey: gateway.publishableKey,
                 isExisting,
+                breakdown,
+                taxRatePercent,
                 lockExpiry: Date.now() + (process.env.PAYMENT_TTL_SECONDS ? parseInt(process.env.PAYMENT_TTL_SECONDS) * 1000 : 300 * 1000)
             })
         } catch (paymentError) {

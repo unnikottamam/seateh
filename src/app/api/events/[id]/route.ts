@@ -35,6 +35,20 @@ export async function GET(
             : !!(event.paymentGateway ?? event.organization?.paymentGateways?.[0]);
 
         const typedEvent = event as any;
+
+        // Resolve effective tax rate for this event
+        let taxRatePercent = 0;
+        if (typedEvent.taxProvinceCode && typedEvent.taxPaidBy === 'ATTENDEE') {
+            try {
+                const taxRow = await import('@/lib/prisma').then(({ default: db }) =>
+                    db.$queryRaw<{ total_rate: number }[]>`
+                        SELECT total_rate FROM tax_rates WHERE province_code = ${typedEvent.taxProvinceCode} LIMIT 1
+                    `
+                );
+                taxRatePercent = taxRow[0]?.total_rate ?? 0;
+            } catch { /* ignore — treat as 0 */ }
+        }
+
         return NextResponse.json({
             ...event,
             sections: (event.location?.sections as any) || [],
@@ -47,6 +61,10 @@ export async function GET(
             ticketTypes: typedEvent.ticketTypes || null,
             ordersClosed: typedEvent.ordersClosed ?? false,
             ordersCloseAt: typedEvent.ordersCloseAt ?? null,
+            feePaidBy: typedEvent.feePaidBy ?? 'ATTENDEE',
+            taxPaidBy: typedEvent.taxPaidBy ?? 'ATTENDEE',
+            taxProvinceCode: typedEvent.taxProvinceCode ?? null,
+            taxRatePercent,
             location: undefined,
             organization: undefined,
             paymentGateway: undefined,
@@ -172,6 +190,9 @@ export async function PUT(
                 faqItems: body.faqItems !== undefined ? body.faqItems : undefined,
                 ticketTypes: body.ticketTypes !== undefined ? body.ticketTypes : undefined,
                 isFree: body.isFree !== undefined ? !!body.isFree : undefined,
+                feePaidBy: body.feePaidBy !== undefined ? body.feePaidBy : undefined,
+                taxPaidBy: body.taxPaidBy !== undefined ? body.taxPaidBy : undefined,
+                taxProvinceCode: body.taxProvinceCode !== undefined ? (body.taxProvinceCode || null) : undefined,
                 paymentGatewayId: body.paymentGatewayId !== undefined ? body.paymentGatewayId : undefined,
                 // ordersCloseAt is stored as UTC; the client sends an ISO string already converted from event tz
                 ordersCloseAt: body.ordersCloseAt ? new Date(body.ordersCloseAt) : undefined,

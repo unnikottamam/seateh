@@ -13,7 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, LayoutGrid, Ticket, ChevronDown, ChevronRight, Pencil, Globe, CreditCard, AlertTriangle } from "lucide-react";
+import { Loader2, LayoutGrid, Ticket, ChevronDown, ChevronRight, Pencil, Globe, CreditCard, AlertTriangle, Percent, Receipt } from "lucide-react";
 import { useEffect, useRef, useState, useMemo } from "react";
 import { Select } from "@/components/ui/select";
 import DateTimePicker from "@/components/ui/date-time-picker";
@@ -70,6 +70,9 @@ const eventSchema = z.object({
     youtubeVideoUrl: z.string().optional().nullable(),
     locationId: z.string().min(1, "Location is required"),
     organizationId: z.string().min(1, "Organization is required"),
+    feePaidBy: z.enum(["ATTENDEE", "ORGANIZER"]).optional(),
+    taxPaidBy: z.enum(["ATTENDEE", "ORGANIZER"]).optional(),
+    taxProvinceCode: z.string().optional().nullable(),
 }).refine((data) => {
     const start = new Date(data.startDate);
     const end = new Date(data.endDate);
@@ -102,6 +105,9 @@ interface Event {
     status?: string
     ordersCloseAt?: string | null
     orderCount?: number
+    feePaidBy?: string
+    taxPaidBy?: string
+    taxProvinceCode?: string | null
 }
 
 interface Location {
@@ -201,6 +207,7 @@ export default function EventDialog({
 
     const [gateways, setGateways] = useState<{ id: string; label: string; publishableKey: string; isDefault: boolean }[]>([]);
     const [gatewaysLoading, setGatewaysLoading] = useState(false);
+    const [taxRates, setTaxRates] = useState<{ provinceCode: string; provinceName: string; totalRate: number }[]>([]);
 
     const [isPublishing, setIsPublishing] = useState(false);
     const publishAfterSaveRef = useRef(false);
@@ -219,6 +226,9 @@ export default function EventDialog({
         defaultValues: {
             timezone: "America/Vancouver",
             eventType: "SEAT_SELECTION",
+            feePaidBy: "ATTENDEE",
+            taxPaidBy: "ATTENDEE",
+            taxProvinceCode: null,
         }
     });
 
@@ -234,6 +244,9 @@ export default function EventDialog({
     const isFreeValue = watch("isFree");
     const paymentGatewayIdValue = watch("paymentGatewayId");
     const nameValue = watch("name");
+    const feePaidByValue = watch("feePaidBy");
+    const taxPaidByValue = watch("taxPaidBy");
+    const taxProvinceCodeValue = watch("taxProvinceCode");
 
     // Compute selected location status for publish gate
     const selectedLocation = locations.find(l => l.id === locationIdValue) as any;
@@ -300,6 +313,9 @@ export default function EventDialog({
                     youtubeVideoUrl: event.youtubeVideoUrl || null,
                     locationId: event.locationId,
                     organizationId: event.organizationId || defaultOrgId,
+                    feePaidBy: (event.feePaidBy as any) ?? "ATTENDEE",
+                    taxPaidBy: (event.taxPaidBy as any) ?? "ATTENDEE",
+                    taxProvinceCode: event.taxProvinceCode ?? null,
                 });
                 setFaqItems(Array.isArray(event.faqItems) ? event.faqItems : []);
                 setTicketConfig(normaliseTicketConfig(event.ticketTypes));
@@ -338,7 +354,10 @@ export default function EventDialog({
                         const hasMap = Array.isArray(loc.seatingMap) ? loc.seatingMap.length > 0 : !!loc.seatingMap;
                         return initialEventType === 'TICKET_ONLY' ? !hasMap : hasMap;
                     })?.id || "",
-                    organizationId: defaultOrgId
+                    organizationId: defaultOrgId,
+                    feePaidBy: "ATTENDEE",
+                    taxPaidBy: "ATTENDEE",
+                    taxProvinceCode: null,
                 });
                 setFaqItems([]);
                 setTicketConstraints(undefined);
@@ -377,6 +396,16 @@ export default function EventDialog({
             .finally(() => setGatewaysLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [open, organizationIdValue, isOrgUser, session?.user?.id]);
+
+    // Fetch tax rates once when dialog opens
+    useEffect(() => {
+        if (!open || taxRates.length > 0) return;
+        fetch('/api/admin/tax-rates')
+            .then(r => r.ok ? r.json() : [])
+            .then((data: any[]) => setTaxRates(data.map(r => ({ provinceCode: r.provinceCode, provinceName: r.provinceName, totalRate: r.totalRate }))))
+            .catch(() => { });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [open]);
 
     // Fetch venue sections whenever the selected location changes (for SEAT_SELECTION pricing grid)
     useEffect(() => {
@@ -468,6 +497,9 @@ export default function EventDialog({
                     faqItems,
                     ticketTypes: ticketConfig,
                     isFree: data.isFree ?? false,
+                    feePaidBy: data.feePaidBy ?? 'ATTENDEE',
+                    taxPaidBy: data.taxPaidBy ?? 'ATTENDEE',
+                    taxProvinceCode: data.taxProvinceCode || null,
                     // Convert ordersCloseAt from event-tz datetime-local string back to UTC ISO
                     ordersCloseAt: eventLocalDatetimeInputToUtc(ordersCloseAt, data.timezone || timezoneValue || 'America/Vancouver'),
                 }),
@@ -751,6 +783,94 @@ export default function EventDialog({
                                         </p>
                                     </div>
                                 </div>
+
+                                {/* ── Platform Fee & Tax settings (paid events only) ── */}
+                                {!isFreeValue && (
+                                    <div className="rounded-xl border border-neutral-800 bg-neutral-900/50 overflow-hidden">
+                                        <div className="flex items-center gap-2 px-4 py-3 border-b border-neutral-800">
+                                            <Receipt size={13} className="text-emerald-400" />
+                                            <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400">Fees &amp; Tax</span>
+                                        </div>
+                                        <div className="p-4 space-y-4">
+                                            {/* Platform fee */}
+                                            <div>
+                                                <p className="text-xs font-bold text-gray-300 mb-2">
+                                                    Platform Fee
+                                                    <span className="ml-2 text-[10px] font-normal text-gray-500">
+                                                        ({eventTypeValue === 'SEAT_SELECTION' ? '$0.85' : '$0.75'} per ticket)
+                                                    </span>
+                                                </p>
+                                                <div className="flex gap-2">
+                                                    {(['ATTENDEE', 'ORGANIZER'] as const).map(opt => (
+                                                        <button
+                                                            key={opt}
+                                                            type="button"
+                                                            onClick={() => setValue('feePaidBy', opt)}
+                                                            className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all border ${
+                                                                feePaidByValue === opt
+                                                                    ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-400'
+                                                                    : 'bg-neutral-800 border-neutral-700 text-gray-400 hover:border-neutral-600'
+                                                            }`}
+                                                        >
+                                                            {opt === 'ATTENDEE' ? 'Paid by Attendee' : 'Included in Price'}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                                <p className="text-[10px] text-gray-600 mt-1.5">
+                                                    {feePaidByValue === 'ATTENDEE'
+                                                        ? 'Platform fee is added on top of the ticket price at checkout.'
+                                                        : 'Platform fee is absorbed by you — attendee pays ticket price only.'}
+                                                </p>
+                                            </div>
+
+                                            {/* Tax */}
+                                            <div>
+                                                <p className="text-xs font-bold text-gray-300 mb-2">Tax</p>
+                                                <div className="flex gap-2 mb-2">
+                                                    {(['ATTENDEE', 'ORGANIZER'] as const).map(opt => (
+                                                        <button
+                                                            key={opt}
+                                                            type="button"
+                                                            onClick={() => setValue('taxPaidBy', opt)}
+                                                            className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all border ${
+                                                                taxPaidByValue === opt
+                                                                    ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-400'
+                                                                    : 'bg-neutral-800 border-neutral-700 text-gray-400 hover:border-neutral-600'
+                                                            }`}
+                                                        >
+                                                            {opt === 'ATTENDEE' ? 'Paid by Attendee' : 'Included in Price'}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                                {taxPaidByValue === 'ATTENDEE' && (
+                                                    <div className="space-y-1">
+                                                        <Label className="text-xs text-gray-400">Province / Tax Rate</Label>
+                                                        <select
+                                                            value={taxProvinceCodeValue ?? ''}
+                                                            onChange={e => setValue('taxProvinceCode', e.target.value || null)}
+                                                            className="w-full h-10 bg-neutral-800 border border-neutral-700 text-white text-sm rounded-xl px-3 focus:outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/20"
+                                                        >
+                                                            <option value="">No tax</option>
+                                                            {taxRates.map(r => (
+                                                                <option key={r.provinceCode} value={r.provinceCode}>
+                                                                    {r.provinceName} ({r.totalRate}%)
+                                                                </option>
+                                                            ))}
+                                                        </select>
+                                                        <p className="text-[10px] text-gray-600">
+                                                            Tax is applied to (subtotal + platform fee). Leave blank for no tax.
+                                                        </p>
+                                                    </div>
+                                                )}
+                                                {taxPaidByValue === 'ORGANIZER' && (
+                                                    <p className="text-[10px] text-gray-600">
+                                                        Tax is absorbed by you — attendee pays ticket price only.
+                                                    </p>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
 
                                 {!isFreeValue && (
                                     <div className="space-y-2">

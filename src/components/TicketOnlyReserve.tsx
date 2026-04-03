@@ -13,12 +13,14 @@ import { Label } from "@/components/ui/label"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { cn, stripPhoneFormatting } from "@/lib/utils"
 import { PhoneInput } from "@/components/ui/PhoneInput"
+import { OtpBoxInput } from "@/components/ui/OtpBoxInput"
 import { StatusDialog } from "@/components/ui/StatusDialog"
 
 import {
     Ticket, Minus, Plus, Loader2, Mail, ShieldCheck,
-    RefreshCw, AlertCircle, AlertTriangle, ArrowRight, Baby, Download, FileText, Lock
+    RefreshCw, AlertCircle, AlertTriangle, ArrowRight, Baby, Download, FileText, Lock, Receipt
 } from "lucide-react"
+import { calculateBreakdown, type OrderBreakdown, PLATFORM_FEE_TICKET } from "@/lib/feeCalculator"
 import TermsAndConditionsModal from "@/components/TermsAndConditionsModal"
 import { loadStripe, type Stripe } from "@stripe/stripe-js"
 import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js"
@@ -183,18 +185,11 @@ function OtpStep({
                 </p>
             </div>
 
-            <div className="space-y-2">
-                <Label className="text-gray-400 text-xs uppercase tracking-widest font-bold">Verification Code</Label>
-                <Input
-                    value={code}
-                    onChange={e => { setCode(e.target.value.replace(/\D/g, "").slice(0, 6)); setError(null) }}
-                    placeholder="000000"
-                    maxLength={6}
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    className="bg-neutral-900 border-neutral-800 text-white text-center text-2xl tracking-[0.5em] font-bold h-14"
-                />
-            </div>
+            <OtpBoxInput
+                value={code}
+                onChange={val => { setCode(val); setError(null) }}
+                hasError={!!error}
+            />
 
             {error && <p className="text-red-400 text-sm text-center">{error}</p>}
 
@@ -257,6 +252,12 @@ interface Props {
     /** Called whenever the total selected quantity changes (used by mobile sheet to show count on button) */
     onTotalChange?: (total: number) => void
     salesClosed?: boolean
+    feeConfig?: {
+        feePaidBy: string
+        taxPaidBy: string
+        taxProvinceCode: string | null
+        taxRatePercent: number
+    }
 }
 
 export default function TicketOnlyReserve({
@@ -274,6 +275,7 @@ export default function TicketOnlyReserve({
     refundable,
     onTotalChange,
     salesClosed,
+    feeConfig,
 }: Props) {
     const { data: session } = authClient.useSession()
     const [termsOpen, setTermsOpen] = useState(false)
@@ -430,7 +432,18 @@ export default function TicketOnlyReserve({
     }
 
     const totalQty = selections.reduce((s, t) => s + t.quantity, 0)
-    const totalAmount = selections.reduce((s, t) => s + t.price * t.quantity, 0)
+    const subtotal = selections.reduce((s, t) => s + t.price * t.quantity, 0)
+    const breakdown: OrderBreakdown = isFree
+        ? { subtotal: 0, platformFee: 0, taxAmount: 0, total: 0 }
+        : calculateBreakdown({
+            subtotal,
+            ticketCount: totalQty,
+            eventType: 'TICKET_ONLY',
+            feePaidBy: feeConfig?.feePaidBy ?? 'ATTENDEE',
+            taxPaidBy: feeConfig?.taxPaidBy ?? 'ATTENDEE',
+            taxRatePercent: feeConfig?.taxRatePercent ?? 0,
+        })
+    const totalAmount = isFree ? 0 : breakdown.total
 
     const lapQty = selections.filter(s => s.requiresSeat === false).reduce((n, s) => n + s.quantity, 0)
     const adultQty = selections.filter(s => s.requiresSeat !== false).reduce((n, s) => n + s.quantity, 0)
@@ -849,11 +862,25 @@ export default function TicketOnlyReserve({
                                     </div>
                                 ))}
                             </div>
-                            <div className="flex items-center justify-between px-4 py-3 bg-emerald-500/[0.06] border-t border-emerald-500/15">
-                                <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">Total</span>
-                                <span className={cn("font-black text-emerald-400 tabular-nums", compact ? "text-lg" : "text-xl")}>
-                                    {isFree ? "Free" : `$${totalAmount.toFixed(2)}`}
-                                </span>
+                            <div className="border-t border-emerald-500/15 bg-emerald-500/[0.06]">
+                                {!isFree && breakdown.platformFee > 0 && (
+                                    <div className="flex items-center justify-between px-4 py-1.5 border-b border-emerald-500/10">
+                                        <span className="text-[10px] font-bold text-gray-500">Platform Fee</span>
+                                        <span className="text-xs font-bold text-gray-400 tabular-nums">+${breakdown.platformFee.toFixed(2)}</span>
+                                    </div>
+                                )}
+                                {!isFree && breakdown.taxAmount > 0 && (
+                                    <div className="flex items-center justify-between px-4 py-1.5 border-b border-emerald-500/10">
+                                        <span className="text-[10px] font-bold text-gray-500">Tax ({feeConfig?.taxRatePercent ?? 0}%)</span>
+                                        <span className="text-xs font-bold text-gray-400 tabular-nums">+${breakdown.taxAmount.toFixed(2)}</span>
+                                    </div>
+                                )}
+                                <div className="flex items-center justify-between px-4 py-3">
+                                    <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">Total</span>
+                                    <span className={cn("font-black text-emerald-400 tabular-nums", compact ? "text-lg" : "text-xl")}>
+                                        {isFree ? "Free" : `$${totalAmount.toFixed(2)}`}
+                                    </span>
+                                </div>
                             </div>
                         </div>
 
@@ -914,9 +941,23 @@ export default function TicketOnlyReserve({
                                     ))}
                                 </div>
                                 {!isFree && totalAmount > 0 && (
-                                    <div className="flex items-center justify-between px-4 py-2.5 bg-emerald-500/[0.05] border-t border-emerald-500/15">
-                                        <span className="text-[10px] font-black uppercase tracking-widest text-gray-500">Total</span>
-                                        <span className="text-base font-black text-emerald-400 tabular-nums">${totalAmount.toFixed(2)}</span>
+                                    <div className="border-t border-emerald-500/15 bg-emerald-500/[0.05]">
+                                        {breakdown.platformFee > 0 && (
+                                            <div className="flex items-center justify-between px-4 py-1.5 border-b border-emerald-500/10">
+                                                <span className="text-[10px] text-gray-500">Platform Fee</span>
+                                                <span className="text-xs font-bold text-gray-400 tabular-nums">+${breakdown.platformFee.toFixed(2)}</span>
+                                            </div>
+                                        )}
+                                        {breakdown.taxAmount > 0 && (
+                                            <div className="flex items-center justify-between px-4 py-1.5 border-b border-emerald-500/10">
+                                                <span className="text-[10px] text-gray-500">Tax ({feeConfig?.taxRatePercent ?? 0}%)</span>
+                                                <span className="text-xs font-bold text-gray-400 tabular-nums">+${breakdown.taxAmount.toFixed(2)}</span>
+                                            </div>
+                                        )}
+                                        <div className="flex items-center justify-between px-4 py-2.5">
+                                            <span className="text-[10px] font-black uppercase tracking-widest text-gray-500">Total</span>
+                                            <span className="text-base font-black text-emerald-400 tabular-nums">${totalAmount.toFixed(2)}</span>
+                                        </div>
                                     </div>
                                 )}
                             </div>

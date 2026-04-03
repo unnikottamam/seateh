@@ -10,16 +10,16 @@ export async function GET(request: Request, { params }: { params: { id: string }
     const { id } = params;
 
     try {
-        const order = await prisma.order.findUnique({
+        const order = await (prisma.order.findUnique({
             where: { id },
             include: {
                 event: {
                     include: {
-                        location: true
-                    }
-                }
-            }
-        });
+                        location: true,
+                    },
+                },
+            },
+        }) as any);
 
         if (!order) {
             return NextResponse.json({ error: 'Order not found' }, { status: 404 });
@@ -36,14 +36,32 @@ export async function GET(request: Request, { params }: { params: { id: string }
 
         const fullOrder = { ...order, seats };
 
+        const orderAny = order as any;
+        const eventAny = order.event as any;
+
+        // Resolve tax rate percent for display in PDF
+        let taxRatePercent = 0;
+        if (eventAny?.taxProvinceCode && eventAny?.taxPaidBy === 'ATTENDEE') {
+            try {
+                const taxRow = await prisma.$queryRaw<{ total_rate: number }[]>`
+                    SELECT total_rate FROM tax_rates WHERE province_code = ${eventAny.taxProvinceCode} LIMIT 1
+                `;
+                taxRatePercent = taxRow[0]?.total_rate ?? 0;
+            } catch { /* leave as 0 */ }
+        }
+
         const element = React.createElement(TicketPDF as any, {
             order: fullOrder,
             eventName: order.event?.name || 'Unknown Event',
             eventDate: order.event?.startDate,
             eventEndDate: order.event?.endDate,
             timezone: order.event?.timezone,
-            locationName: (order.event as any)?.location?.name,
-            ticketSelections: (order as any).ticketSelections ?? [],
+            locationName: eventAny?.location?.name,
+            ticketSelections: orderAny.ticketSelections ?? [],
+            subtotal: orderAny.subtotal ?? undefined,
+            platformFee: orderAny.platformFee ?? 0,
+            taxAmount: orderAny.taxAmount ?? 0,
+            taxRatePercent,
         });
 
         const stream = await renderToStream(element as any);

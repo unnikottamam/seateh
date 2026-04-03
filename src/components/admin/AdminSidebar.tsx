@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
     LayoutDashboard, Calendar, MapPin, ShoppingCart,
-    Users, MessageCircleQuestion, Settings, Home,
+    Users, MessageCircleQuestion, Settings, Home, Percent,
 } from "lucide-react";
 import { SeatEhLogo } from "@/components/ui/SeatEhLogo";
 
@@ -15,6 +15,7 @@ const NAV = [
     { href: "/admin/orders",    label: "Orders",         icon: ShoppingCart,          hoverColor: "group-hover:text-orange-500",  section: "Management" },
     { href: "/admin/users",     label: "Users",          icon: Users,                 hoverColor: "group-hover:text-pink-500",    section: "Management", adminOnly: true },
     { href: "/admin/faq",       label: "FAQ Templates",  icon: MessageCircleQuestion, hoverColor: "group-hover:text-yellow-400",  section: "Management", superAdminOnly: true },
+    { href: "/admin/tax-rates", label: "Tax Rates",      icon: Percent,               hoverColor: "group-hover:text-blue-400",    section: "Management", adminOnly: true },
     { href: "/admin/settings",  label: "Settings",       icon: Settings,              hoverColor: "group-hover:text-gray-300",    section: "System" },
     { href: "/",                label: "View Site",      icon: Home,                  hoverColor: "group-hover:text-emerald-400", section: "System" },
 ] as const;

@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { authClient } from "@/lib/auth-client"
 import { Loader2, Mail, ShieldCheck, RefreshCw, Minus, Plus, Baby, AlertCircle, Users } from "lucide-react"
+import { OtpBoxInput } from "@/components/ui/OtpBoxInput"
 import TermsAndConditionsModal from "@/components/TermsAndConditionsModal"
 import { Input } from "@/components/ui/input"
 import { PhoneInput } from "@/components/ui/PhoneInput"
@@ -17,6 +18,7 @@ import { loadStripe, type Stripe } from '@stripe/stripe-js'
 import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js'
 import { Seat } from "@/hooks/useRealtimeSeats"
 import type { SeatingSection } from "@/components/admin/SeatingBuilder"
+import type { OrderBreakdown } from "@/lib/feeCalculator"
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -156,18 +158,11 @@ function OtpStep({ otpId, expiresAt, firstName, lastName, email, phone, seatCoun
                     Confirming reservation of <span className="text-emerald-400 font-bold">{seatCount} {seatCount === 1 ? 'seat' : 'seats'}</span>
                 </p>
             </div>
-            <div className="space-y-2">
-                <Label className="text-gray-400 text-xs uppercase tracking-widest font-bold">Verification Code</Label>
-                <Input
-                    value={code}
-                    onChange={e => { setCode(e.target.value.replace(/\D/g, '').slice(0, 6)); setError(null) }}
-                    placeholder="000000"
-                    maxLength={6}
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    className="bg-neutral-900 border-neutral-800 text-white text-center text-2xl tracking-[0.5em] font-bold h-14"
-                />
-            </div>
+            <OtpBoxInput
+                value={code}
+                onChange={val => { setCode(val); setError(null) }}
+                hasError={!!error}
+            />
             {error && <p className="text-red-400 text-sm text-center">{error}</p>}
             <div className="text-center text-xs text-gray-500">
                 {expired ? <span className="text-red-400">Code expired.</span> : <span>Expires in <span className="text-yellow-400 font-bold">{mins}:{secs}</span></span>}
@@ -447,6 +442,8 @@ function CategorizeStep({
 export interface CheckoutFormProps {
     selectedSeats: Seat[]
     total: number
+    breakdown?: OrderBreakdown
+    taxRatePercent?: number
     lockToken: string | null
     isFree?: boolean
     hasGateway?: boolean
@@ -463,6 +460,8 @@ export interface CheckoutFormProps {
 export default function CheckoutForm({
     selectedSeats,
     total,
+    breakdown,
+    taxRatePercent = 0,
     lockToken,
     isFree = false,
     hasGateway = true,
@@ -726,6 +725,41 @@ export default function CheckoutForm({
                     <div className="flex items-center gap-3 p-3 bg-amber-500/5 border border-amber-500/20 rounded-xl">
                         <ShieldCheck size={16} className="text-amber-400 flex-shrink-0" />
                         <p className="text-xs text-amber-400 font-medium">Your seats are held for 5 minutes once you proceed to payment.</p>
+                    </div>
+                )}
+                {/* Order breakdown */}
+                {!isFree && breakdown && (
+                    <div className="rounded-xl border border-neutral-800 bg-neutral-900/50 overflow-hidden">
+                        <div className="px-4 py-2.5 border-b border-neutral-800">
+                            <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">Order Summary</span>
+                        </div>
+                        <div className="px-4 py-3 space-y-1.5">
+                            <div className="flex justify-between text-xs text-gray-400">
+                                <span>Subtotal</span>
+                                <span>${breakdown.subtotal.toFixed(2)}</span>
+                            </div>
+                            {breakdown.platformFee > 0 && (
+                                <div className="flex justify-between text-xs text-gray-400">
+                                    <span>Platform Fee</span>
+                                    <span>${breakdown.platformFee.toFixed(2)}</span>
+                                </div>
+                            )}
+                            {breakdown.taxAmount > 0 && (
+                                <div className="flex justify-between text-xs text-gray-400">
+                                    <span>Tax {taxRatePercent > 0 ? `(${taxRatePercent}%)` : ''}</span>
+                                    <span>${breakdown.taxAmount.toFixed(2)}</span>
+                                </div>
+                            )}
+                            {breakdown.platformFee === 0 && breakdown.taxAmount === 0 && (
+                                <div className="flex items-center gap-1.5 text-xs text-emerald-400/80">
+                                    <span>Fees &amp; taxes included in ticket price</span>
+                                </div>
+                            )}
+                            <div className="flex justify-between text-sm font-bold text-white pt-1.5 border-t border-neutral-800">
+                                <span>Total</span>
+                                <span>${breakdown.total.toFixed(2)}</span>
+                            </div>
+                        </div>
                     </div>
                 )}
                 {/* T&C consent */}

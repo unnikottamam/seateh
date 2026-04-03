@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, ArrowRight, MailCheck, BadgeCheck } from "lucide-react";
+import { OtpBoxInput } from "@/components/ui/OtpBoxInput";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 const stagger = { hidden: {}, visible: { transition: { staggerChildren: 0.07 } } };
@@ -43,7 +44,9 @@ export default function LoginClient() {
         }
     }, [isPending, session, router, callbackUrl]);
 
-    const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<LoginFormValues>({
+    const [otpValue, setOtpValue] = useState('')
+
+    const { register, handleSubmit, setValue, formState: { errors, isSubmitting } } = useForm<LoginFormValues>({
         resolver: zodResolver(formSchema),
     });
 
@@ -127,10 +130,14 @@ export default function LoginClient() {
                 </motion.div>
 
                 {showOTP && (
-                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease }} className="space-y-1.5">
-                        <Label htmlFor="otp" className="text-[10px] font-black text-pub-txt uppercase tracking-widest">Verification Code</Label>
-                        <Input id="otp" type="text" placeholder="123456" maxLength={6} className="h-12 bg-pub-ink/50 border-pub-edge focus:ring-emerald-500/20 font-black tracking-[0.5em] text-center text-xl rounded-xl" {...register("otp")} autoFocus />
-                        <p className="text-[10px] text-pub-sub text-center mt-1">Check your inbox for the 6-digit code</p>
+                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease }} className="space-y-4">
+                        <Label className="text-[10px] font-black text-pub-txt uppercase tracking-widest block text-center">Verification Code</Label>
+                        <OtpBoxInput
+                            value={otpValue}
+                            onChange={val => { setOtpValue(val); setValue('otp', val); setError('') }}
+                            hasError={!!error}
+                        />
+                        <p className="text-[10px] text-pub-sub text-center">Check your inbox for the 6-digit code</p>
                     </motion.div>
                 )}
 
@@ -150,7 +157,7 @@ export default function LoginClient() {
                 </motion.div>
 
                 {showOTP && (
-                    <button type="button" onClick={() => setShowOTP(false)} className="w-full text-[10px] font-bold uppercase tracking-widest text-pub-sub hover:text-pub-hi transition-colors">
+                    <button type="button" onClick={() => { setShowOTP(false); setOtpValue(''); setValue('otp', '') }} className="w-full text-[10px] font-bold uppercase tracking-widest text-pub-sub hover:text-pub-hi transition-colors">
                         ← Back to sign in
                     </button>
                 )}

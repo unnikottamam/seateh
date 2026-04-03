@@ -15,6 +15,7 @@ import { auth } from '@/lib/auth'
 import { headers } from 'next/headers'
 import { resolveGatewayForEvent } from '@/lib/payments/gateway-resolver'
 import { getOrCreateTicketOrder, type OrderTicketSelection } from '@/lib/checkout/order-manager'
+import { calculateBreakdown } from '@/lib/feeCalculator'
 
 function extractTicketTypesConfig(raw: unknown): { name: string; maxTickets: number }[] {
     if (!raw) return []
@@ -53,7 +54,7 @@ export async function POST(request: Request) {
         // ── Fetch event ────────────────────────────────────────────────────────
         const event = await prisma.event.findUnique({
             where: { id: eventId },
-            select: { isFree: true, name: true, ticketTypes: true } as any,
+            select: { isFree: true, name: true, ticketTypes: true, eventType: true, feePaidBy: true, taxPaidBy: true, taxProvinceCode: true } as any,
         }) as any
 
         if (!event) return NextResponse.json({ error: 'Event not found' }, { status: 404 })
@@ -77,7 +78,29 @@ export async function POST(request: Request) {
             }, { status: 402 })
         }
 
-        const totalAmount = ticketSelections.reduce((sum, t) => sum + t.price * t.quantity, 0)
+        const subtotal = ticketSelections.reduce((sum, t) => sum + t.price * t.quantity, 0)
+        const totalQty2 = ticketSelections.reduce((sum, t) => sum + t.quantity, 0)
+
+        // Resolve tax rate from DB
+        let taxRatePercent = 0
+        if (event.taxProvinceCode && event.taxPaidBy === 'ATTENDEE') {
+            try {
+                const taxRow = await prisma.$queryRaw<{ total_rate: number }[]>`
+                    SELECT total_rate FROM tax_rates WHERE province_code = ${event.taxProvinceCode} LIMIT 1
+                `
+                taxRatePercent = taxRow[0]?.total_rate ?? 0
+            } catch { /* treat as 0 */ }
+        }
+
+        const breakdown = calculateBreakdown({
+            subtotal,
+            ticketCount: totalQty2,
+            eventType: event.eventType ?? 'TICKET_ONLY',
+            feePaidBy: event.feePaidBy ?? 'ATTENDEE',
+            taxPaidBy: event.taxPaidBy ?? 'ATTENDEE',
+            taxRatePercent,
+        })
+        const totalAmount = breakdown.total
 
         // ── Get-or-Create order (idempotent, advisory-locked for capacity) ─────
         let order: any
@@ -91,6 +114,9 @@ export async function POST(request: Request) {
                     email: email.trim().toLowerCase(),
                     phone,
                     eventId,
+                    subtotal: breakdown.subtotal,
+                    platformFee: breakdown.platformFee,
+                    taxAmount: breakdown.taxAmount,
                     totalAmount,
                     totalQty,
                     ticketSelections,
@@ -125,18 +151,26 @@ export async function POST(request: Request) {
         }
 
         // ── Create Stripe Payment Intent ───────────────────────────────────────
+        const stripeItems = ticketSelections.map(sel => ({
+            name: (sel.categoryLabel || sel.subType)
+                ? `${sel.name} — ${sel.categoryLabel || sel.subType}`
+                : `${sel.name} Ticket`,
+            price: sel.price,
+            quantity: sel.quantity,
+        }))
+        if (breakdown.platformFee > 0) {
+            stripeItems.push({ name: 'Platform Fee', price: breakdown.platformFee, quantity: 1 })
+        }
+        if (breakdown.taxAmount > 0) {
+            stripeItems.push({ name: `Tax (${taxRatePercent}%)`, price: breakdown.taxAmount, quantity: 1 })
+        }
+
         const paymentIntent = await gateway.provider.createIntent({
             amount: totalAmount,
             currency: 'cad',
             orderId: order.id,
             gatewayId: gateway.id,
-            items: ticketSelections.map(sel => ({
-                name: (sel.categoryLabel || sel.subType)
-                    ? `${sel.name} — ${sel.categoryLabel || sel.subType}`
-                    : `${sel.name} Ticket`,
-                price: sel.price,
-                quantity: sel.quantity,
-            })),
+            items: stripeItems,
             customer: {
                 email: email.trim().toLowerCase(),
                 name: `${firstName} ${lastName ?? ''}`.trim(),
@@ -149,6 +183,8 @@ export async function POST(request: Request) {
             clientSecret: paymentIntent.clientSecret,
             stripePublishableKey: gateway.publishableKey,
             isExisting,
+            breakdown,
+            taxRatePercent,
             lockExpiry: Date.now() + (process.env.PAYMENT_TTL_SECONDS ? parseInt(process.env.PAYMENT_TTL_SECONDS) * 1000 : 300 * 1000)
         })
     } catch (error) {

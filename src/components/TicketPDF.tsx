@@ -211,6 +211,69 @@ const S = StyleSheet.create({
         letterSpacing: 0.8,
     },
 
+    // ── Pricing summary ────────────────────────────────────────────────────────
+    priceBox: {
+        marginTop: 24,
+        borderRadius: 8,
+        border: '1pt solid #e5e7eb',
+        backgroundColor: '#ffffff',
+        overflow: 'hidden',
+    },
+    priceBoxHeader: {
+        paddingHorizontal: 16,
+        paddingVertical: 8,
+        borderBottom: '1pt solid #e5e7eb',
+        backgroundColor: '#f9fafb',
+    },
+    priceBoxHeaderText: {
+        fontSize: 8,
+        fontWeight: 700,
+        color: '#6b7280',
+        textTransform: 'uppercase',
+        letterSpacing: 1,
+    },
+    priceRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        paddingHorizontal: 16,
+        paddingVertical: 6,
+    },
+    priceRowLabel: {
+        fontSize: 10,
+        color: '#6b7280',
+    },
+    priceRowValue: {
+        fontSize: 10,
+        color: '#374151',
+        fontWeight: 600,
+    },
+    priceDivider: {
+        borderTop: '1pt solid #e5e7eb',
+        marginHorizontal: 16,
+    },
+    priceTotalRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        paddingHorizontal: 16,
+        paddingVertical: 8,
+    },
+    priceTotalLabel: {
+        fontSize: 11,
+        fontWeight: 700,
+        color: '#111827',
+    },
+    priceTotalValue: {
+        fontSize: 11,
+        fontWeight: 700,
+        color: '#10b981',
+    },
+    priceIncludedText: {
+        fontSize: 9,
+        color: '#10b981',
+        paddingHorizontal: 16,
+        paddingVertical: 8,
+    },
+
     // Lap policy notice
     lapPolicy: {
         marginTop: 24,
@@ -361,6 +424,10 @@ export interface TicketPDFProps {
         quantity: number;
         requiresSeat?: boolean;
     }[];
+    subtotal?: number;
+    platformFee?: number;
+    taxAmount?: number;
+    taxRatePercent?: number;
 }
 
 // ── Component ──────────────────────────────────────────────────────────────────
@@ -373,6 +440,10 @@ export const TicketPDF: React.FC<TicketPDFProps> = ({
     eventEndDate,
     timezone,
     ticketSelections = [],
+    subtotal,
+    platformFee = 0,
+    taxAmount = 0,
+    taxRatePercent = 0,
 }) => {
     const tz = timezone || 'UTC';
     const dateDisplay = formatDate(eventDate, eventEndDate, tz);
@@ -539,6 +610,39 @@ export const TicketPDF: React.FC<TicketPDFProps> = ({
                         <Text style={S.lapPolicyWarning}>
                             Entry may be denied if a 1:1 adult-to-lap-child ratio cannot be verified at the door. The ticket holder accepts full responsibility for compliance with this policy.
                         </Text>
+                    </View>
+                )}
+
+                {/* ── Pricing summary ──────────────────────────────────────────── */}
+                {subtotal !== undefined && subtotal > 0 && (
+                    <View style={S.priceBox} wrap={false}>
+                        <View style={S.priceBoxHeader}>
+                            <Text style={S.priceBoxHeaderText}>Payment Summary</Text>
+                        </View>
+                        <View style={S.priceRow}>
+                            <Text style={S.priceRowLabel}>Subtotal</Text>
+                            <Text style={S.priceRowValue}>${subtotal.toFixed(2)}</Text>
+                        </View>
+                        {platformFee > 0 && (
+                            <View style={S.priceRow}>
+                                <Text style={S.priceRowLabel}>Platform Fee</Text>
+                                <Text style={S.priceRowValue}>${platformFee.toFixed(2)}</Text>
+                            </View>
+                        )}
+                        {taxAmount > 0 && (
+                            <View style={S.priceRow}>
+                                <Text style={S.priceRowLabel}>Tax{taxRatePercent > 0 ? ` (${taxRatePercent}%)` : ''}</Text>
+                                <Text style={S.priceRowValue}>${taxAmount.toFixed(2)}</Text>
+                            </View>
+                        )}
+                        {platformFee === 0 && taxAmount === 0 && (
+                            <Text style={S.priceIncludedText}>Fees & taxes included in ticket price</Text>
+                        )}
+                        <View style={S.priceDivider} />
+                        <View style={S.priceTotalRow}>
+                            <Text style={S.priceTotalLabel}>Total Paid</Text>
+                            <Text style={S.priceTotalValue}>${(subtotal + platformFee + taxAmount).toFixed(2)}</Text>
+                        </View>
                     </View>
                 )}
             </Page>

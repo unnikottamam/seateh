@@ -37,7 +37,8 @@
       "Bash(grep -E '\\\\.\\(tsx|ts|jsx|js\\)$')",
       "Bash(npx next:*)",
       "Bash(cd:*)",
-      "Bash(grep -v \"^$\")"
+      "Bash(grep -v \"^$\")",
+      "Bash(find:*)"
     ]
   }
 }

@@ -22,15 +22,22 @@ import { useRealtimeSeats, type Seat } from '@/hooks/useRealtimeSeats';
 
 import AdminReservationDialog from './admin/AdminReservationDialog';
 import PaymentSuccessDialog from './PaymentSuccessDialog';
+import { calculateBreakdown, type OrderBreakdown } from '@/lib/feeCalculator';
 
 export interface SeatingMapProps {
     eventId: string;
     isAdminMode?: boolean;
     faqs?: { question: string; answer: string; icon?: string | null }[];
     refundable?: boolean;
+    feeConfig?: {
+        feePaidBy: string;
+        taxPaidBy: string;
+        taxProvinceCode: string | null;
+        taxRatePercent: number;
+    };
 }
 
-export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], refundable }: SeatingMapProps) {
+export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], refundable, feeConfig }: SeatingMapProps) {
     const [selectedSeats, setSelectedSeats] = useState<Seat[]>([]);
     const [currentLevel, setCurrentLevel] = useState('Main Floor');
     const [showCheckout, setShowCheckout] = useState(false);
@@ -343,7 +350,7 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
         }
     };
 
-    const calculateTotal = () => {
+    const calculateSubtotal = () => {
         if (isSequentialMode && categorySelections.length > 0) {
             const venueSections = (event?.sections || []) as SeatingSection[];
             return categorySelections.reduce((sum, cs) => {
@@ -358,6 +365,24 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
         }
         return selectedSeats.reduce((total, seat) => total + seat.price, 0);
     };
+
+    const calculateBreakdownData = (): OrderBreakdown => {
+        const subtotal = calculateSubtotal();
+        const ticketCount = isSequentialMode
+            ? categorySelections.reduce((s, cs) => s + cs.quantity, 0)
+            : selectedSeats.length;
+        if (event?.isFree) return { subtotal: 0, platformFee: 0, taxAmount: 0, total: 0 };
+        return calculateBreakdown({
+            subtotal,
+            ticketCount,
+            eventType: event?.eventType ?? 'SEAT_SELECTION',
+            feePaidBy: feeConfig?.feePaidBy ?? event?.feePaidBy ?? 'ATTENDEE',
+            taxPaidBy: feeConfig?.taxPaidBy ?? event?.taxPaidBy ?? 'ATTENDEE',
+            taxRatePercent: feeConfig?.taxRatePercent ?? event?.taxRatePercent ?? 0,
+        });
+    };
+
+    const calculateTotal = () => calculateBreakdownData().total || calculateSubtotal();
 
     const getSeatColor = (seat: Seat, isSelected: boolean) => {
         if (seat.status === 'SOLD') return '!bg-neutral-900 border-2 border-red-500/20 cursor-not-allowed opacity-60';
@@ -575,6 +600,8 @@ export default function SeatingMap({ eventId, isAdminMode = false, faqs = [], re
                     <CheckoutForm
                         selectedSeats={selectedSeats}
                         total={calculateTotal()}
+                        breakdown={calculateBreakdownData()}
+                        taxRatePercent={feeConfig?.taxRatePercent ?? event?.taxRatePercent ?? 0}
                         lockToken={lockToken}
                         isFree={!!event?.isFree}
                         hasGateway={event?.hasGateway !== false}

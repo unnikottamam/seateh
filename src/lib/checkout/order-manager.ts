@@ -39,6 +39,9 @@ export interface OrderRecord {
     eventId: string | null
     seatIds: string[]
     ticketSelections: OrderTicketSelection[] | null
+    subtotal: number
+    platformFee: number
+    taxAmount: number
     total: number
     isFree: boolean
     itemCount: number | null
@@ -55,6 +58,9 @@ export interface CreateSeatOrderInput {
     eventId: string
     seatIds: string[]
     lockToken: string
+    subtotal: number
+    platformFee: number
+    taxAmount: number
     totalAmount: number
     ticketSelections?: OrderTicketSelection[]
     userId?: string | null
@@ -66,6 +72,9 @@ export interface CreateTicketOrderInput {
     email: string
     phone?: string
     eventId: string
+    subtotal: number
+    platformFee: number
+    taxAmount: number
     totalAmount: number
     totalQty: number
     ticketSelections: OrderTicketSelection[]
@@ -85,7 +94,7 @@ export interface CreateTicketOrderInput {
 export async function getOrCreateSeatOrder(
     input: CreateSeatOrderInput
 ): Promise<{ order: OrderRecord; isExisting: boolean }> {
-    const { firstName, lastName, email, phone = '8888888888', eventId, seatIds, lockToken, totalAmount, ticketSelections, userId } = input
+    const { firstName, lastName, email, phone = '8888888888', eventId, seatIds, lockToken, subtotal, platformFee, taxAmount, totalAmount, ticketSelections, userId } = input
 
     // ── 1. Check for an existing PENDING order within the payment window ───────
     const cutoff = new Date(Date.now() - PENDING_ORDER_TTL_MS)
@@ -112,13 +121,15 @@ export async function getOrCreateSeatOrder(
     const [order] = await prisma.$queryRaw<OrderRecord[]>`
         INSERT INTO orders (
             id, first_name, last_name, email, phone, user_id, event_id,
-            total, status, is_free, item_count, seat_ids, ticket_selections,
+            subtotal, platform_fee, tax_amount, total,
+            status, is_free, item_count, seat_ids, ticket_selections,
             created_by, updated_by, created_at, updated_at
         ) VALUES (
             gen_random_uuid(),
             ${firstName}, ${lastName}, ${email}, ${phone},
             ${userId ?? null}, ${eventId},
-            ${totalAmount}, 'PENDING', false, ${seatIds.length},
+            ${subtotal}, ${platformFee}, ${taxAmount}, ${totalAmount},
+            'PENDING', false, ${seatIds.length},
             ${seatIds}::text[],
             ${ticketSelections ? JSON.stringify(ticketSelections) : null}::jsonb,
             ${userId ?? null}, ${userId ?? null},
@@ -145,7 +156,7 @@ export async function getOrCreateTicketOrder(
     input: CreateTicketOrderInput,
     ticketTypesConfig: { name: string; maxTickets: number }[]
 ): Promise<{ order: OrderRecord; isExisting: boolean }> {
-    const { firstName, lastName, email, phone = '8888888888', eventId, totalAmount, totalQty, ticketSelections, userId } = input
+    const { firstName, lastName, email, phone = '8888888888', eventId, subtotal, platformFee, taxAmount, totalAmount, totalQty, ticketSelections, userId } = input
 
     // ── 1. Check for an existing PENDING order ────────────────────────────────
     const cutoff = new Date(Date.now() - PENDING_ORDER_TTL_MS)
@@ -215,13 +226,15 @@ export async function getOrCreateTicketOrder(
         const [newOrder] = await tx.$queryRaw<OrderRecord[]>`
             INSERT INTO orders (
                 id, first_name, last_name, email, phone, user_id, event_id,
-                total, status, is_free, item_count, seat_ids, ticket_selections,
+                subtotal, platform_fee, tax_amount, total,
+                status, is_free, item_count, seat_ids, ticket_selections,
                 created_by, updated_by, created_at, updated_at
             ) VALUES (
                 gen_random_uuid(),
                 ${firstName}, ${lastName}, ${email}, ${phone},
                 ${userId ?? null}, ${eventId},
-                ${totalAmount}, 'PENDING', false, ${totalQty},
+                ${subtotal}, ${platformFee}, ${taxAmount}, ${totalAmount},
+                'PENDING', false, ${totalQty},
                 ARRAY[]::text[],
                 ${JSON.stringify(ticketSelections)}::jsonb,
                 ${userId ?? null}, ${userId ?? null},

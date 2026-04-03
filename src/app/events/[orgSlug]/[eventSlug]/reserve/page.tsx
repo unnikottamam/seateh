@@ -43,7 +43,7 @@ export default async function ReservePage({ params }: { params: PageParams }) {
                 location: true,
                 paymentGateway: { select: { id: true } },
             },
-        }),
+        }) as any,
         prisma.faqTemplate.findMany({
             where: { required: true },
             orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
@@ -64,6 +64,24 @@ export default async function ReservePage({ params }: { params: PageParams }) {
     const mergedFaqItems = [...requiredFaqsMapped, ...eventFaqItems.filter((f: any) => !requiredQuestions.has(f.question.toLowerCase()))];
     const sections = (event.location?.sections as any[]) || [];
     const startDate = new Date(event.startDate);
+
+    // Resolve effective tax rate
+    let taxRatePercent = 0;
+    if (typedEvent.taxProvinceCode && typedEvent.taxPaidBy === 'ATTENDEE') {
+        try {
+            const taxRow = await prisma.$queryRaw<{ total_rate: number }[]>`
+                SELECT total_rate FROM tax_rates WHERE province_code = ${typedEvent.taxProvinceCode} LIMIT 1
+            `;
+            taxRatePercent = taxRow[0]?.total_rate ?? 0;
+        } catch { /* treat as 0 */ }
+    }
+
+    const feeConfig = {
+        feePaidBy: (typedEvent.feePaidBy as string) ?? 'ATTENDEE',
+        taxPaidBy: (typedEvent.taxPaidBy as string) ?? 'ATTENDEE',
+        taxProvinceCode: (typedEvent.taxProvinceCode as string | null) ?? null,
+        taxRatePercent,
+    };
 
     // Determine if payment gateway is configured.
     // Check event-specific gateway first, then fall back to the org's default.
@@ -134,6 +152,7 @@ export default async function ReservePage({ params }: { params: PageParams }) {
                             eventSlug={eventSlug}
                             faqs={mergedFaqItems}
                             refundable={typedEvent.refundable}
+                            feeConfig={feeConfig}
                         />
                     </div>
                 </main>
@@ -163,7 +182,7 @@ export default async function ReservePage({ params }: { params: PageParams }) {
                         <TicketTypesPricing sections={sections} />
                     </div>
                     <div className="w-full">
-                        <SeatingMap eventId={event.id} faqs={mergedFaqItems} refundable={typedEvent.refundable} />
+                        <SeatingMap eventId={event.id} faqs={mergedFaqItems} refundable={typedEvent.refundable} feeConfig={feeConfig} />
                     </div>
                 </div>
             </main>
