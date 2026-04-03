@@ -81,16 +81,16 @@ export default function RegisterPage() {
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(registrationJsonLd) }}
             />
 
-            <div className="min-h-screen bg-[#060606] text-white flex flex-col">
+            <div className="min-h-screen bg-pub-bg text-pub-hi flex flex-col">
 
                 {/* Nav */}
-                <nav className="sticky top-0 z-50 border-b border-white/5 bg-[#060606]/80 backdrop-blur-xl">
+                <nav className="sticky top-0 z-50 border-b border-pub-divider/5 bg-pub-bg/80 backdrop-blur-xl">
                     <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
                         <Link href="/" className="text-xl font-black tracking-tight hover:opacity-80 transition-opacity">
                             Seat<span className="text-emerald-400">Eh</span>
                         </Link>
                         <div className="flex items-center gap-3">
-                            <Link href="/login" className="text-sm text-gray-400 hover:text-white transition-colors px-4 py-2">
+                            <Link href="/login" className="text-sm text-pub-txt hover:text-pub-hi transition-colors px-4 py-2">
                                 Sign In
                             </Link>
                         </div>
@@ -99,8 +99,8 @@ export default function RegisterPage() {
 
                 {/* Breadcrumb */}
                 <div className="max-w-6xl mx-auto px-6 pt-5">
-                    <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-gray-600">
-                        <Link href="/" className="hover:text-gray-400 transition-colors">Home</Link>
+                    <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-pub-dim">
+                        <Link href="/" className="hover:text-pub-txt transition-colors">Home</Link>
                         <ChevronRight size={12} />
                         <span className="text-emerald-400">Register</span>
                     </nav>
@@ -125,7 +125,7 @@ export default function RegisterPage() {
                                     Start selling event<br />
                                     <span className="text-emerald-400">tickets in minutes.</span>
                                 </h1>
-                                <p className="text-gray-400 text-base leading-relaxed">
+                                <p className="text-pub-txt text-base leading-relaxed">
                                     SeatEh gives Canadian organizations a complete ticketing platform —
                                     interactive seat selection or general-admission sales, all with no hidden fees
                                     and a full admin dashboard from day one.
@@ -134,7 +134,7 @@ export default function RegisterPage() {
 
                             {/* What you get */}
                             <div>
-                                <p className="text-[10px] font-black uppercase tracking-[0.25em] text-gray-500 mb-4">What&apos;s included</p>
+                                <p className="text-[10px] font-black uppercase tracking-[0.25em] text-pub-sub mb-4">What&apos;s included</p>
                                 <ul className="space-y-3">
                                     {whatYouGet.map(({ label, detail }) => (
                                         <li key={label} className="flex items-start gap-3">
@@ -142,8 +142,8 @@ export default function RegisterPage() {
                                                 <Check size={10} className="text-emerald-500" strokeWidth={3} />
                                             </div>
                                             <div>
-                                                <span className="text-sm font-black text-white">{label}</span>
-                                                <span className="text-gray-500 text-sm"> — {detail}</span>
+                                                <span className="text-sm font-black text-pub-hi">{label}</span>
+                                                <span className="text-pub-sub text-sm"> — {detail}</span>
                                             </div>
                                         </li>
                                     ))}
@@ -154,19 +154,19 @@ export default function RegisterPage() {
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4">
                                     <LayoutGrid size={16} className="text-emerald-400 mb-2" />
-                                    <p className="text-sm font-black text-white leading-tight">Seat Selection</p>
-                                    <p className="text-xs text-gray-500 mt-1">Interactive venue map, assigned seats, per-section pricing</p>
+                                    <p className="text-sm font-black text-pub-hi leading-tight">Seat Selection</p>
+                                    <p className="text-xs text-pub-sub mt-1">Interactive venue map, assigned seats, per-section pricing</p>
                                 </div>
                                 <div className="rounded-xl border border-violet-500/20 bg-violet-500/5 p-4">
                                     <Ticket size={16} className="text-violet-400 mb-2" />
-                                    <p className="text-sm font-black text-white leading-tight">Ticket-Only</p>
-                                    <p className="text-xs text-gray-500 mt-1">General admission, multiple types, quantity caps</p>
+                                    <p className="text-sm font-black text-pub-hi leading-tight">Ticket-Only</p>
+                                    <p className="text-xs text-pub-sub mt-1">General admission, multiple types, quantity caps</p>
                                 </div>
                             </div>
 
                             {/* After you register */}
                             <div>
-                                <p className="text-[10px] font-black uppercase tracking-[0.25em] text-gray-500 mb-4">After you register</p>
+                                <p className="text-[10px] font-black uppercase tracking-[0.25em] text-pub-sub mb-4">After you register</p>
                                 <div className="space-y-4">
                                     {nextSteps.map(({ step, title, desc }, i) => (
                                         <div key={step} className="flex gap-4">
@@ -175,8 +175,8 @@ export default function RegisterPage() {
                                                 {i < nextSteps.length - 1 && <div className="w-px flex-1 bg-emerald-500/10 my-1 h-4" />}
                                             </div>
                                             <div className="pb-2">
-                                                <p className="text-sm font-black text-white">{title}</p>
-                                                <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">{desc}</p>
+                                                <p className="text-sm font-black text-pub-hi">{title}</p>
+                                                <p className="text-xs text-pub-sub mt-0.5 leading-relaxed">{desc}</p>
                                             </div>
                                         </div>
                                     ))}
@@ -187,13 +187,13 @@ export default function RegisterPage() {
                             <div>
                                 <div className="flex items-center gap-2 mb-3">
                                     <Building2 size={13} className="text-emerald-500" />
-                                    <p className="text-[10px] font-black uppercase tracking-[0.25em] text-gray-500">Who hosts events on SeatEh</p>
+                                    <p className="text-[10px] font-black uppercase tracking-[0.25em] text-pub-sub">Who hosts events on SeatEh</p>
                                 </div>
                                 <div className="flex flex-wrap gap-2">
                                     {orgTypes.map(type => (
                                         <span
                                             key={type}
-                                            className="text-xs px-2.5 py-1 rounded-full border border-neutral-800 bg-neutral-900/50 text-gray-400 font-medium"
+                                            className="text-xs px-2.5 py-1 rounded-full border border-pub-edge bg-pub-panel/50 text-pub-txt font-medium"
                                         >
                                             {type}
                                         </span>
@@ -202,7 +202,7 @@ export default function RegisterPage() {
                             </div>
 
                             {/* SEO-rich copy paragraph */}
-                            <p className="text-xs text-gray-600 leading-relaxed border-t border-neutral-800/60 pt-6">
+                            <p className="text-xs text-pub-dim leading-relaxed border-t border-pub-edge/60 pt-6">
                                 SeatEh is Canada&apos;s event ticketing platform for anyone hosting live events —
                                 from independent artists and community groups to venues, schools, sports clubs,
                                 and festivals. Whether you manage a 50-seat show or a 5,000-person event,
@@ -220,7 +220,7 @@ export default function RegisterPage() {
                         <div className="order-1 lg:order-2 lg:sticky lg:top-24 lg:self-start">
                             <RegisterForm />
 
-                            <p className="text-center text-xs text-gray-600 mt-6 leading-relaxed">
+                            <p className="text-center text-xs text-pub-dim mt-6 leading-relaxed">
                                 By registering, you agree to use SeatEh responsibly.
                                 Questions?{' '}
                                 <Link href="/" className="text-emerald-400 hover:text-emerald-300 transition-colors">
@@ -234,14 +234,14 @@ export default function RegisterPage() {
                 </main>
 
                 {/* Footer */}
-                <footer className="relative border-t border-white/5 py-10 px-6 mt-10">
+                <footer className="relative border-t border-pub-divider/5 py-10 px-6 mt-10">
                     <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
                         <Link href="/" className="text-xl font-black tracking-tight hover:opacity-80 transition-opacity">
                             Seat<span className="text-emerald-400">Eh</span>
                         </Link>
-                        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-gray-600">
-                            <Link href="/events" className="hover:text-gray-400 transition-colors">Browse Events</Link>
-                            <Link href="/login" className="hover:text-gray-400 transition-colors">Sign In</Link>
+                        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-pub-dim">
+                            <Link href="/events" className="hover:text-pub-txt transition-colors">Browse Events</Link>
+                            <Link href="/login" className="hover:text-pub-txt transition-colors">Sign In</Link>
                             <span>© {new Date().getFullYear()} SeatEh · Canada&apos;s Event Ticketing Platform</span>
                         </div>
                         <Link

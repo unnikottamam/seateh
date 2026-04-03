@@ -1,10 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { Ticket, MapPin, Users, Zap, Shield, BarChart3, ArrowRight, Check, Star, LayoutGrid, Building2, type LucideIcon } from 'lucide-react';
+import { Ticket, MapPin, Users, Zap, Shield, BarChart3, ArrowRight, Check, Play, LayoutGrid, Building2, type LucideIcon } from 'lucide-react';
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion';
 import Footer from '@/components/Footer';
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 
 interface Feature {
@@ -136,6 +136,9 @@ const orgTypes = [
 ];
 
 export default function EventsLandingClient() {
+    const [videoPlaying, setVideoPlaying] = useState(false);
+    const videoRef = useRef<HTMLVideoElement>(null);
+
     // Smooth scroll for all #hash links
     useEffect(() => {
         const handleClick = (e: MouseEvent) => {
@@ -156,16 +159,16 @@ export default function EventsLandingClient() {
     }, []);
 
     return (
-        <div className="min-h-screen bg-[#060606] text-white overflow-x-hidden">
+        <div className="min-h-screen bg-pub-bg text-pub-hi overflow-x-hidden">
 
             {/* Nav */}
-            <nav className="sticky top-0 z-50 border-b border-white/5 bg-[#060606]/80 backdrop-blur-xl">
+            <nav className="sticky top-0 z-50 border-b border-pub-divider/5 bg-pub-bg/80 backdrop-blur-xl">
                 <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
                     <Link href="/" className="text-xl font-black tracking-tight hover:opacity-80 transition-opacity">
                         Seat<span className="text-emerald-400">Eh</span>
                     </Link>
                     <div className="flex items-center gap-3">
-                        <Link href="/login" className="text-sm text-gray-400 hover:text-white transition-colors px-4 py-2">Sign In</Link>
+                        <Link href="/login" className="text-sm text-pub-txt hover:text-pub-hi transition-colors px-4 py-2">Sign In</Link>
                         <Link href="/register" className="text-sm font-bold px-4 py-2 bg-emerald-500 text-black rounded-xl hover:bg-emerald-400 transition-colors">
                             Get Started
                         </Link>
@@ -179,7 +182,7 @@ export default function EventsLandingClient() {
                 <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_40%_at_80%_60%,rgba(16,185,129,0.05),transparent)]" />
                 <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:80px_80px]" />
 
-                <div className="relative max-w-5xl mx-auto text-center">
+                <div className="relative max-w-5xl lg:max-w-6xl mx-auto text-center">
                     <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-black uppercase tracking-widest mb-8">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                         Canada&apos;s Event Ticketing Platform
@@ -190,27 +193,110 @@ export default function EventsLandingClient() {
                             as hard as you do.
                         </span>
                     </h1>
-                    <p className="text-gray-400 text-xl max-w-2xl mx-auto leading-relaxed mb-12">
+                    <p className="text-pub-txt text-xl max-w-2xl mx-auto leading-relaxed mb-12">
                         The modern event ticketing platform for anyone hosting events in Canada. Design your venue map, set ticket types, publish your event, and sell tickets online — in minutes, with no hidden fees.
                     </p>
                     <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
                         <Link href="/register" className="flex items-center gap-2 px-8 py-4 bg-emerald-500 text-black font-black text-sm uppercase tracking-widest rounded-2xl hover:bg-emerald-400 transition-all shadow-2xl shadow-emerald-500/25 hover:shadow-emerald-400/30 hover:-translate-y-0.5">
                             Request Access <ArrowRight size={16} />
                         </Link>
-                        <a href="#how-it-works" className="flex items-center gap-2 px-8 py-4 border border-neutral-800 text-gray-400 font-bold text-sm rounded-2xl hover:border-neutral-600 hover:text-white transition-all">
+                        <a href="#how-it-works" className="flex items-center gap-2 px-8 py-4 border border-pub-edge text-pub-txt font-bold text-sm rounded-2xl hover:border-pub-edge-lt hover:text-pub-hi transition-all">
                             See how it works
                         </a>
                     </div>
 
-                    <div className="mt-16 flex items-center justify-center gap-2">
-                        {[...Array(5)].map((_, i) => <Star key={i} size={16} fill="currentColor" className="text-emerald-500" />)}
-                        <span className="text-gray-400 text-sm ml-2">Loved by event organizers everywhere</span>
+                    {/* Video showcase */}
+                    <div className="mt-16">
+                        <div className="flex items-center justify-center gap-3 mb-6">
+                            <div className="h-px w-16 bg-gradient-to-r from-transparent to-pub-divider/20" />
+                            <p className="text-[10px] font-black uppercase tracking-[0.25em] text-pub-sub">See it in action</p>
+                            <div className="h-px w-16 bg-gradient-to-l from-transparent to-pub-divider/20" />
+                        </div>
+
+                        <div className="relative max-w-3xl sm:max-w-4xl lg:max-w-5xl mx-auto group">
+                            {/* Ambient glow */}
+                            <div className="absolute -inset-2 rounded-3xl bg-gradient-to-br from-emerald-500/25 via-teal-500/10 to-transparent blur-2xl opacity-50 group-hover:opacity-75 transition-opacity duration-500 pointer-events-none" />
+
+                            {/* Video frame */}
+                            <div className="relative rounded-2xl overflow-hidden border border-pub-edge shadow-2xl shadow-black/60">
+                                {/* Top bar chrome */}
+                                <div className="flex items-center gap-2 px-4 py-3 bg-pub-panel/80 border-b border-pub-edge backdrop-blur-sm">
+                                    <div className="flex items-center gap-1.5">
+                                        <span className="w-3 h-3 rounded-full bg-red-500/70" />
+                                        <span className="w-3 h-3 rounded-full bg-yellow-500/70" />
+                                        <span className="w-3 h-3 rounded-full bg-emerald-500/70" />
+                                    </div>
+                                    <div className="flex-1 flex justify-center">
+                                        <div className="flex items-center gap-2 px-4 py-1 rounded-full bg-pub-ink/60 border border-pub-edge text-[10px] text-pub-sub font-mono">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                            seateh.com/events/your-org
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Video area */}
+                                <div className="relative aspect-video bg-pub-ink">
+                                    {videoPlaying ? (
+                                        <video
+                                            ref={videoRef}
+                                            className="w-full h-full object-cover"
+                                            controls
+                                            autoPlay
+                                            src="/demo.mp4"
+                                        />
+                                    ) : (
+                                        <>
+                                            {/* Thumbnail background */}
+                                            <div className="absolute inset-0 bg-gradient-to-br from-emerald-950/80 via-pub-bg to-pub-panel" />
+                                            <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.025)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.025)_1px,transparent_1px)] bg-[size:40px_40px]" />
+
+                                            {/* Decorative seat-grid mockup */}
+                                            <div className="absolute inset-0 flex items-center justify-center opacity-10">
+                                                <div className="grid grid-cols-8 gap-1.5">
+                                                    {[...Array(40)].map((_, i) => (
+                                                        <div key={i} className={`w-5 h-4 rounded-sm ${i % 7 === 0 ? 'bg-emerald-400' : i % 5 === 0 ? 'bg-violet-400' : 'bg-pub-divider'}`} />
+                                                    ))}
+                                                </div>
+                                            </div>
+
+                                            {/* Radial spotlight */}
+                                            <div className="absolute inset-0 bg-[radial-gradient(ellipse_50%_60%_at_50%_50%,rgba(16,185,129,0.12),transparent)]" />
+
+                                            {/* Play button */}
+                                            <button
+                                                onClick={() => setVideoPlaying(true)}
+                                                className="absolute inset-0 flex flex-col items-center justify-center gap-5 group/play"
+                                                aria-label="Play demo video"
+                                            >
+                                                <div className="relative">
+                                                    {/* Pulse rings */}
+                                                    <span className="absolute inset-0 rounded-full bg-emerald-500/20 animate-ping" />
+                                                    <span className="absolute -inset-3 rounded-full bg-emerald-500/10 animate-ping [animation-delay:0.3s]" />
+                                                    {/* Button */}
+                                                    <div className="relative w-20 h-20 rounded-full bg-emerald-500 flex items-center justify-center shadow-2xl shadow-emerald-500/50 group-hover/play:bg-emerald-400 group-hover/play:scale-110 transition-all duration-300">
+                                                        <Play size={28} className="text-black ml-1" fill="currentColor" />
+                                                    </div>
+                                                </div>
+                                                <div className="text-center">
+                                                    <p className="text-pub-hi text-sm font-black">Watch the demo</p>
+                                                    <p className="text-pub-sub text-xs mt-0.5">2 min overview</p>
+                                                </div>
+                                            </button>
+                                        </>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+
+                        <p className="text-center text-xs text-pub-dim mt-4">
+                            See how easy it is to set up your event and start selling tickets
+                        </p>
                     </div>
                 </div>
             </section>
 
             {/* Features */}
-            <section id="features" className="py-24 px-6 border-t border-white/5">
+            <section id="features" className="py-24 px-6 border-t border-pub-divider/5">
                 <div className="max-w-6xl mx-auto">
                     <div className="text-center mb-16">
                         <p className="text-xs font-black uppercase tracking-[0.3em] text-emerald-500 mb-4">Features</p>
@@ -218,12 +304,12 @@ export default function EventsLandingClient() {
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                         {features.map(({ icon: Icon, title, desc }) => (
-                            <div key={title} className="group p-6 rounded-2xl bg-neutral-900/40 border border-neutral-800 hover:border-emerald-500/30 hover:bg-neutral-900/70 transition-all">
+                            <div key={title} className="group p-6 rounded-2xl bg-pub-panel/40 border border-pub-edge hover:border-emerald-500/30 hover:bg-pub-panel/70 transition-all">
                                 <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mb-4 group-hover:bg-emerald-500/15 transition-colors">
                                     <Icon size={18} className="text-emerald-400" />
                                 </div>
-                                <h3 className="font-black text-white mb-2">{title}</h3>
-                                <p className="text-gray-500 text-sm leading-relaxed">{desc}</p>
+                                <h3 className="font-black text-pub-hi mb-2">{title}</h3>
+                                <p className="text-pub-sub text-sm leading-relaxed">{desc}</p>
                             </div>
                         ))}
                     </div>
@@ -231,12 +317,12 @@ export default function EventsLandingClient() {
             </section>
 
             {/* Event Type Cards */}
-            <section id="event-types" className="py-24 px-6 border-t border-white/5">
+            <section id="event-types" className="py-24 px-6 border-t border-pub-divider/5">
                 <div className="max-w-6xl mx-auto">
                     <div className="text-center mb-12">
                         <p className="text-xs font-black uppercase tracking-[0.3em] text-emerald-500 mb-4">Two formats, one platform</p>
                         <h2 className="text-4xl sm:text-5xl font-black tracking-tighter">Pick the format that fits your event.</h2>
-                        <p className="text-gray-500 text-lg mt-4 max-w-2xl mx-auto">
+                        <p className="text-pub-sub text-lg mt-4 max-w-2xl mx-auto">
                             SeatEh supports interactive seat selection and flexible general-admission ticketing —
                             so every type of event organizer feels right at home.
                         </p>
@@ -246,24 +332,24 @@ export default function EventsLandingClient() {
                     <div className="flex gap-5 overflow-x-auto snap-x snap-mandatory pb-4 -mx-6 px-6 lg:grid lg:grid-cols-2 lg:overflow-visible lg:pb-0 lg:mx-0 lg:px-0 [&::-webkit-scrollbar]:hidden">
 
                         {/* Seat Selection Card */}
-                        <article className="snap-start shrink-0 w-[88%] sm:w-[78%] lg:w-auto lg:shrink-0 rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-emerald-950/40 to-neutral-950 p-7 flex flex-col">
+                        <article className="snap-start shrink-0 w-[88%] sm:w-[78%] lg:w-auto lg:shrink-0 rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-emerald-950/40 to-pub-bg p-7 flex flex-col">
                             <div className="flex items-center gap-3 mb-5">
                                 <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0">
                                     <LayoutGrid size={18} className="text-emerald-400" />
                                 </div>
                                 <div>
-                                    <h3 className="font-black text-white text-lg tracking-tight leading-none">Seat Selection Events</h3>
+                                    <h3 className="font-black text-pub-hi text-lg tracking-tight leading-none">Seat Selection Events</h3>
                                     <p className="text-emerald-400/70 text-xs mt-0.5">Interactive venue map · assign exact seats</p>
                                 </div>
                             </div>
 
-                            <p className="text-gray-400 text-sm leading-relaxed mb-6">
+                            <p className="text-pub-txt text-sm leading-relaxed mb-6">
                                 Let attendees choose their exact seat from a live, interactive map of your venue.
                                 Ideal for any event where location inside the venue matters — front row or balcony, VIP or general.
                             </p>
 
                             <div className="mb-6">
-                                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-600 mb-3">Best for</p>
+                                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-pub-dim mb-3">Best for</p>
                                 <div className="flex flex-wrap gap-2">
                                     {['Concerts & Live Music', 'Theatre & Performing Arts', 'Sports & Arena Events', 'Galas & Award Ceremonies'].map(t => (
                                         <span key={t} className="text-xs px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/15 text-emerald-300 font-bold">{t}</span>
@@ -273,7 +359,7 @@ export default function EventsLandingClient() {
 
                             <ul className="space-y-2.5 mb-8 flex-1">
                                 {seatSelectionHighlights.map(h => (
-                                    <li key={h} className="flex items-start gap-2.5 text-sm text-gray-400">
+                                    <li key={h} className="flex items-start gap-2.5 text-sm text-pub-txt">
                                         <Check size={14} className="text-emerald-500 mt-0.5 shrink-0" />
                                         {h}
                                     </li>
@@ -286,24 +372,24 @@ export default function EventsLandingClient() {
                         </article>
 
                         {/* Ticket-Only Card */}
-                        <article className="snap-start shrink-0 w-[88%] sm:w-[78%] lg:w-auto lg:shrink-0 rounded-2xl border border-violet-500/20 bg-gradient-to-br from-violet-950/30 to-neutral-950 p-7 flex flex-col">
+                        <article className="snap-start shrink-0 w-[88%] sm:w-[78%] lg:w-auto lg:shrink-0 rounded-2xl border border-violet-500/20 bg-gradient-to-br from-violet-950/30 to-pub-bg p-7 flex flex-col">
                             <div className="flex items-center gap-3 mb-5">
                                 <div className="w-10 h-10 rounded-xl bg-violet-500/10 border border-violet-500/20 flex items-center justify-center shrink-0">
                                     <Ticket size={18} className="text-violet-400" />
                                 </div>
                                 <div>
-                                    <h3 className="font-black text-white text-lg tracking-tight leading-none">Ticket-Only Events</h3>
+                                    <h3 className="font-black text-pub-hi text-lg tracking-tight leading-none">Ticket-Only Events</h3>
                                     <p className="text-violet-400/70 text-xs mt-0.5">General admission · no seat map needed</p>
                                 </div>
                             </div>
 
-                            <p className="text-gray-400 text-sm leading-relaxed mb-6">
+                            <p className="text-pub-txt text-sm leading-relaxed mb-6">
                                 Sell tickets by type and quantity — no seating map required. Flexible pricing,
                                 multiple ticket categories, and instant secure checkout. Even free events are covered.
                             </p>
 
                             <div className="mb-6">
-                                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-600 mb-3">Best for</p>
+                                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-pub-dim mb-3">Best for</p>
                                 <div className="flex flex-wrap gap-2">
                                     {['Festivals & Outdoor Events', 'Workshops & Classes', 'Community & Charity Events', 'Parties & Private Events'].map(t => (
                                         <span key={t} className="text-xs px-2.5 py-1 rounded-full bg-violet-500/10 border border-violet-500/15 text-violet-300 font-bold">{t}</span>
@@ -313,7 +399,7 @@ export default function EventsLandingClient() {
 
                             <ul className="space-y-2.5 mb-8 flex-1">
                                 {ticketOnlyHighlights.map(h => (
-                                    <li key={h} className="flex items-start gap-2.5 text-sm text-gray-400">
+                                    <li key={h} className="flex items-start gap-2.5 text-sm text-pub-txt">
                                         <Check size={14} className="text-violet-400 mt-0.5 shrink-0" />
                                         {h}
                                     </li>
@@ -326,12 +412,12 @@ export default function EventsLandingClient() {
                         </article>
                     </div>
 
-                    <p className="text-center text-xs text-gray-600 mt-3 lg:hidden">Swipe to compare ›</p>
+                    <p className="text-center text-xs text-pub-dim mt-3 lg:hidden">Swipe to compare ›</p>
                 </div>
             </section>
 
             {/* For Organizations */}
-            <section id="for-organizations" className="py-24 px-6 border-t border-white/5">
+            <section id="for-organizations" className="py-24 px-6 border-t border-pub-divider/5">
                 <div className="max-w-6xl mx-auto">
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-start">
 
@@ -343,7 +429,7 @@ export default function EventsLandingClient() {
                                 <span className="text-emerald-400">Your way.</span><br />
                                 Your platform.
                             </h2>
-                            <p className="text-gray-400 text-lg leading-relaxed mb-8">
+                            <p className="text-pub-txt text-lg leading-relaxed mb-8">
                                 SeatEh gives you a permanent, professional ticketing presence — without
                                 enterprise complexity or pricing. Whether you sell 50 tickets or 50,000, you&apos;re in full control.
                             </p>
@@ -368,8 +454,8 @@ export default function EventsLandingClient() {
                                             <Check size={10} className="text-emerald-500" />
                                         </div>
                                         <div>
-                                            <h3 className="font-black text-white text-sm mb-1">{title}</h3>
-                                            <p className="text-gray-500 text-sm leading-relaxed">{desc}</p>
+                                            <h3 className="font-black text-pub-hi text-sm mb-1">{title}</h3>
+                                            <p className="text-pub-sub text-sm leading-relaxed">{desc}</p>
                                         </div>
                                     </div>
                                 ))}
@@ -381,23 +467,23 @@ export default function EventsLandingClient() {
                         </div>
 
                         {/* Right: org types + platform specs */}
-                        <div className="rounded-2xl border border-neutral-800 bg-neutral-900/30 p-7">
+                        <div className="rounded-2xl border border-pub-edge bg-pub-panel/30 p-7">
                             <div className="flex items-center gap-2 mb-5">
                                 <Building2 size={15} className="text-emerald-500" />
-                                <p className="text-sm font-black text-white">Who hosts events on SeatEh</p>
+                                <p className="text-sm font-black text-pub-hi">Who hosts events on SeatEh</p>
                             </div>
                             <div className="flex flex-wrap gap-2 mb-8">
                                 {orgTypes.map(type => (
                                     <span
                                         key={type}
-                                        className="text-xs px-3 py-1.5 rounded-full border border-neutral-700 bg-neutral-800/50 text-gray-300 font-bold"
+                                        className="text-xs px-3 py-1.5 rounded-full border border-pub-edge-lt bg-pub-edge/50 text-gray-300 font-bold"
                                     >
                                         {type}
                                     </span>
                                 ))}
                             </div>
 
-                            <div className="border-t border-neutral-800 pt-6 space-y-4">
+                            <div className="border-t border-pub-edge pt-6 space-y-4">
                                 {[
                                     { label: 'Event formats', value: 'Seated & General Admission' },
                                     { label: 'Payment processing', value: 'Major gateways supported' },
@@ -406,14 +492,14 @@ export default function EventsLandingClient() {
                                     { label: 'Free events', value: 'OTP confirmation flow' },
                                 ].map(({ label, value }) => (
                                     <div key={label} className="flex items-center justify-between gap-4">
-                                        <span className="text-xs text-gray-500">{label}</span>
+                                        <span className="text-xs text-pub-sub">{label}</span>
                                         <span className="text-xs font-black text-emerald-400 text-right">{value}</span>
                                     </div>
                                 ))}
                             </div>
 
-                            <div className="mt-6 pt-6 border-t border-neutral-800">
-                                <p className="text-xs text-gray-600 leading-relaxed">
+                            <div className="mt-6 pt-6 border-t border-pub-edge">
+                                <p className="text-xs text-pub-dim leading-relaxed">
                                     Ready to sell tickets for your next event?{' '}
                                     <Link href="/register" className="text-emerald-400 hover:text-emerald-300 underline underline-offset-2 font-bold">
                                         Get started free
@@ -427,12 +513,12 @@ export default function EventsLandingClient() {
             </section>
 
             {/* How it works */}
-            <section id="how-it-works" className="py-24 px-6 border-t border-white/5">
+            <section id="how-it-works" className="py-24 px-6 border-t border-pub-divider/5">
                 <div className="max-w-6xl mx-auto">
                     <div className="text-center mb-16">
                         <p className="text-xs font-black uppercase tracking-[0.3em] text-emerald-500 mb-4">How It Works</p>
                         <h2 className="text-4xl sm:text-5xl font-black tracking-tighter">Up and running in 4 steps.</h2>
-                        <p className="text-gray-500 text-lg mt-4 max-w-2xl mx-auto">
+                        <p className="text-pub-sub text-lg mt-4 max-w-2xl mx-auto">
                             Choose the event format that fits your needs — interactive seat selection or flexible ticket-only sales.
                         </p>
                     </div>
@@ -445,8 +531,8 @@ export default function EventsLandingClient() {
                                     <LayoutGrid size={16} className="text-emerald-400" />
                                 </div>
                                 <div>
-                                    <h3 className="text-base font-black text-white tracking-tight">Seat Selection Events</h3>
-                                    <p className="text-xs text-gray-500">Attendees pick their exact seat from an interactive venue map</p>
+                                    <h3 className="text-base font-black text-pub-hi tracking-tight">Seat Selection Events</h3>
+                                    <p className="text-xs text-pub-sub">Attendees pick their exact seat from an interactive venue map</p>
                                 </div>
                             </div>
                             {seatSelectionSteps.map(({ step, title, desc }, i) => (
@@ -456,22 +542,22 @@ export default function EventsLandingClient() {
                                         {i < seatSelectionSteps.length - 1 && <div className="w-px flex-1 bg-emerald-500/10 my-1" />}
                                     </div>
                                     <div className="pb-6">
-                                        <h4 className="font-black text-white text-sm mb-1">{title}</h4>
-                                        <p className="text-gray-500 text-sm leading-relaxed">{desc}</p>
+                                        <h4 className="font-black text-pub-hi text-sm mb-1">{title}</h4>
+                                        <p className="text-pub-sub text-sm leading-relaxed">{desc}</p>
                                     </div>
                                 </div>
                             ))}
                         </div>
 
                         {/* Tickets Only track */}
-                        <div className="space-y-4 lg:border-l lg:border-white/5 lg:pl-10">
+                        <div className="space-y-4 lg:border-l lg:border-pub-divider/5 lg:pl-10">
                             <div className="flex items-center gap-3 mb-6">
                                 <div className="w-9 h-9 rounded-xl bg-violet-500/10 border border-violet-500/20 flex items-center justify-center shrink-0">
                                     <Ticket size={16} className="text-violet-400" />
                                 </div>
                                 <div>
-                                    <h3 className="text-base font-black text-white tracking-tight">Ticket-Only Events</h3>
-                                    <p className="text-xs text-gray-500">Sell tickets by type and quantity — no seating map needed</p>
+                                    <h3 className="text-base font-black text-pub-hi tracking-tight">Ticket-Only Events</h3>
+                                    <p className="text-xs text-pub-sub">Sell tickets by type and quantity — no seating map needed</p>
                                 </div>
                             </div>
                             {ticketOnlySteps.map(({ step, title, desc }, i) => (
@@ -481,8 +567,8 @@ export default function EventsLandingClient() {
                                         {i < ticketOnlySteps.length - 1 && <div className="w-px flex-1 bg-violet-500/10 my-1" />}
                                     </div>
                                     <div className="pb-6">
-                                        <h4 className="font-black text-white text-sm mb-1">{title}</h4>
-                                        <p className="text-gray-500 text-sm leading-relaxed">{desc}</p>
+                                        <h4 className="font-black text-pub-hi text-sm mb-1">{title}</h4>
+                                        <p className="text-pub-sub text-sm leading-relaxed">{desc}</p>
                                     </div>
                                 </div>
                             ))}
@@ -492,16 +578,16 @@ export default function EventsLandingClient() {
             </section>
 
             {/* CTA */}
-            <section className="py-24 px-6 border-t border-white/5">
+            <section className="py-24 px-6 border-t border-pub-divider/5">
                 <div className="max-w-3xl mx-auto">
-                    <div className="relative rounded-3xl overflow-hidden border border-emerald-500/20 bg-gradient-to-br from-emerald-950/60 to-black p-12 text-center">
+                    <div className="relative rounded-3xl overflow-hidden border border-emerald-500/20 bg-gradient-to-br from-emerald-950/60 to-pub-bg p-12 text-center">
                         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(16,185,129,0.1),transparent_70%)]" />
                         <div className="relative">
                             <p className="text-xs font-black uppercase tracking-[0.3em] text-emerald-500 mb-4">Ready to get started?</p>
                             <h2 className="text-4xl sm:text-5xl font-black tracking-tighter mb-6">
                                 Your events deserve<br />a better platform.
                             </h2>
-                            <ul className="flex flex-col sm:flex-row items-center justify-center gap-4 text-sm text-gray-400 mb-10">
+                            <ul className="flex flex-col sm:flex-row items-center justify-center gap-4 text-sm text-pub-txt mb-10">
                                 {['Custom seating maps', 'Real-time updates', 'PDF ticket generation', 'Admin dashboard'].map(item => (
                                     <li key={item} className="flex items-center gap-2">
                                         <Check size={14} className="text-emerald-500 shrink-0" /> {item}
@@ -517,7 +603,7 @@ export default function EventsLandingClient() {
             </section>
 
             {/* FAQ */}
-            <section id="faq" className="py-24 px-6 border-t border-white/5">
+            <section id="faq" className="py-24 px-6 border-t border-pub-divider/5">
                 <div className="max-w-3xl mx-auto">
                     <div className="text-center mb-16">
                         <p className="text-xs font-black uppercase tracking-[0.3em] text-emerald-500 mb-4">FAQ</p>
@@ -538,4 +624,3 @@ export default function EventsLandingClient() {
         </div>
     );
 }
-

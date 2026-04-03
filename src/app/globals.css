@@ -2,6 +2,39 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ═══════════════════════════════════════════════════════════════════════
+   PUBLIC PAGE THEME
+   Edit these 10 values to retheme every public-facing page at once.
+   Values are space-separated RGB channels (e.g. "6 6 6" = #060606)
+   so Tailwind opacity modifiers work (bg-pub-bg/80, border-pub-edge/60…).
+
+   Token map:
+     pub-bg       — page background
+     pub-panel    — card / panel surface  (use with opacity: /40 /50 /70)
+     pub-ink      — form input surface    (use with opacity: /50 /60)
+     pub-divider  — section dividers      (use with low opacity: /5 /10)
+     pub-edge     — card borders
+     pub-edge-lt  — lighter borders
+     pub-hi       — primary headings / labels
+     pub-txt      — body / description text
+     pub-sub      — secondary / muted text
+     pub-dim      — dim captions / footers
+═══════════════════════════════════════════════════════════════════════ */
+@layer base {
+  :root {
+    --pub-bg:       6   6   6;
+    --pub-panel:   10  10  10;
+    --pub-ink:      3   3   3;
+    --pub-divider: 255 255 255;
+    --pub-edge:    38  38  38;
+    --pub-edge-lt: 64  64  64;
+    --pub-hi:      255 255 255;
+    --pub-txt:     156 163 175;
+    --pub-sub:     107 114 128;
+    --pub-dim:      75  85  99;
+  }
+}
+
 @layer base {
   :root {
     --background: 0 0% 100%;

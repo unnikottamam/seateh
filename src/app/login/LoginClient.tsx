@@ -92,7 +92,7 @@ export default function LoginClient() {
     }
 
     return (
-        <div className="rounded-2xl border border-neutral-800 bg-neutral-900/50 backdrop-blur-sm p-8">
+        <div className="rounded-2xl border border-pub-edge bg-pub-panel/50 backdrop-blur-sm p-8">
             {/* Status banners */}
             {registered && !showOTP && (
                 <div className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 p-4 rounded-xl mb-6 text-xs font-bold flex items-center gap-3">
@@ -113,10 +113,10 @@ export default function LoginClient() {
 
             {/* Form header */}
             <div className="mb-7">
-                <h2 className="text-2xl font-black text-white tracking-tight leading-none mb-1">
+                <h2 className="text-2xl font-black text-pub-hi tracking-tight leading-none mb-1">
                     {showOTP ? "Two-factor verification" : "Sign in to your account"}
                 </h2>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-pub-sub">
                     {showOTP
                         ? "Enter the 6-digit code sent to your email"
                         : "Access your SeatEh organization dashboard"}
@@ -126,14 +126,14 @@ export default function LoginClient() {
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
                 <div className={showOTP ? "hidden" : "space-y-5"}>
                     <div className="space-y-1.5">
-                        <Label htmlFor="email" className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                        <Label htmlFor="email" className="text-[10px] font-black text-pub-txt uppercase tracking-widest">
                             Email Address
                         </Label>
                         <Input
                             id="email"
                             type="email"
                             placeholder="hello@yourorg.ca"
-                            className="h-11 bg-neutral-950/50 border-neutral-800 focus:ring-emerald-500/20 font-medium rounded-xl"
+                            className="h-11 bg-pub-ink/50 border-pub-edge focus:ring-emerald-500/20 font-medium rounded-xl"
                             {...register("email")}
                         />
                         {errors.email && (
@@ -142,7 +142,7 @@ export default function LoginClient() {
                     </div>
                     <div className="space-y-1.5">
                         <div className="flex items-center justify-between">
-                            <Label htmlFor="password" className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                            <Label htmlFor="password" className="text-[10px] font-black text-pub-txt uppercase tracking-widest">
                                 Password
                             </Label>
                             <Link
@@ -155,7 +155,7 @@ export default function LoginClient() {
                         <Input
                             id="password"
                             type="password"
-                            className="h-11 bg-neutral-950/50 border-neutral-800 focus:ring-emerald-500/20 font-medium rounded-xl"
+                            className="h-11 bg-pub-ink/50 border-pub-edge focus:ring-emerald-500/20 font-medium rounded-xl"
                             {...register("password")}
                         />
                         {errors.password && (
@@ -166,7 +166,7 @@ export default function LoginClient() {
 
                 {showOTP && (
                     <div className="space-y-1.5">
-                        <Label htmlFor="otp" className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                        <Label htmlFor="otp" className="text-[10px] font-black text-pub-txt uppercase tracking-widest">
                             Verification Code
                         </Label>
                         <Input
@@ -174,11 +174,11 @@ export default function LoginClient() {
                             type="text"
                             placeholder="123456"
                             maxLength={6}
-                            className="h-12 bg-neutral-950/50 border-neutral-800 focus:ring-emerald-500/20 font-black tracking-[0.5em] text-center text-xl rounded-xl"
+                            className="h-12 bg-pub-ink/50 border-pub-edge focus:ring-emerald-500/20 font-black tracking-[0.5em] text-center text-xl rounded-xl"
                             {...register("otp")}
                             autoFocus
                         />
-                        <p className="text-[10px] text-gray-500 text-center mt-1">
+                        <p className="text-[10px] text-pub-sub text-center mt-1">
                             Check your inbox for the 6-digit code
                         </p>
                     </div>
@@ -207,13 +207,13 @@ export default function LoginClient() {
                     <button
                         type="button"
                         onClick={() => setShowOTP(false)}
-                        className="w-full text-[10px] font-bold uppercase tracking-widest text-gray-500 hover:text-white transition-colors"
+                        className="w-full text-[10px] font-bold uppercase tracking-widest text-pub-sub hover:text-pub-hi transition-colors"
                     >
                         ← Back to sign in
                     </button>
                 )}
 
-                <p className="text-center text-xs text-gray-600">
+                <p className="text-center text-xs text-pub-dim">
                     Don&apos;t have an account?{" "}
                     <Link href="/register" className="text-emerald-400 hover:text-emerald-300 transition-colors font-black">
                         Get started free

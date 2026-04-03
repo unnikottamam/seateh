@@ -51,6 +51,18 @@ module.exports = {
                     DEFAULT: "hsl(var(--card))",
                     foreground: "hsl(var(--card-foreground))",
                 },
+                pub: {
+                    bg:         'rgb(var(--pub-bg) / <alpha-value>)',
+                    panel:      'rgb(var(--pub-panel) / <alpha-value>)',
+                    ink:        'rgb(var(--pub-ink) / <alpha-value>)',
+                    divider:    'rgb(var(--pub-divider) / <alpha-value>)',
+                    edge:       'rgb(var(--pub-edge) / <alpha-value>)',
+                    'edge-lt':  'rgb(var(--pub-edge-lt) / <alpha-value>)',
+                    hi:         'rgb(var(--pub-hi) / <alpha-value>)',
+                    txt:        'rgb(var(--pub-txt) / <alpha-value>)',
+                    sub:        'rgb(var(--pub-sub) / <alpha-value>)',
+                    dim:        'rgb(var(--pub-dim) / <alpha-value>)',
+                },
             },
             borderRadius: {
                 lg: "var(--radius)",

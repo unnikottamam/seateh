@@ -77,10 +77,10 @@ export default function LoginPage() {
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(loginJsonLd) }}
             />
 
-            <div className="min-h-screen bg-[#060606] text-white flex flex-col">
+            <div className="min-h-screen bg-pub-bg text-pub-hi flex flex-col">
 
                 {/* Nav */}
-                <nav className="sticky top-0 z-50 border-b border-white/5 bg-[#060606]/80 backdrop-blur-xl">
+                <nav className="sticky top-0 z-50 border-b border-pub-divider/5 bg-pub-bg/80 backdrop-blur-xl">
                     <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
                         <Link href="/" className="text-xl font-black tracking-tight hover:opacity-80 transition-opacity">
                             Seat<span className="text-emerald-400">Eh</span>
@@ -96,8 +96,8 @@ export default function LoginPage() {
 
                 {/* Breadcrumb */}
                 <div className="max-w-6xl mx-auto px-6 pt-5">
-                    <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-gray-600">
-                        <Link href="/" className="hover:text-gray-400 transition-colors">Home</Link>
+                    <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-pub-dim">
+                        <Link href="/" className="hover:text-pub-txt transition-colors">Home</Link>
                         <ChevronRight size={12} />
                         <span className="text-emerald-400">Sign In</span>
                     </nav>
@@ -122,7 +122,7 @@ export default function LoginPage() {
                                     Your events,<br />
                                     <span className="text-emerald-400">all in one place.</span>
                                 </h1>
-                                <p className="text-gray-400 text-base leading-relaxed">
+                                <p className="text-pub-txt text-base leading-relaxed">
                                     Sign in to access your SeatEh dashboard — manage events, track live ticket sales,
                                     handle orders, and keep your organization running smoothly.
                                 </p>
@@ -130,29 +130,29 @@ export default function LoginPage() {
 
                             {/* Dashboard features */}
                             <div className="space-y-4">
-                                <p className="text-[10px] font-black uppercase tracking-[0.25em] text-gray-500">What&apos;s waiting for you</p>
+                                <p className="text-[10px] font-black uppercase tracking-[0.25em] text-pub-sub">What&apos;s waiting for you</p>
                                 {dashboardFeatures.map(({ icon: Icon, label, desc }) => (
                                     <div key={label} className="flex items-start gap-3">
                                         <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0 mt-0.5">
                                             <Icon size={14} className="text-emerald-400" />
                                         </div>
                                         <div>
-                                            <p className="text-sm font-black text-white leading-none mb-0.5">{label}</p>
-                                            <p className="text-xs text-gray-500 leading-relaxed">{desc}</p>
+                                            <p className="text-sm font-black text-pub-hi leading-none mb-0.5">{label}</p>
+                                            <p className="text-xs text-pub-sub leading-relaxed">{desc}</p>
                                         </div>
                                     </div>
                                 ))}
                             </div>
 
                             {/* Security */}
-                            <div className="rounded-xl border border-neutral-800 bg-neutral-900/40 p-5">
+                            <div className="rounded-xl border border-pub-edge bg-pub-panel/40 p-5">
                                 <div className="flex items-center gap-2 mb-4">
                                     <Lock size={13} className="text-emerald-500" />
-                                    <p className="text-[10px] font-black uppercase tracking-[0.25em] text-gray-400">Security features</p>
+                                    <p className="text-[10px] font-black uppercase tracking-[0.25em] text-pub-txt">Security features</p>
                                 </div>
                                 <ul className="space-y-2">
                                     {securityFeatures.map(f => (
-                                        <li key={f} className="flex items-center gap-2 text-xs text-gray-400">
+                                        <li key={f} className="flex items-center gap-2 text-xs text-pub-txt">
                                             <ShieldCheck size={12} className="text-emerald-500 shrink-0" />
                                             {f}
                                         </li>
@@ -162,8 +162,8 @@ export default function LoginPage() {
 
                             {/* New org CTA */}
                             <div className="rounded-xl border border-emerald-500/15 bg-emerald-500/5 p-5">
-                                <p className="text-sm font-black text-white mb-1">New to SeatEh?</p>
-                                <p className="text-xs text-gray-500 leading-relaxed mb-4">
+                                <p className="text-sm font-black text-pub-hi mb-1">New to SeatEh?</p>
+                                <p className="text-xs text-pub-sub leading-relaxed mb-4">
                                     Create a free account and start selling event tickets online in minutes —
                                     no setup fees, no contracts, no experience needed.
                                 </p>
@@ -186,7 +186,7 @@ export default function LoginPage() {
                                 <LoginClient />
                             </Suspense>
 
-                            <p className="text-center text-xs text-gray-600 mt-6 leading-relaxed">
+                            <p className="text-center text-xs text-pub-dim mt-6 leading-relaxed">
                                 Forgot your password?{' '}
                                 <Link href="/forgot-password" className="text-emerald-400 hover:text-emerald-300 transition-colors">
                                     Reset it here
@@ -199,14 +199,14 @@ export default function LoginPage() {
                 </main>
 
                 {/* Footer */}
-                <footer className="relative border-t border-white/5 py-10 px-6 mt-10">
+                <footer className="relative border-t border-pub-divider/5 py-10 px-6 mt-10">
                     <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
                         <Link href="/" className="text-xl font-black tracking-tight hover:opacity-80 transition-opacity">
                             Seat<span className="text-emerald-400">Eh</span>
                         </Link>
-                        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-gray-600">
-                            <Link href="/events" className="hover:text-gray-400 transition-colors">Browse Events</Link>
-                            <Link href="/register" className="hover:text-gray-400 transition-colors">Register</Link>
+                        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-pub-dim">
+                            <Link href="/events" className="hover:text-pub-txt transition-colors">Browse Events</Link>
+                            <Link href="/register" className="hover:text-pub-txt transition-colors">Register</Link>
                             <span>© {new Date().getFullYear()} SeatEh · Canada&apos;s Event Ticketing Platform</span>
                         </div>
                     </div>

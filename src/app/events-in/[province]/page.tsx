@@ -218,7 +218,7 @@ export default async function ProvinceEventsPage({ params }: Props) {
     } : null;
 
     return (
-        <div className="min-h-screen bg-[#080808] text-white">
+        <div className="min-h-screen bg-pub-bg text-pub-hi">
             <script
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
@@ -235,7 +235,7 @@ export default async function ProvinceEventsPage({ params }: Props) {
             />
 
             <header className="relative overflow-hidden">
-                <div className="absolute inset-0 bg-gradient-to-br from-emerald-950/60 via-black to-black" />
+                <div className="absolute inset-0 bg-gradient-to-br from-emerald-950/60 via-pub-bg to-pub-bg" />
                 <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_rgba(16,185,129,0.15)_0%,_transparent_60%)]" />
                 <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-emerald-500/40 to-transparent" />
 
@@ -244,9 +244,9 @@ export default async function ProvinceEventsPage({ params }: Props) {
                         <Link href="/" className="text-lg font-black hover:opacity-80 transition-opacity">
                             Seat<span className="text-emerald-400">Eh</span>
                         </Link>
-                        <ChevronRight size={12} className="text-neutral-600" />
-                        <Link href="/events" className="text-gray-400 hover:text-white transition-colors">Events</Link>
-                        <ChevronRight size={12} className="text-neutral-600" />
+                        <ChevronRight size={12} className="text-pub-dim" />
+                        <Link href="/events" className="text-pub-txt hover:text-pub-hi transition-colors">Events</Link>
+                        <ChevronRight size={12} className="text-pub-dim" />
                         <span className="text-emerald-400 font-bold">{province}</span>
                     </nav>
 
@@ -257,15 +257,15 @@ export default async function ProvinceEventsPage({ params }: Props) {
                         </div>
                     </div>
 
-                    <h1 className="text-5xl sm:text-7xl font-black tracking-tighter text-white leading-[0.9] mb-4">
+                    <h1 className="text-5xl sm:text-7xl font-black tracking-tighter text-pub-hi leading-[0.9] mb-4">
                         Events in<br />
                         <span className="text-emerald-400">{province}</span>
                     </h1>
-                    <p className="text-gray-400 text-base sm:text-lg max-w-xl mb-6 leading-relaxed">
+                    <p className="text-pub-txt text-base sm:text-lg max-w-xl mb-6 leading-relaxed">
                         Browse live events across {province}, Canada — from {cities[0]} to {cities[cities.length - 1]}.
                         Find your city and book tickets instantly.
                     </p>
-                    <div className="flex items-center gap-2 text-sm text-gray-500">
+                    <div className="flex items-center gap-2 text-sm text-pub-sub">
                         <Ticket size={14} className="text-emerald-500" />
                         <span>{events.length} upcoming event{events.length !== 1 ? 's' : ''} across {province}</span>
                     </div>
@@ -276,10 +276,10 @@ export default async function ProvinceEventsPage({ params }: Props) {
                 <div className="max-w-6xl mx-auto space-y-16">
 
                     <section aria-label={`Cities in ${province}`}>
-                        <h2 className="text-2xl font-black text-white tracking-tight mb-2">
+                        <h2 className="text-2xl font-black text-pub-hi tracking-tight mb-2">
                             Browse by City
                         </h2>
-                        <p className="text-gray-500 text-sm mb-6">
+                        <p className="text-pub-sub text-sm mb-6">
                             Select a city to see upcoming events near you.
                         </p>
                         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
@@ -289,11 +289,11 @@ export default async function ProvinceEventsPage({ params }: Props) {
                                     <Link
                                         key={city}
                                         href={`/events-in/${params.province}/${toSlug(city)}`}
-                                        className="flex items-center justify-between gap-2 px-4 py-3 rounded-xl border border-neutral-800 bg-neutral-900/40 hover:border-emerald-500/40 hover:bg-neutral-900/70 transition-all group"
+                                        className="flex items-center justify-between gap-2 px-4 py-3 rounded-xl border border-pub-edge bg-pub-panel/40 hover:border-emerald-500/40 hover:bg-pub-panel/70 transition-all group"
                                     >
                                         <div className="flex items-center gap-2 min-w-0">
-                                            <MapPin size={13} className="text-gray-600 group-hover:text-emerald-500 transition-colors shrink-0" />
-                                            <span className="text-sm font-bold text-gray-300 group-hover:text-white transition-colors truncate">
+                                            <MapPin size={13} className="text-pub-dim group-hover:text-emerald-500 transition-colors shrink-0" />
+                                            <span className="text-sm font-bold text-gray-300 group-hover:text-pub-hi transition-colors truncate">
                                                 {city}
                                             </span>
                                         </div>
@@ -309,7 +309,7 @@ export default async function ProvinceEventsPage({ params }: Props) {
                     </section>
 
                     <section aria-label={`Upcoming events in ${province}`}>
-                        <h2 className="text-2xl font-black text-white tracking-tight mb-6">
+                        <h2 className="text-2xl font-black text-pub-hi tracking-tight mb-6">
                             Upcoming Events in {abbr}
                         </h2>
                         {events.length > 0 ? (
@@ -329,8 +329,8 @@ export default async function ProvinceEventsPage({ params }: Props) {
                                 })}
                             </div>
                         ) : (
-                            <div className="text-center py-16 border border-neutral-800 rounded-2xl bg-neutral-900/20">
-                                <p className="text-gray-500 text-sm mb-4">
+                            <div className="text-center py-16 border border-pub-edge rounded-2xl bg-pub-panel/20">
+                                <p className="text-pub-sub text-sm mb-4">
                                     No upcoming events listed in {province} right now — check back soon.
                                 </p>
                                 <Link
@@ -344,30 +344,30 @@ export default async function ProvinceEventsPage({ params }: Props) {
                     </section>
 
                     <section aria-label="Frequently asked questions">
-                        <h2 className="text-2xl font-black text-white tracking-tight mb-6">
+                        <h2 className="text-2xl font-black text-pub-hi tracking-tight mb-6">
                             Frequently Asked Questions
                         </h2>
                         <div className="space-y-3">
                             {faqs.map(({ q, a }) => (
                                 <details
                                     key={q}
-                                    className="group border border-neutral-800 rounded-xl bg-neutral-900/40 overflow-hidden"
+                                    className="group border border-pub-edge rounded-xl bg-pub-panel/40 overflow-hidden"
                                 >
                                     <summary className="flex items-center justify-between gap-4 px-5 py-4 cursor-pointer list-none">
-                                        <span className="text-sm font-bold text-white">{q}</span>
-                                        <ChevronRight size={16} className="text-neutral-500 group-open:rotate-90 transition-transform shrink-0" />
+                                        <span className="text-sm font-bold text-pub-hi">{q}</span>
+                                        <ChevronRight size={16} className="text-pub-sub group-open:rotate-90 transition-transform shrink-0" />
                                     </summary>
-                                    <p className="px-5 pb-4 text-sm text-gray-400 leading-relaxed">{a}</p>
+                                    <p className="px-5 pb-4 text-sm text-pub-txt leading-relaxed">{a}</p>
                                 </details>
                             ))}
                         </div>
                     </section>
 
-                    <section className="border-t border-neutral-800/60 pt-10">
-                        <h2 className="text-lg font-black text-white mb-3">
+                    <section className="border-t border-pub-edge/60 pt-10">
+                        <h2 className="text-lg font-black text-pub-hi mb-3">
                             Events &amp; Tickets Across {province}
                         </h2>
-                        <p className="text-gray-500 text-sm leading-relaxed max-w-3xl">
+                        <p className="text-pub-sub text-sm leading-relaxed max-w-3xl">
                             SeatEh is Canada&apos;s trusted event ticketing platform serving {province} and beyond.
                             Find and book tickets for concerts, sports games, theatre, festivals, community events,
                             and live entertainment across {province} — from major cities like {cities[0]} and {cities[1]}
