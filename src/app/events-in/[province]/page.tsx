@@ -5,6 +5,8 @@ import { MapPin, Ticket, ChevronRight, ArrowRight } from 'lucide-react';
 import prisma from '@/lib/prisma';
 import Footer from '@/components/Footer';
 import EventCard from '@/components/EventCard';
+import { AnimateIn, StaggerIn, StaggerItem, fadeUpVariants, slideLeftVariants } from '@/components/ui/AnimateIn';
+import PublicHeader from '@/components/PublicHeader';
 import {
     CITIES_BY_PROVINCE,
     PROVINCE_ABBREVIATIONS,
@@ -218,7 +220,7 @@ export default async function ProvinceEventsPage({ params }: Props) {
     } : null;
 
     return (
-        <div className="min-h-screen bg-pub-bg text-pub-hi">
+        <div className="min-h-screen bg-pub-bg text-pub-hi flex flex-col">
             <script
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
@@ -234,6 +236,8 @@ export default async function ProvinceEventsPage({ params }: Props) {
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
             />
 
+            <PublicHeader />
+
             <header className="relative overflow-hidden">
                 <div className="absolute inset-0 bg-gradient-to-br from-emerald-950/60 via-pub-bg to-pub-bg" />
                 <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_rgba(16,185,129,0.15)_0%,_transparent_60%)]" />
@@ -241,34 +245,34 @@ export default async function ProvinceEventsPage({ params }: Props) {
 
                 <div className="relative max-w-6xl mx-auto px-6 py-10 sm:py-14">
                     <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs mb-6">
-                        <Link href="/" className="text-lg font-black hover:opacity-80 transition-opacity">
-                            Seat<span className="text-emerald-400">Eh</span>
-                        </Link>
+                        <Link href="/" className="text-pub-dim hover:text-pub-txt transition-colors">Home</Link>
                         <ChevronRight size={12} className="text-pub-dim" />
                         <Link href="/events" className="text-pub-txt hover:text-pub-hi transition-colors">Events</Link>
                         <ChevronRight size={12} className="text-pub-dim" />
                         <span className="text-emerald-400 font-bold">{province}</span>
                     </nav>
 
-                    <div className="flex items-center gap-2 mb-5">
-                        <div className="flex items-center gap-1.5 px-3 py-1 bg-emerald-500/10 border border-emerald-500/20 rounded-full">
-                            <MapPin size={11} className="text-emerald-500" />
-                            <span className="text-emerald-400 text-xs font-black uppercase tracking-widest">Canada</span>
+                    <AnimateIn variants={fadeUpVariants}>
+                        <div className="flex items-center gap-2 mb-5">
+                            <div className="flex items-center gap-1.5 px-3 py-1 bg-emerald-500/10 border border-emerald-500/20 rounded-full">
+                                <MapPin size={11} className="text-emerald-500" />
+                                <span className="text-emerald-400 text-xs font-black uppercase tracking-widest">Canada</span>
+                            </div>
                         </div>
-                    </div>
 
-                    <h1 className="text-5xl sm:text-7xl font-black tracking-tighter text-pub-hi leading-[0.9] mb-4">
-                        Events in<br />
-                        <span className="text-emerald-400">{province}</span>
-                    </h1>
-                    <p className="text-pub-txt text-base sm:text-lg max-w-xl mb-6 leading-relaxed">
-                        Browse live events across {province}, Canada — from {cities[0]} to {cities[cities.length - 1]}.
-                        Find your city and book tickets instantly.
-                    </p>
-                    <div className="flex items-center gap-2 text-sm text-pub-sub">
-                        <Ticket size={14} className="text-emerald-500" />
-                        <span>{events.length} upcoming event{events.length !== 1 ? 's' : ''} across {province}</span>
-                    </div>
+                        <h1 className="text-5xl sm:text-7xl font-black tracking-tighter text-pub-hi leading-[0.9] mb-4">
+                            Events in<br />
+                            <span className="text-emerald-400">{province}</span>
+                        </h1>
+                        <p className="text-pub-txt text-base sm:text-lg max-w-xl mb-6 leading-relaxed">
+                            Browse live events across {province}, Canada — from {cities[0]} to {cities[cities.length - 1]}.
+                            Find your city and book tickets instantly.
+                        </p>
+                        <div className="flex items-center gap-2 text-sm text-pub-sub">
+                            <Ticket size={14} className="text-emerald-500" />
+                            <span>{events.length} upcoming event{events.length !== 1 ? 's' : ''} across {province}</span>
+                        </div>
+                    </AnimateIn>
                 </div>
             </header>
 
@@ -276,91 +280,100 @@ export default async function ProvinceEventsPage({ params }: Props) {
                 <div className="max-w-6xl mx-auto space-y-16">
 
                     <section aria-label={`Cities in ${province}`}>
-                        <h2 className="text-2xl font-black text-pub-hi tracking-tight mb-2">
-                            Browse by City
-                        </h2>
-                        <p className="text-pub-sub text-sm mb-6">
-                            Select a city to see upcoming events near you.
-                        </p>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                        <AnimateIn variants={slideLeftVariants}>
+                            <h2 className="text-2xl font-black text-pub-hi tracking-tight mb-2">
+                                Browse by City
+                            </h2>
+                            <p className="text-pub-sub text-sm mb-6">
+                                Select a city to see upcoming events near you.
+                            </p>
+                        </AnimateIn>
+                        <StaggerIn className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3" stagger={0.04} delayStart={0.1}>
                             {cities.map(city => {
                                 const count = cityCounts[city] ?? 0;
                                 return (
-                                    <Link
-                                        key={city}
-                                        href={`/events-in/${params.province}/${toSlug(city)}`}
-                                        className="flex items-center justify-between gap-2 px-4 py-3 rounded-xl border border-pub-edge bg-pub-panel/40 hover:border-emerald-500/40 hover:bg-pub-panel/70 transition-all group"
-                                    >
-                                        <div className="flex items-center gap-2 min-w-0">
-                                            <MapPin size={13} className="text-pub-dim group-hover:text-emerald-500 transition-colors shrink-0" />
-                                            <span className="text-sm font-bold text-gray-300 group-hover:text-pub-hi transition-colors truncate">
-                                                {city}
-                                            </span>
-                                        </div>
-                                        {count > 0 && (
-                                            <span className="text-[10px] font-black text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-full shrink-0">
-                                                {count}
-                                            </span>
-                                        )}
-                                    </Link>
+                                    <StaggerItem key={city}>
+                                        <Link
+                                            href={`/events-in/${params.province}/${toSlug(city)}`}
+                                            className="flex items-center justify-between gap-2 px-4 py-3 rounded-xl border border-pub-edge bg-pub-panel/40 hover:border-emerald-500/40 hover:bg-pub-panel/70 transition-all group"
+                                        >
+                                            <div className="flex items-center gap-2 min-w-0">
+                                                <MapPin size={13} className="text-pub-dim group-hover:text-emerald-500 transition-colors shrink-0" />
+                                                <span className="text-sm font-bold text-gray-300 group-hover:text-pub-hi transition-colors truncate">
+                                                    {city}
+                                                </span>
+                                            </div>
+                                            {count > 0 && (
+                                                <span className="text-[10px] font-black text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-full shrink-0">
+                                                    {count}
+                                                </span>
+                                            )}
+                                        </Link>
+                                    </StaggerItem>
                                 );
                             })}
-                        </div>
+                        </StaggerIn>
                     </section>
 
                     <section aria-label={`Upcoming events in ${province}`}>
-                        <h2 className="text-2xl font-black text-pub-hi tracking-tight mb-6">
-                            Upcoming Events in {abbr}
-                        </h2>
+                        <AnimateIn variants={slideLeftVariants}>
+                            <h2 className="text-2xl font-black text-pub-hi tracking-tight mb-6">
+                                Upcoming Events in {abbr}
+                            </h2>
+                        </AnimateIn>
                         {events.length > 0 ? (
-                            <div className="flex flex-col gap-4">
+                            <StaggerIn className="flex flex-col gap-4" stagger={0.06} delayStart={0.05}>
                                 {events.map(event => {
                                     const orgSlug = event.organization?.slug;
                                     if (!orgSlug) return null;
                                     return (
-                                        <EventCard
-                                            key={event.id}
-                                            href={`/events/${orgSlug}/${event.slug}`}
-                                            event={event}
-                                            orgName={event.organization?.name ?? undefined}
-                                            dateFormat="short"
-                                        />
+                                        <StaggerItem key={event.id}>
+                                            <EventCard
+                                                href={`/events/${orgSlug}/${event.slug}`}
+                                                event={event}
+                                                orgName={event.organization?.name ?? undefined}
+                                                dateFormat="short"
+                                            />
+                                        </StaggerItem>
                                     );
                                 })}
-                            </div>
+                            </StaggerIn>
                         ) : (
-                            <div className="text-center py-16 border border-pub-edge rounded-2xl bg-pub-panel/20">
-                                <p className="text-pub-sub text-sm mb-4">
-                                    No upcoming events listed in {province} right now — check back soon.
-                                </p>
-                                <Link
-                                    href="/events"
-                                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-black transition-colors"
-                                >
-                                    Browse All Events <ArrowRight size={14} />
-                                </Link>
-                            </div>
+                            <AnimateIn variants={fadeUpVariants}>
+                                <div className="text-center py-16 border border-pub-edge rounded-2xl bg-pub-panel/20">
+                                    <p className="text-pub-sub text-sm mb-4">
+                                        No upcoming events listed in {province} right now — check back soon.
+                                    </p>
+                                    <Link
+                                        href="/events"
+                                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-black transition-colors"
+                                    >
+                                        Browse All Events <ArrowRight size={14} />
+                                    </Link>
+                                </div>
+                            </AnimateIn>
                         )}
                     </section>
 
                     <section aria-label="Frequently asked questions">
-                        <h2 className="text-2xl font-black text-pub-hi tracking-tight mb-6">
-                            Frequently Asked Questions
-                        </h2>
-                        <div className="space-y-3">
+                        <AnimateIn variants={slideLeftVariants}>
+                            <h2 className="text-2xl font-black text-pub-hi tracking-tight mb-6">
+                                Frequently Asked Questions
+                            </h2>
+                        </AnimateIn>
+                        <StaggerIn className="space-y-3" stagger={0.07} delayStart={0.05}>
                             {faqs.map(({ q, a }) => (
-                                <details
-                                    key={q}
-                                    className="group border border-pub-edge rounded-xl bg-pub-panel/40 overflow-hidden"
-                                >
-                                    <summary className="flex items-center justify-between gap-4 px-5 py-4 cursor-pointer list-none">
-                                        <span className="text-sm font-bold text-pub-hi">{q}</span>
-                                        <ChevronRight size={16} className="text-pub-sub group-open:rotate-90 transition-transform shrink-0" />
-                                    </summary>
-                                    <p className="px-5 pb-4 text-sm text-pub-txt leading-relaxed">{a}</p>
-                                </details>
+                                <StaggerItem key={q}>
+                                    <details className="group border border-pub-edge rounded-xl bg-pub-panel/40 overflow-hidden">
+                                        <summary className="flex items-center justify-between gap-4 px-5 py-4 cursor-pointer list-none">
+                                            <span className="text-sm font-bold text-pub-hi">{q}</span>
+                                            <ChevronRight size={16} className="text-pub-sub group-open:rotate-90 transition-transform shrink-0" />
+                                        </summary>
+                                        <p className="px-5 pb-4 text-sm text-pub-txt leading-relaxed">{a}</p>
+                                    </details>
+                                </StaggerItem>
                             ))}
-                        </div>
+                        </StaggerIn>
                     </section>
 
                     <section className="border-t border-pub-edge/60 pt-10">

@@ -6,11 +6,16 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { motion } from "framer-motion";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, ArrowRight, MailCheck, BadgeCheck } from "lucide-react";
+
+const ease = [0.22, 1, 0.36, 1] as const;
+const stagger = { hidden: {}, visible: { transition: { staggerChildren: 0.07 } } };
+const item = { hidden: { opacity: 0, y: 14 }, visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease } } };
 
 const formSchema = z.object({
     email: z.string().email("Invalid email address"),
@@ -34,11 +39,7 @@ export default function LoginClient() {
     useEffect(() => {
         if (!isPending && session?.user) {
             const role = (session.user as any).role;
-            if (role === "ADMIN" || role === "SUPER_ADMIN") {
-                router.push(callbackUrl || "/admin");
-            } else {
-                router.push(callbackUrl || "/admin/events");
-            }
+            router.push((role === "ADMIN" || role === "SUPER_ADMIN") ? (callbackUrl || "/admin") : (callbackUrl || "/admin/events"));
         }
     }, [isPending, session, router, callbackUrl]);
 
@@ -51,31 +52,14 @@ export default function LoginClient() {
         try {
             if (showOTP && data.otp) {
                 const result = await authClient.twoFactor.verifyOtp({ code: data.otp });
-                if (result.error) {
-                    setError("Invalid or expired verification code. Please try again.");
-                    return;
-                }
+                if (result.error) { setError("Invalid or expired verification code. Please try again."); return; }
                 const role = (result.data?.user as any)?.role;
                 router.push((role === "ADMIN" || role === "SUPER_ADMIN") ? "/admin" : "/admin/events");
                 return;
             }
-
-            const result = await authClient.signIn.email({
-                email: data.email,
-                password: data.password,
-            });
-
-            if (result.error) {
-                setError("Invalid email or password. Please check your credentials.");
-                return;
-            }
-
-            if ((result.data as any)?.twoFactorRedirect) {
-                await authClient.twoFactor.sendOtp();
-                setShowOTP(true);
-                return;
-            }
-
+            const result = await authClient.signIn.email({ email: data.email, password: data.password });
+            if (result.error) { setError("Invalid email or password. Please check your credentials."); return; }
+            if ((result.data as any)?.twoFactorRedirect) { await authClient.twoFactor.sendOtp(); setShowOTP(true); return; }
             const role = (result.data?.user as any)?.role;
             router.push((role === "ADMIN" || role === "SUPER_ADMIN") ? "/admin" : "/admin/events");
         } catch {
@@ -92,134 +76,90 @@ export default function LoginClient() {
     }
 
     return (
-        <div className="rounded-2xl border border-pub-edge bg-pub-panel/50 backdrop-blur-sm p-8">
-            {/* Status banners */}
+        <motion.div
+            initial={{ opacity: 0, y: 24, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.55, ease }}
+            className="rounded-2xl border border-pub-edge bg-pub-panel/50 backdrop-blur-sm p-8"
+        >
             {registered && !showOTP && (
-                <div className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 p-4 rounded-xl mb-6 text-xs font-bold flex items-center gap-3">
-                    <div className="shrink-0 w-8 h-8 rounded-lg bg-emerald-500/20 flex items-center justify-center">
-                        <MailCheck size={16} className="text-emerald-400" />
-                    </div>
+                <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 p-4 rounded-xl mb-6 text-xs font-bold flex items-center gap-3">
+                    <div className="shrink-0 w-8 h-8 rounded-lg bg-emerald-500/20 flex items-center justify-center"><MailCheck size={16} className="text-emerald-400" /></div>
                     <span>Account created! Check your email to verify before signing in.</span>
-                </div>
+                </motion.div>
             )}
             {verified && !showOTP && (
-                <div className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 p-4 rounded-xl mb-6 text-xs font-bold flex items-center gap-3">
-                    <div className="shrink-0 w-8 h-8 rounded-lg bg-emerald-500/20 flex items-center justify-center">
-                        <BadgeCheck size={16} className="text-emerald-400" />
-                    </div>
+                <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 p-4 rounded-xl mb-6 text-xs font-bold flex items-center gap-3">
+                    <div className="shrink-0 w-8 h-8 rounded-lg bg-emerald-500/20 flex items-center justify-center"><BadgeCheck size={16} className="text-emerald-400" /></div>
                     <span>Email verified! You can now sign in to your dashboard.</span>
-                </div>
+                </motion.div>
             )}
 
-            {/* Form header */}
-            <div className="mb-7">
+            <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: 0.1, ease }}
+                className="mb-7"
+            >
                 <h2 className="text-2xl font-black text-pub-hi tracking-tight leading-none mb-1">
                     {showOTP ? "Two-factor verification" : "Sign in to your account"}
                 </h2>
                 <p className="text-xs text-pub-sub">
-                    {showOTP
-                        ? "Enter the 6-digit code sent to your email"
-                        : "Access your SeatEh organization dashboard"}
+                    {showOTP ? "Enter the 6-digit code sent to your email" : "Access your SeatEh organization dashboard"}
                 </p>
-            </div>
+            </motion.div>
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-                <div className={showOTP ? "hidden" : "space-y-5"}>
-                    <div className="space-y-1.5">
-                        <Label htmlFor="email" className="text-[10px] font-black text-pub-txt uppercase tracking-widest">
-                            Email Address
-                        </Label>
-                        <Input
-                            id="email"
-                            type="email"
-                            placeholder="hello@yourorg.ca"
-                            className="h-11 bg-pub-ink/50 border-pub-edge focus:ring-emerald-500/20 font-medium rounded-xl"
-                            {...register("email")}
-                        />
-                        {errors.email && (
-                            <p className="text-red-400 text-[10px] font-bold">{errors.email.message}</p>
-                        )}
-                    </div>
-                    <div className="space-y-1.5">
+                <motion.div variants={stagger} initial="hidden" animate="visible" className={showOTP ? "hidden" : "space-y-5"}>
+                    <motion.div variants={item} className="space-y-1.5">
+                        <Label htmlFor="email" className="text-[10px] font-black text-pub-txt uppercase tracking-widest">Email Address</Label>
+                        <Input id="email" type="email" placeholder="hello@yourorg.ca" className="h-11 bg-pub-ink/50 border-pub-edge focus:ring-emerald-500/20 font-medium rounded-xl" {...register("email")} />
+                        {errors.email && <p className="text-red-400 text-[10px] font-bold">{errors.email.message}</p>}
+                    </motion.div>
+                    <motion.div variants={item} className="space-y-1.5">
                         <div className="flex items-center justify-between">
-                            <Label htmlFor="password" className="text-[10px] font-black text-pub-txt uppercase tracking-widest">
-                                Password
-                            </Label>
-                            <Link
-                                href="/forgot-password"
-                                className="text-[10px] text-emerald-500 hover:text-emerald-400 font-bold uppercase tracking-widest transition-colors"
-                            >
-                                Forgot password?
-                            </Link>
+                            <Label htmlFor="password" className="text-[10px] font-black text-pub-txt uppercase tracking-widest">Password</Label>
+                            <Link href="/forgot-password" className="text-[10px] text-emerald-500 hover:text-emerald-400 font-bold uppercase tracking-widest transition-colors">Forgot password?</Link>
                         </div>
-                        <Input
-                            id="password"
-                            type="password"
-                            className="h-11 bg-pub-ink/50 border-pub-edge focus:ring-emerald-500/20 font-medium rounded-xl"
-                            {...register("password")}
-                        />
-                        {errors.password && (
-                            <p className="text-red-400 text-[10px] font-bold">{errors.password.message}</p>
-                        )}
-                    </div>
-                </div>
+                        <Input id="password" type="password" className="h-11 bg-pub-ink/50 border-pub-edge focus:ring-emerald-500/20 font-medium rounded-xl" {...register("password")} />
+                        {errors.password && <p className="text-red-400 text-[10px] font-bold">{errors.password.message}</p>}
+                    </motion.div>
+                </motion.div>
 
                 {showOTP && (
-                    <div className="space-y-1.5">
-                        <Label htmlFor="otp" className="text-[10px] font-black text-pub-txt uppercase tracking-widest">
-                            Verification Code
-                        </Label>
-                        <Input
-                            id="otp"
-                            type="text"
-                            placeholder="123456"
-                            maxLength={6}
-                            className="h-12 bg-pub-ink/50 border-pub-edge focus:ring-emerald-500/20 font-black tracking-[0.5em] text-center text-xl rounded-xl"
-                            {...register("otp")}
-                            autoFocus
-                        />
-                        <p className="text-[10px] text-pub-sub text-center mt-1">
-                            Check your inbox for the 6-digit code
-                        </p>
-                    </div>
+                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease }} className="space-y-1.5">
+                        <Label htmlFor="otp" className="text-[10px] font-black text-pub-txt uppercase tracking-widest">Verification Code</Label>
+                        <Input id="otp" type="text" placeholder="123456" maxLength={6} className="h-12 bg-pub-ink/50 border-pub-edge focus:ring-emerald-500/20 font-black tracking-[0.5em] text-center text-xl rounded-xl" {...register("otp")} autoFocus />
+                        <p className="text-[10px] text-pub-sub text-center mt-1">Check your inbox for the 6-digit code</p>
+                    </motion.div>
                 )}
 
                 {error && (
-                    <div className="p-3 bg-red-500/10 border border-red-500/20 text-red-400 text-xs font-bold rounded-xl">
+                    <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="p-3 bg-red-500/10 border border-red-500/20 text-red-400 text-xs font-bold rounded-xl">
                         {error}
-                    </div>
+                    </motion.div>
                 )}
 
-                <Button
-                    type="submit"
-                    className="w-full h-12 bg-emerald-600 hover:bg-emerald-500 text-white font-black uppercase tracking-widest text-xs transition-all shadow-lg shadow-emerald-500/20 rounded-xl"
-                    disabled={isSubmitting}
-                >
-                    {isSubmitting
-                        ? <Loader2 className="w-4 h-4 animate-spin" />
-                        : <span className="flex items-center gap-2">
-                            {showOTP ? "Verify & Sign In" : "Sign In"} <ArrowRight size={14} />
-                        </span>
-                    }
-                </Button>
+                <motion.div variants={item} initial="hidden" animate="visible">
+                    <Button type="submit" className="w-full h-12 bg-emerald-600 hover:bg-emerald-500 text-white font-black uppercase tracking-widest text-xs transition-all shadow-lg shadow-emerald-500/20 rounded-xl" disabled={isSubmitting}>
+                        {isSubmitting
+                            ? <Loader2 className="w-4 h-4 animate-spin" />
+                            : <span className="flex items-center gap-2">{showOTP ? "Verify & Sign In" : "Sign In"} <ArrowRight size={14} /></span>
+                        }
+                    </Button>
+                </motion.div>
 
                 {showOTP && (
-                    <button
-                        type="button"
-                        onClick={() => setShowOTP(false)}
-                        className="w-full text-[10px] font-bold uppercase tracking-widest text-pub-sub hover:text-pub-hi transition-colors"
-                    >
+                    <button type="button" onClick={() => setShowOTP(false)} className="w-full text-[10px] font-bold uppercase tracking-widest text-pub-sub hover:text-pub-hi transition-colors">
                         ← Back to sign in
                     </button>
                 )}
 
                 <p className="text-center text-xs text-pub-dim">
                     Don&apos;t have an account?{" "}
-                    <Link href="/register" className="text-emerald-400 hover:text-emerald-300 transition-colors font-black">
-                        Get started free
-                    </Link>
+                    <Link href="/register" className="text-emerald-400 hover:text-emerald-300 transition-colors font-black">Get started free</Link>
                 </p>
             </form>
-        </div>
+        </motion.div>
     );
 }

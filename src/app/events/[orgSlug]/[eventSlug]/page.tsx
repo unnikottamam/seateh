@@ -24,6 +24,8 @@ import { cn } from '@/lib/utils';
 import VideoPlayerModal from '@/components/VideoPlayerModal';
 import { Button } from '@/components/ui/button';
 import Footer from '@/components/Footer';
+import PublicHeader from '@/components/PublicHeader';
+import { AnimateIn, StaggerIn, StaggerItem, fadeUpVariants, slideLeftVariants, slideRightVariants, scaleInVariants } from '@/components/ui/AnimateIn';
 import { marked } from 'marked';
 import EventShareButtons from '@/components/EventShareButtons';
 
@@ -260,22 +262,20 @@ export default async function EventPage({ params }: { params: PageParams }) {
     const salesClosed = ordersClosed || (ordersCloseAt !== null && new Date() >= ordersCloseAt);
 
     return (
-        <div className="min-h-screen bg-[#060606] text-white">
-            <header className="border-b border-white/5 bg-black/40 backdrop-blur-md px-6">
-                <div className="max-w-6xl mx-auto h-16 flex items-center justify-between">
-                    <Link href={`/events/${orgSlug}`} className="flex items-center gap-1.5 text-gray-500 hover:text-white transition-colors group">
-                        <ArrowLeft size={14} className="group-hover:-translate-x-0.5 transition-transform shrink-0" />
-                        <span className="text-xs text-gray-500 group-hover:text-white transition-colors">
-                            All events by <span className="font-bold text-gray-300 group-hover:text-emerald-400 transition-colors">{event.organization?.name || 'Organizer'}</span>
-                        </span>
-                    </Link>
-                    <Link href="/" className="text-xl font-black tracking-tight hover:opacity-80 transition-opacity">
-                        Seat<span className="text-emerald-400">Eh</span>
-                    </Link>
-                </div>
-            </header>
+        <div className="min-h-screen bg-pub-bg text-pub-hi">
+            <PublicHeader />
 
-            <main className={`px-6 pb-8 ${event.image ? 'pt-0 lg:pt-8' : 'pt-8'}`}>
+            <main className={`px-6 pb-8 ${event.image ? 'pt-4 lg:pt-8' : 'pt-8'}`}>
+                {/* Back breadcrumb */}
+                <AnimateIn variants={fadeUpVariants} className="max-w-6xl mx-auto mb-4">
+                    <Link
+                        href={`/events/${orgSlug}`}
+                        className="inline-flex items-center gap-1.5 text-pub-dim hover:text-pub-hi transition-colors group text-xs"
+                    >
+                        <ArrowLeft size={13} className="group-hover:-translate-x-0.5 transition-transform shrink-0" />
+                        All events by <span className="font-bold text-pub-txt group-hover:text-emerald-400 transition-colors">{event.organization?.name || 'Organizer'}</span>
+                    </Link>
+                </AnimateIn>
                 <div className="max-w-6xl mx-auto">
                     {/* Single grid — left col has all content, right col is sticky */}
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-x-10 gap-y-12">
@@ -285,28 +285,32 @@ export default async function EventPage({ params }: { params: PageParams }) {
 
                             {/* Event Poster */}
                             {event.image && (
-                                <div className="relative -mx-6 sm:mx-0 sm:w-[500px] aspect-[4/5] rounded-none sm:rounded-3xl overflow-hidden border-0 sm:border sm:border-white/5 shadow-2xl shadow-black/60 bg-neutral-900 group">
-                                    <Image
-                                        src={event.image}
-                                        alt={event.name}
-                                        fill
-                                        sizes="(min-width: 640px) 340px, 100vw"
-                                        className="object-cover transition-transform duration-700 group-hover:scale-105"
-                                        priority
-                                    />
-                                    <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-60" />
-                                </div>
+                                <AnimateIn variants={scaleInVariants}>
+                                    <div className="relative -mx-6 sm:mx-0 sm:w-[500px] aspect-[4/5] rounded-none sm:rounded-3xl overflow-hidden border-0 sm:border sm:border-white/5 shadow-2xl shadow-black/60 bg-neutral-900 group">
+                                        <Image
+                                            src={event.image}
+                                            alt={event.name}
+                                            fill
+                                            sizes="(min-width: 640px) 340px, 100vw"
+                                            className="object-cover transition-transform duration-700 group-hover:scale-105"
+                                            priority
+                                        />
+                                        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-60" />
+                                    </div>
+                                </AnimateIn>
                             )}
 
                             {/* Title + video */}
-                            <div className="space-y-3">
-                                <h1 className="text-3xl sm:text-4xl font-black tracking-tighter leading-tight">{event.name}</h1>
-                                {typedEvent.youtubeVideoUrl && (
-                                    <div className="pt-1">
-                                        <VideoPlayerModal videoUrl={typedEvent.youtubeVideoUrl} />
-                                    </div>
-                                )}
-                            </div>
+                            <AnimateIn variants={fadeUpVariants} delay={event.image ? 0.05 : 0}>
+                                <div className="space-y-3">
+                                    <h1 className="text-3xl sm:text-4xl font-black tracking-tighter leading-tight">{event.name}</h1>
+                                    {typedEvent.youtubeVideoUrl && (
+                                        <div className="pt-1">
+                                            <VideoPlayerModal videoUrl={typedEvent.youtubeVideoUrl} />
+                                        </div>
+                                    )}
+                                </div>
+                            </AnimateIn>
 
                             {/* Mobile: Ticket Types & Pricing info block — TICKET_ONLY only */}
                             {eventType === 'TICKET_ONLY' && ticketTypesConfig.length > 0 && (
@@ -353,57 +357,59 @@ export default async function EventPage({ params }: { params: PageParams }) {
                             )}
 
                             {/* Date / Location / Policy */}
-                            <div className="flex flex-wrap items-start gap-8 text-sm">
-                                <div className="flex items-start gap-4 text-gray-400 group">
-                                    <div className="h-12 w-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20 group-hover:bg-emerald-500/20 transition-colors duration-300 shadow-lg shadow-emerald-500/5">
-                                        <Calendar size={24} className="text-emerald-500" />
-                                    </div>
-                                    <div className="flex flex-col gap-1">
-                                        <span className="text-[10px] font-black uppercase tracking-widest text-emerald-500/50">Date & Time</span>
-                                        <span className="font-bold text-lg text-white leading-tight">
-                                            {formatDate(startDate, timezone)}
-                                            {!isSameDay && ` — ${formatDate(endDate, timezone)}`}
-                                        </span>
-                                        <span className="text-xs text-gray-500 flex items-center gap-1.5 mt-0.5">
-                                            <Clock size={12} className="inline" />
-                                            {formatTime(startDate, timezone)} – {formatTime(endDate, timezone)}
-                                            <span className="px-2 py-0.5 rounded-full bg-white/5 text-[9px] uppercase tracking-widest font-black text-white/40">{formatTimezone(startDate, timezone)}</span>
-                                        </span>
-                                    </div>
-                                </div>
-
-                                {event.location && (
+                            <AnimateIn variants={fadeUpVariants} delay={0.1}>
+                                <div className="flex flex-wrap items-start gap-8 text-sm">
                                     <div className="flex items-start gap-4 text-gray-400 group">
                                         <div className="h-12 w-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20 group-hover:bg-emerald-500/20 transition-colors duration-300 shadow-lg shadow-emerald-500/5">
-                                            <MapPin size={24} className="text-emerald-500" />
+                                            <Calendar size={24} className="text-emerald-500" />
                                         </div>
                                         <div className="flex flex-col gap-1">
-                                            <span className="text-[10px] font-black uppercase tracking-widest text-emerald-500/50">Location</span>
-                                            <span className="font-bold text-lg text-white leading-tight underline decoration-emerald-500/20 underline-offset-4">{event.location.name}</span>
-                                            <div className="flex flex-col mt-0.5">
-                                                {(() => {
-                                                    const loc = event.location as any;
-                                                    const fullAddress = [loc.address, loc.city, loc.province, loc.postCode].filter(Boolean).join(', ');
-                                                    return (
-                                                        <>
-                                                            <span className="text-xs text-gray-500 italic">{fullAddress || 'Venue Address'}</span>
-                                                            <a
-                                                                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullAddress || event.location!.name)}`}
-                                                                target="_blank"
-                                                                rel="noopener noreferrer"
-                                                                className="text-[10px] text-emerald-400 hover:text-emerald-300 font-black uppercase tracking-[0.1em] mt-1 transition-colors flex items-center gap-1"
-                                                            >
-                                                                View on Google Maps →
-                                                            </a>
-                                                        </>
-                                                    );
-                                                })()}
-                                            </div>
+                                            <span className="text-[10px] font-black uppercase tracking-widest text-emerald-500/50">Date & Time</span>
+                                            <span className="font-bold text-lg text-white leading-tight">
+                                                {formatDate(startDate, timezone)}
+                                                {!isSameDay && ` — ${formatDate(endDate, timezone)}`}
+                                            </span>
+                                            <span className="text-xs text-gray-500 flex items-center gap-1.5 mt-0.5">
+                                                <Clock size={12} className="inline" />
+                                                {formatTime(startDate, timezone)} – {formatTime(endDate, timezone)}
+                                                <span className="px-2 py-0.5 rounded-full bg-white/5 text-[9px] uppercase tracking-widest font-black text-white/40">{formatTimezone(startDate, timezone)}</span>
+                                            </span>
                                         </div>
                                     </div>
-                                )}
 
-                            </div>
+                                    {event.location && (
+                                        <div className="flex items-start gap-4 text-gray-400 group">
+                                            <div className="h-12 w-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20 group-hover:bg-emerald-500/20 transition-colors duration-300 shadow-lg shadow-emerald-500/5">
+                                                <MapPin size={24} className="text-emerald-500" />
+                                            </div>
+                                            <div className="flex flex-col gap-1">
+                                                <span className="text-[10px] font-black uppercase tracking-widest text-emerald-500/50">Location</span>
+                                                <span className="font-bold text-lg text-white leading-tight underline decoration-emerald-500/20 underline-offset-4">{event.location.name}</span>
+                                                <div className="flex flex-col mt-0.5">
+                                                    {(() => {
+                                                        const loc = event.location as any;
+                                                        const fullAddress = [loc.address, loc.city, loc.province, loc.postCode].filter(Boolean).join(', ');
+                                                        return (
+                                                            <>
+                                                                <span className="text-xs text-gray-500 italic">{fullAddress || 'Venue Address'}</span>
+                                                                <a
+                                                                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullAddress || event.location!.name)}`}
+                                                                    target="_blank"
+                                                                    rel="noopener noreferrer"
+                                                                    className="text-[10px] text-emerald-400 hover:text-emerald-300 font-black uppercase tracking-[0.1em] mt-1 transition-colors flex items-center gap-1"
+                                                                >
+                                                                    View on Google Maps →
+                                                                </a>
+                                                            </>
+                                                        );
+                                                    })()}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                </div>
+                            </AnimateIn>
 
                             {/* Mobile: ticket types legend (SEAT_SELECTION only — TICKET_ONLY uses reserve page on mobile) */}
                             {eventType !== 'TICKET_ONLY' && (
@@ -413,21 +419,24 @@ export default async function EventPage({ params }: { params: PageParams }) {
                             )}
 
                             {/* Share buttons */}
-                            <EventShareButtons
-                                url={`${process.env.NEXT_PUBLIC_APP_URL ?? ''}/events/${orgSlug}/${eventSlug}`}
-                                title={typedEvent.name}
-                                type="event"
-                            />
+                            <AnimateIn variants={fadeUpVariants} delay={0.12}>
+                                <EventShareButtons
+                                    url={`${process.env.NEXT_PUBLIC_APP_URL ?? ''}/events/${orgSlug}/${eventSlug}`}
+                                    title={typedEvent.name}
+                                    type="event"
+                                />
+                            </AnimateIn>
 
                             {/* Event Description */}
                             {typedEvent.description && (
-                                <section>
-                                    <div className="flex items-center gap-4 mb-8">
-                                        <h2 className="text-xs font-black uppercase tracking-[0.3em] text-emerald-500">About this event</h2>
-                                        <div className="flex-1 h-px bg-white/5" />
-                                    </div>
-                                    <div
-                                        className="prose prose-invert prose-emerald max-w-none text-gray-400 leading-relaxed
+                                <AnimateIn variants={fadeUpVariants}>
+                                    <section>
+                                        <div className="flex items-center gap-4 mb-8">
+                                            <h2 className="text-xs font-black uppercase tracking-[0.3em] text-emerald-500">About this event</h2>
+                                            <div className="flex-1 h-px bg-white/5" />
+                                        </div>
+                                        <div
+                                            className="prose prose-invert prose-emerald max-w-none text-gray-400 leading-relaxed
                                         prose-h2:text-3xl prose-h2:font-black prose-h2:tracking-tighter prose-h2:text-white prose-h2:mb-6
                                         prose-h3:text-2xl prose-h3:font-extrabold prose-h3:tracking-tight prose-h3:text-white prose-h3:mb-4
                                         prose-h4:text-xl prose-h4:font-bold prose-h4:tracking-tight prose-h4:text-white prose-h4:mb-3
@@ -442,9 +451,10 @@ export default async function EventPage({ params }: { params: PageParams }) {
                                         [&_a]:text-emerald-400 [&_a]:underline [&_a:hover]:text-emerald-300
                                         [&_hr]:border-white/5
                                         [&>*]:mb-6 [&>*:last-child]:mb-0"
-                                        dangerouslySetInnerHTML={{ __html: marked.parse(typedEvent.description) as string }}
-                                    />
-                                </section>
+                                            dangerouslySetInnerHTML={{ __html: marked.parse(typedEvent.description) as string }}
+                                        />
+                                    </section>
+                                </AnimateIn>
                             )}
 
                             {/* Refund Policy + FAQ */}

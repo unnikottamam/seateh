@@ -36,7 +36,8 @@
       "Bash(\"C:\\\\Users\\\\12502\\\\Documents\\\\Projects\\\\Playground\\\\ticket-seating-system\\\\prisma\\\\migrations\\\\20260324000001_add_location_ticket_categories\\\\migration.sql\")",
       "Bash(grep -E '\\\\.\\(tsx|ts|jsx|js\\)$')",
       "Bash(npx next:*)",
-      "Bash(cd:*)"
+      "Bash(cd:*)",
+      "Bash(grep -v \"^$\")"
     ]
   }
 }

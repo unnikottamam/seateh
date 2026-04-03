@@ -6,12 +6,17 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { motion } from "framer-motion";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/PhoneInput";
 import { Label } from "@/components/ui/label";
 import { Loader2, ArrowRight, Check, X, ShieldCheck, Eye, EyeOff } from "lucide-react";
+
+const ease = [0.22, 1, 0.36, 1] as const;
+const stagger = { hidden: {}, visible: { transition: { staggerChildren: 0.06 } } };
+const item = { hidden: { opacity: 0, y: 14 }, visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease } } };
 
 const formSchema = z.object({
     name: z.string().min(2, "Organization name must be at least 2 characters"),
@@ -53,27 +58,17 @@ export default function RegisterForm() {
     const passwordValue = watch("password", "");
 
     useEffect(() => {
-        if (!isPending && session?.user) {
-            router.push("/admin");
-        }
+        if (!isPending && session?.user) router.push("/admin");
     }, [isPending, session, router]);
 
     const onSubmit = async (data: RegisterFormValues) => {
         setError("");
         try {
             const result = await authClient.signUp.email({
-                email: data.email,
-                password: data.password,
-                name: data.name,
-                phone: data.phone,
-                address: data.address,
+                email: data.email, password: data.password, name: data.name,
+                phone: data.phone, address: data.address,
             } as any);
-
-            if (result.error) {
-                setError(result.error.message || "Registration failed. Please try again.");
-                return;
-            }
-
+            if (result.error) { setError(result.error.message || "Registration failed. Please try again."); return; }
             router.push("/login?registered=true");
         } catch {
             setError("An unexpected error occurred. Please try again.");
@@ -81,17 +76,23 @@ export default function RegisterForm() {
     };
 
     if (isPending || session?.user) {
-        return (
-            <div className="flex items-center justify-center py-20">
-                <Loader2 className="w-8 h-8 text-emerald-500 animate-spin" />
-            </div>
-        );
+        return <div className="flex items-center justify-center py-20"><Loader2 className="w-8 h-8 text-emerald-500 animate-spin" /></div>;
     }
 
     return (
-        <div className="rounded-2xl border border-pub-edge bg-pub-panel/50 backdrop-blur-sm p-8">
-            {/* Form header */}
-            <div className="flex items-center gap-3 mb-7">
+        <motion.div
+            initial={{ opacity: 0, y: 28, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.6, ease }}
+            className="rounded-2xl border border-pub-edge bg-pub-panel/50 backdrop-blur-sm p-8"
+        >
+            {/* Header */}
+            <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: 0.1, ease }}
+                className="flex items-center gap-3 mb-7"
+            >
                 <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0">
                     <ShieldCheck size={18} className="text-emerald-400" />
                 </div>
@@ -99,177 +100,104 @@ export default function RegisterForm() {
                     <h2 className="text-xl font-black text-pub-hi tracking-tight leading-none">Create your account</h2>
                     <p className="text-xs text-pub-sub mt-0.5 font-medium">All fields are required to get started</p>
                 </div>
-            </div>
+            </motion.div>
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-                {/* Organization name + email */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                    <div className="space-y-1.5">
-                        <Label htmlFor="name" className="text-[10px] font-black text-pub-txt uppercase tracking-widest">
-                            Organization Name
-                        </Label>
-                        <Input
-                            id="name"
-                            placeholder="Acme Events Ltd."
-                            className="h-11 bg-pub-ink/50 border-pub-edge focus:ring-emerald-500/20 font-medium rounded-xl"
-                            {...register("name")}
-                        />
-                        {errors.name && (
-                            <p className="text-red-400 text-[10px] font-bold">{errors.name.message}</p>
-                        )}
-                    </div>
-                    <div className="space-y-1.5">
-                        <Label htmlFor="email" className="text-[10px] font-black text-pub-txt uppercase tracking-widest">
-                            Email Address
-                        </Label>
-                        <Input
-                            id="email"
-                            type="email"
-                            placeholder="hello@yourevents.ca"
-                            className="h-11 bg-pub-ink/50 border-pub-edge focus:ring-emerald-500/20 font-medium rounded-xl"
-                            {...register("email")}
-                        />
-                        {errors.email && (
-                            <p className="text-red-400 text-[10px] font-bold">{errors.email.message}</p>
-                        )}
-                    </div>
-                </div>
+                <motion.div variants={stagger} initial="hidden" animate="visible">
 
-                {/* Phone + address */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                    <div className="space-y-1.5">
-                        <Label htmlFor="phone" className="text-[10px] font-black text-pub-txt uppercase tracking-widest">
-                            Phone Number
-                        </Label>
-                        <Controller
-                            name="phone"
-                            control={control}
-                            render={({ field }) => (
-                                <PhoneInput
-                                    {...field}
-                                    id="phone"
-                                    className="h-11 bg-pub-ink/50 border-pub-edge focus:ring-emerald-500/20 font-medium rounded-xl"
-                                />
-                            )}
-                        />
-                        {errors.phone && (
-                            <p className="text-red-400 text-[10px] font-bold">{errors.phone.message}</p>
-                        )}
-                    </div>
-                    <div className="space-y-1.5">
-                        <Label htmlFor="address" className="text-[10px] font-black text-pub-txt uppercase tracking-widest">
-                            Office Address
-                        </Label>
-                        <Input
-                            id="address"
-                            placeholder="123 King St, Toronto, ON"
-                            className="h-11 bg-pub-ink/50 border-pub-edge focus:ring-emerald-500/20 font-medium rounded-xl"
-                            {...register("address")}
-                        />
-                        {errors.address && (
-                            <p className="text-red-400 text-[10px] font-bold">{errors.address.message}</p>
-                        )}
-                    </div>
-                </div>
-
-                {/* Passwords */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                    <div className="space-y-1.5">
-                        <Label htmlFor="password" className="text-[10px] font-black text-pub-txt uppercase tracking-widest">
-                            Password
-                        </Label>
-                        <div className="relative">
-                            <Input
-                                id="password"
-                                type={showPassword ? "text" : "password"}
-                                className="h-11 bg-pub-ink/50 border-pub-edge focus:ring-emerald-500/20 font-medium rounded-xl pr-11"
-                                {...register("password")}
-                            />
-                            <button
-                                type="button"
-                                onClick={() => setShowPassword((v) => !v)}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 text-pub-sub hover:text-pub-txt transition-colors"
-                                tabIndex={-1}
-                                aria-label={showPassword ? "Hide password" : "Show password"}
-                            >
-                                {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-                            </button>
+                    {/* Name + Email */}
+                    <motion.div variants={item} className="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-5">
+                        <div className="space-y-1.5">
+                            <Label htmlFor="name" className="text-[10px] font-black text-pub-txt uppercase tracking-widest">Organization Name</Label>
+                            <Input id="name" placeholder="Acme Events Ltd." className="h-11 bg-pub-ink/50 border-pub-edge focus:ring-emerald-500/20 font-medium rounded-xl" {...register("name")} />
+                            {errors.name && <p className="text-red-400 text-[10px] font-bold">{errors.name.message}</p>}
                         </div>
-                        {errors.password && (
-                            <p className="text-red-400 text-[10px] font-bold">{errors.password.message}</p>
-                        )}
-                    </div>
-                    <div className="space-y-1.5">
-                        <Label htmlFor="confirmPassword" className="text-[10px] font-black text-pub-txt uppercase tracking-widest">
-                            Confirm Password
-                        </Label>
-                        <div className="relative">
-                            <Input
-                                id="confirmPassword"
-                                type={showConfirmPassword ? "text" : "password"}
-                                className="h-11 bg-pub-ink/50 border-pub-edge focus:ring-emerald-500/20 font-medium rounded-xl pr-11"
-                                {...register("confirmPassword")}
-                            />
-                            <button
-                                type="button"
-                                onClick={() => setShowConfirmPassword((v) => !v)}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 text-pub-sub hover:text-pub-txt transition-colors"
-                                tabIndex={-1}
-                                aria-label={showConfirmPassword ? "Hide password" : "Show password"}
-                            >
-                                {showConfirmPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-                            </button>
+                        <div className="space-y-1.5">
+                            <Label htmlFor="email" className="text-[10px] font-black text-pub-txt uppercase tracking-widest">Email Address</Label>
+                            <Input id="email" type="email" placeholder="hello@yourevents.ca" className="h-11 bg-pub-ink/50 border-pub-edge focus:ring-emerald-500/20 font-medium rounded-xl" {...register("email")} />
+                            {errors.email && <p className="text-red-400 text-[10px] font-bold">{errors.email.message}</p>}
                         </div>
-                        {errors.confirmPassword && (
-                            <p className="text-red-400 text-[10px] font-bold">{errors.confirmPassword.message}</p>
-                        )}
-                    </div>
-                </div>
+                    </motion.div>
 
-                {/* Password strength indicator */}
-                <div className="bg-pub-ink/60 border border-pub-edge rounded-xl p-4">
-                    <p className="text-[10px] font-black text-pub-dim uppercase tracking-widest mb-3">Password requirements</p>
-                    <div className="grid grid-cols-2 gap-2">
-                        {passwordRequirements.map((req) => {
-                            const isMet = req.regex.test(passwordValue);
-                            return (
-                                <div key={req.label} className="flex items-center gap-2">
-                                    <div className={`shrink-0 w-4 h-4 rounded-full flex items-center justify-center transition-colors ${isMet ? 'bg-emerald-500/20 text-emerald-400' : 'bg-pub-panel text-pub-dim'}`}>
-                                        {isMet ? <Check size={10} strokeWidth={4} /> : <X size={10} strokeWidth={4} />}
+                    {/* Phone + Address */}
+                    <motion.div variants={item} className="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-5">
+                        <div className="space-y-1.5">
+                            <Label htmlFor="phone" className="text-[10px] font-black text-pub-txt uppercase tracking-widest">Phone Number</Label>
+                            <Controller name="phone" control={control} render={({ field }) => (
+                                <PhoneInput {...field} id="phone" className="h-11 bg-pub-ink/50 border-pub-edge focus:ring-emerald-500/20 font-medium rounded-xl" />
+                            )} />
+                            {errors.phone && <p className="text-red-400 text-[10px] font-bold">{errors.phone.message}</p>}
+                        </div>
+                        <div className="space-y-1.5">
+                            <Label htmlFor="address" className="text-[10px] font-black text-pub-txt uppercase tracking-widest">Office Address</Label>
+                            <Input id="address" placeholder="123 King St, Toronto, ON" className="h-11 bg-pub-ink/50 border-pub-edge focus:ring-emerald-500/20 font-medium rounded-xl" {...register("address")} />
+                            {errors.address && <p className="text-red-400 text-[10px] font-bold">{errors.address.message}</p>}
+                        </div>
+                    </motion.div>
+
+                    {/* Passwords */}
+                    <motion.div variants={item} className="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-5">
+                        <div className="space-y-1.5">
+                            <Label htmlFor="password" className="text-[10px] font-black text-pub-txt uppercase tracking-widest">Password</Label>
+                            <div className="relative">
+                                <Input id="password" type={showPassword ? "text" : "password"} className="h-11 bg-pub-ink/50 border-pub-edge focus:ring-emerald-500/20 font-medium rounded-xl pr-11" {...register("password")} />
+                                <button type="button" onClick={() => setShowPassword(v => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-pub-sub hover:text-pub-txt transition-colors" tabIndex={-1} aria-label={showPassword ? "Hide password" : "Show password"}>
+                                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                                </button>
+                            </div>
+                            {errors.password && <p className="text-red-400 text-[10px] font-bold">{errors.password.message}</p>}
+                        </div>
+                        <div className="space-y-1.5">
+                            <Label htmlFor="confirmPassword" className="text-[10px] font-black text-pub-txt uppercase tracking-widest">Confirm Password</Label>
+                            <div className="relative">
+                                <Input id="confirmPassword" type={showConfirmPassword ? "text" : "password"} className="h-11 bg-pub-ink/50 border-pub-edge focus:ring-emerald-500/20 font-medium rounded-xl pr-11" {...register("confirmPassword")} />
+                                <button type="button" onClick={() => setShowConfirmPassword(v => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-pub-sub hover:text-pub-txt transition-colors" tabIndex={-1} aria-label={showConfirmPassword ? "Hide password" : "Show password"}>
+                                    {showConfirmPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                                </button>
+                            </div>
+                            {errors.confirmPassword && <p className="text-red-400 text-[10px] font-bold">{errors.confirmPassword.message}</p>}
+                        </div>
+                    </motion.div>
+
+                    {/* Password strength */}
+                    <motion.div variants={item} className="bg-pub-ink/60 border border-pub-edge rounded-xl p-4 mb-5">
+                        <p className="text-[10px] font-black text-pub-dim uppercase tracking-widest mb-3">Password requirements</p>
+                        <div className="grid grid-cols-2 gap-2">
+                            {passwordRequirements.map((req) => {
+                                const isMet = req.regex.test(passwordValue);
+                                return (
+                                    <div key={req.label} className="flex items-center gap-2">
+                                        <div className={`shrink-0 w-4 h-4 rounded-full flex items-center justify-center transition-colors ${isMet ? 'bg-emerald-500/20 text-emerald-400' : 'bg-pub-panel text-pub-dim'}`}>
+                                            {isMet ? <Check size={10} strokeWidth={4} /> : <X size={10} strokeWidth={4} />}
+                                        </div>
+                                        <span className={`text-[10px] font-bold transition-colors ${isMet ? 'text-pub-txt' : 'text-pub-dim'}`}>{req.label}</span>
                                     </div>
-                                    <span className={`text-[10px] font-bold transition-colors ${isMet ? 'text-pub-txt' : 'text-pub-dim'}`}>
-                                        {req.label}
-                                    </span>
-                                </div>
-                            );
-                        })}
-                    </div>
-                </div>
+                                );
+                            })}
+                        </div>
+                    </motion.div>
 
-                {error && (
-                    <div className="p-3 bg-red-500/10 border border-red-500/20 text-red-400 text-xs font-bold rounded-xl">
-                        {error}
-                    </div>
-                )}
+                    {error && (
+                        <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="p-3 bg-red-500/10 border border-red-500/20 text-red-400 text-xs font-bold rounded-xl mb-5">
+                            {error}
+                        </motion.div>
+                    )}
 
-                <Button
-                    type="submit"
-                    className="w-full h-12 bg-emerald-600 hover:bg-emerald-500 text-white font-black uppercase tracking-widest text-xs transition-all shadow-lg shadow-emerald-500/20 rounded-xl"
-                    disabled={isSubmitting}
-                >
-                    {isSubmitting
-                        ? <Loader2 className="w-4 h-4 animate-spin" />
-                        : <span className="flex items-center gap-2">Create My Account <ArrowRight size={14} /></span>
-                    }
-                </Button>
+                    <motion.div variants={item}>
+                        <Button type="submit" className="w-full h-12 bg-emerald-600 hover:bg-emerald-500 text-white font-black uppercase tracking-widest text-xs transition-all shadow-lg shadow-emerald-500/20 rounded-xl" disabled={isSubmitting}>
+                            {isSubmitting
+                                ? <Loader2 className="w-4 h-4 animate-spin" />
+                                : <span className="flex items-center gap-2">Create My Account <ArrowRight size={14} /></span>
+                            }
+                        </Button>
+                    </motion.div>
 
-                <p className="text-center text-xs text-pub-dim">
-                    Already have an account?{" "}
-                    <Link href="/login" className="text-emerald-400 hover:text-emerald-300 transition-colors font-black">
-                        Sign in
-                    </Link>
-                </p>
+                    <motion.p variants={item} className="text-center text-xs text-pub-dim mt-5">
+                        Already have an account?{" "}
+                        <Link href="/login" className="text-emerald-400 hover:text-emerald-300 transition-colors font-black">Sign in</Link>
+                    </motion.p>
+                </motion.div>
             </form>
-        </div>
+        </motion.div>
     );
 }

@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Loader2, ArrowLeft, MailCheck, CheckCircle2, ArrowRight } from "lucide-react";
 import Link from 'next/link';
 import { authClient } from '@/lib/auth-client';
+import PublicHeader from '@/components/PublicHeader';
 
 const formSchema = z.object({
     email: z.string().min(1, "Email address is required").email("Please enter a valid email address"),
@@ -39,33 +40,23 @@ export default function ForgotPasswordPage() {
     };
 
     return (
-        <div className="min-h-screen bg-[#060606] text-white overflow-x-hidden flex flex-col">
-            {/* Nav */}
-            <nav className="sticky top-0 z-50 border-b border-white/5 bg-[#060606]/80 backdrop-blur-xl">
-                <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-                    <Link href="/" className="text-xl font-black tracking-tight hover:opacity-80 transition-opacity">
-                        Seat<span className="text-emerald-400">Eh</span>
-                    </Link>
-                    <Link href="/login" className="text-sm text-gray-400 hover:text-white transition-colors px-4 py-2">
-                        Sign In
-                    </Link>
-                </div>
-            </nav>
+        <div className="min-h-screen bg-pub-bg text-pub-hi flex flex-col">
+            <PublicHeader />
 
             <div className="flex-1 flex items-center justify-center p-4 relative overflow-hidden">
-                <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(16,185,129,0.1),transparent)]" />
-                <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:60px_60px]" />
+                <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(16,185,129,0.08),transparent)]" />
+                <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.015)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.015)_1px,transparent_1px)] bg-[size:60px_60px]" />
 
                 <div className="w-full max-w-md relative z-10">
                     <Link
                         href="/login"
-                        className="flex items-center gap-2 text-gray-500 hover:text-white transition-colors mb-8 group w-fit"
+                        className="flex items-center gap-2 text-pub-dim hover:text-pub-hi transition-colors mb-8 group w-fit"
                     >
                         <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
                         <span className="text-sm font-medium">Back to Login</span>
                     </Link>
 
-                    <div className="bg-neutral-900/50 backdrop-blur-sm border border-neutral-800 p-8 rounded-3xl shadow-2xl">
+                    <div className="bg-pub-panel/50 backdrop-blur-sm border border-pub-edge p-8 rounded-3xl shadow-2xl">
                         <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mb-6">
                             <MailCheck size={26} className="text-emerald-400" />
                         </div>

@@ -3,6 +3,9 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { Loader2, ShieldCheck, LayoutGrid, Ticket, BarChart3, ChevronRight, ArrowRight, Lock } from 'lucide-react';
 import LoginClient from './LoginClient';
+import { AnimateIn, StaggerIn, StaggerItem, fadeUpVariants, slideLeftVariants } from '@/components/ui/AnimateIn';
+import PublicHeader from '@/components/PublicHeader';
+import Footer from '@/components/Footer';
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://seateh.com';
 
@@ -79,20 +82,7 @@ export default function LoginPage() {
 
             <div className="min-h-screen bg-pub-bg text-pub-hi flex flex-col">
 
-                {/* Nav */}
-                <nav className="sticky top-0 z-50 border-b border-pub-divider/5 bg-pub-bg/80 backdrop-blur-xl">
-                    <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-                        <Link href="/" className="text-xl font-black tracking-tight hover:opacity-80 transition-opacity">
-                            Seat<span className="text-emerald-400">Eh</span>
-                        </Link>
-                        <Link
-                            href="/register"
-                            className="text-sm font-bold px-4 py-2 bg-emerald-500 text-black rounded-xl hover:bg-emerald-400 transition-colors"
-                        >
-                            Get Started
-                        </Link>
-                    </div>
-                </nav>
+                <PublicHeader />
 
                 {/* Breadcrumb */}
                 <div className="max-w-6xl mx-auto px-6 pt-5">
@@ -116,7 +106,7 @@ export default function LoginPage() {
                         <div className="order-2 lg:order-1 space-y-10">
 
                             {/* Welcome copy */}
-                            <div>
+                            <AnimateIn variants={slideLeftVariants}>
                                 <p className="text-xs font-black uppercase tracking-[0.3em] text-emerald-500 mb-3">Your event dashboard</p>
                                 <h1 className="text-4xl sm:text-5xl font-black tracking-tighter leading-[0.9] mb-4">
                                     Your events,<br />
@@ -126,54 +116,62 @@ export default function LoginPage() {
                                     Sign in to access your SeatEh dashboard — manage events, track live ticket sales,
                                     handle orders, and keep your organization running smoothly.
                                 </p>
-                            </div>
+                            </AnimateIn>
 
                             {/* Dashboard features */}
-                            <div className="space-y-4">
-                                <p className="text-[10px] font-black uppercase tracking-[0.25em] text-pub-sub">What&apos;s waiting for you</p>
-                                {dashboardFeatures.map(({ icon: Icon, label, desc }) => (
-                                    <div key={label} className="flex items-start gap-3">
-                                        <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0 mt-0.5">
-                                            <Icon size={14} className="text-emerald-400" />
-                                        </div>
-                                        <div>
-                                            <p className="text-sm font-black text-pub-hi leading-none mb-0.5">{label}</p>
-                                            <p className="text-xs text-pub-sub leading-relaxed">{desc}</p>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
+                            <AnimateIn variants={fadeUpVariants} delay={0.1}>
+                                <div className="space-y-4">
+                                    <p className="text-[10px] font-black uppercase tracking-[0.25em] text-pub-sub">What&apos;s waiting for you</p>
+                                    <StaggerIn delayStart={0.05}>
+                                        {dashboardFeatures.map(({ icon: Icon, label, desc }) => (
+                                            <StaggerItem key={label} className="flex items-start gap-3 mb-4">
+                                                <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0 mt-0.5">
+                                                    <Icon size={14} className="text-emerald-400" />
+                                                </div>
+                                                <div>
+                                                    <p className="text-sm font-black text-pub-hi leading-none mb-0.5">{label}</p>
+                                                    <p className="text-xs text-pub-sub leading-relaxed">{desc}</p>
+                                                </div>
+                                            </StaggerItem>
+                                        ))}
+                                    </StaggerIn>
+                                </div>
+                            </AnimateIn>
 
                             {/* Security */}
-                            <div className="rounded-xl border border-pub-edge bg-pub-panel/40 p-5">
-                                <div className="flex items-center gap-2 mb-4">
-                                    <Lock size={13} className="text-emerald-500" />
-                                    <p className="text-[10px] font-black uppercase tracking-[0.25em] text-pub-txt">Security features</p>
+                            <AnimateIn variants={fadeUpVariants} delay={0.15}>
+                                <div className="rounded-xl border border-pub-edge bg-pub-panel/40 p-5">
+                                    <div className="flex items-center gap-2 mb-4">
+                                        <Lock size={13} className="text-emerald-500" />
+                                        <p className="text-[10px] font-black uppercase tracking-[0.25em] text-pub-txt">Security features</p>
+                                    </div>
+                                    <ul className="space-y-2">
+                                        {securityFeatures.map(f => (
+                                            <li key={f} className="flex items-center gap-2 text-xs text-pub-txt">
+                                                <ShieldCheck size={12} className="text-emerald-500 shrink-0" />
+                                                {f}
+                                            </li>
+                                        ))}
+                                    </ul>
                                 </div>
-                                <ul className="space-y-2">
-                                    {securityFeatures.map(f => (
-                                        <li key={f} className="flex items-center gap-2 text-xs text-pub-txt">
-                                            <ShieldCheck size={12} className="text-emerald-500 shrink-0" />
-                                            {f}
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
+                            </AnimateIn>
 
                             {/* New org CTA */}
-                            <div className="rounded-xl border border-emerald-500/15 bg-emerald-500/5 p-5">
-                                <p className="text-sm font-black text-pub-hi mb-1">New to SeatEh?</p>
-                                <p className="text-xs text-pub-sub leading-relaxed mb-4">
-                                    Create a free account and start selling event tickets online in minutes —
-                                    no setup fees, no contracts, no experience needed.
-                                </p>
-                                <Link
-                                    href="/register"
-                                    className="inline-flex items-center gap-1.5 text-xs font-black text-emerald-400 hover:text-emerald-300 transition-colors"
-                                >
-                                    Register your organization <ArrowRight size={12} />
-                                </Link>
-                            </div>
+                            <AnimateIn variants={fadeUpVariants} delay={0.2}>
+                                <div className="rounded-xl border border-emerald-500/15 bg-emerald-500/5 p-5">
+                                    <p className="text-sm font-black text-pub-hi mb-1">New to SeatEh?</p>
+                                    <p className="text-xs text-pub-sub leading-relaxed mb-4">
+                                        Create a free account and start selling event tickets online in minutes —
+                                        no setup fees, no contracts, no experience needed.
+                                    </p>
+                                    <Link
+                                        href="/register"
+                                        className="inline-flex items-center gap-1.5 text-xs font-black text-emerald-400 hover:text-emerald-300 transition-colors"
+                                    >
+                                        Register your organization <ArrowRight size={12} />
+                                    </Link>
+                                </div>
+                            </AnimateIn>
                         </div>
 
                         {/* ── Right: login form (top on mobile) ─────────── */}
@@ -198,19 +196,7 @@ export default function LoginPage() {
                     </div>
                 </main>
 
-                {/* Footer */}
-                <footer className="relative border-t border-pub-divider/5 py-10 px-6 mt-10">
-                    <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-                        <Link href="/" className="text-xl font-black tracking-tight hover:opacity-80 transition-opacity">
-                            Seat<span className="text-emerald-400">Eh</span>
-                        </Link>
-                        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-pub-dim">
-                            <Link href="/events" className="hover:text-pub-txt transition-colors">Browse Events</Link>
-                            <Link href="/register" className="hover:text-pub-txt transition-colors">Register</Link>
-                            <span>© {new Date().getFullYear()} SeatEh · Canada&apos;s Event Ticketing Platform</span>
-                        </div>
-                    </div>
-                </footer>
+                <Footer />
 
             </div>
         </>

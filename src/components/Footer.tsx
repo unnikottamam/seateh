@@ -60,6 +60,7 @@ export default function Footer() {
                         <h4 className="text-xs font-black uppercase tracking-[0.2em] text-emerald-500 mb-6 font-mono">Platform</h4>
                         <ul className="space-y-4">
                             <li><Link href="/events" className="text-sm text-pub-txt hover:text-pub-hi transition-colors">Browse Events</Link></li>
+                            <li><Link href="/pricing" className="text-sm text-pub-txt hover:text-pub-hi transition-colors">Pricing</Link></li>
                             <li><Link href="/register" className="text-sm text-pub-txt hover:text-pub-hi transition-colors">Start for Free</Link></li>
                             <li><Link href="/login" className="text-sm text-pub-txt hover:text-pub-hi transition-colors">Sign In</Link></li>
                         </ul>

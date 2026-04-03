@@ -1,7 +1,10 @@
 import { type Metadata } from 'next';
 import Link from 'next/link';
-import { Check, LayoutGrid, Ticket, ArrowRight, Building2, ChevronRight } from 'lucide-react';
+import { Check, LayoutGrid, Ticket, Building2, ChevronRight } from 'lucide-react';
 import RegisterForm from './RegisterForm';
+import { AnimateIn, StaggerIn, StaggerItem, fadeUpVariants, slideLeftVariants } from '@/components/ui/AnimateIn';
+import PublicHeader from '@/components/PublicHeader';
+import Footer from '@/components/Footer';
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://seateh.com';
 
@@ -83,19 +86,7 @@ export default function RegisterPage() {
 
             <div className="min-h-screen bg-pub-bg text-pub-hi flex flex-col">
 
-                {/* Nav */}
-                <nav className="sticky top-0 z-50 border-b border-pub-divider/5 bg-pub-bg/80 backdrop-blur-xl">
-                    <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-                        <Link href="/" className="text-xl font-black tracking-tight hover:opacity-80 transition-opacity">
-                            Seat<span className="text-emerald-400">Eh</span>
-                        </Link>
-                        <div className="flex items-center gap-3">
-                            <Link href="/login" className="text-sm text-pub-txt hover:text-pub-hi transition-colors px-4 py-2">
-                                Sign In
-                            </Link>
-                        </div>
-                    </div>
-                </nav>
+                <PublicHeader />
 
                 {/* Breadcrumb */}
                 <div className="max-w-6xl mx-auto px-6 pt-5">
@@ -119,7 +110,7 @@ export default function RegisterPage() {
                         <div className="order-2 lg:order-1 space-y-10">
 
                             {/* Headline */}
-                            <div>
+                            <AnimateIn variants={slideLeftVariants}>
                                 <p className="text-xs font-black uppercase tracking-[0.3em] text-emerald-500 mb-3">For anyone hosting events</p>
                                 <h1 className="text-4xl sm:text-5xl font-black tracking-tighter leading-[0.9] mb-4">
                                     Start selling event<br />
@@ -130,14 +121,14 @@ export default function RegisterPage() {
                                     interactive seat selection or general-admission sales, all with no hidden fees
                                     and a full admin dashboard from day one.
                                 </p>
-                            </div>
+                            </AnimateIn>
 
                             {/* What you get */}
-                            <div>
+                            <AnimateIn variants={fadeUpVariants} delay={0.1}>
                                 <p className="text-[10px] font-black uppercase tracking-[0.25em] text-pub-sub mb-4">What&apos;s included</p>
-                                <ul className="space-y-3">
+                                <StaggerIn delayStart={0.05}>
                                     {whatYouGet.map(({ label, detail }) => (
-                                        <li key={label} className="flex items-start gap-3">
+                                        <StaggerItem key={label} className="flex items-start gap-3 mb-3">
                                             <div className="w-5 h-5 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0 mt-0.5">
                                                 <Check size={10} className="text-emerald-500" strokeWidth={3} />
                                             </div>
@@ -145,31 +136,33 @@ export default function RegisterPage() {
                                                 <span className="text-sm font-black text-pub-hi">{label}</span>
                                                 <span className="text-pub-sub text-sm"> — {detail}</span>
                                             </div>
-                                        </li>
+                                        </StaggerItem>
                                     ))}
-                                </ul>
-                            </div>
+                                </StaggerIn>
+                            </AnimateIn>
 
                             {/* Event formats */}
-                            <div className="grid grid-cols-2 gap-3">
-                                <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4">
-                                    <LayoutGrid size={16} className="text-emerald-400 mb-2" />
-                                    <p className="text-sm font-black text-pub-hi leading-tight">Seat Selection</p>
-                                    <p className="text-xs text-pub-sub mt-1">Interactive venue map, assigned seats, per-section pricing</p>
+                            <AnimateIn variants={fadeUpVariants} delay={0.12}>
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4">
+                                        <LayoutGrid size={16} className="text-emerald-400 mb-2" />
+                                        <p className="text-sm font-black text-pub-hi leading-tight">Seat Selection</p>
+                                        <p className="text-xs text-pub-sub mt-1">Interactive venue map, assigned seats, per-section pricing</p>
+                                    </div>
+                                    <div className="rounded-xl border border-violet-500/20 bg-violet-500/5 p-4">
+                                        <Ticket size={16} className="text-violet-400 mb-2" />
+                                        <p className="text-sm font-black text-pub-hi leading-tight">Ticket-Only</p>
+                                        <p className="text-xs text-pub-sub mt-1">General admission, multiple types, quantity caps</p>
+                                    </div>
                                 </div>
-                                <div className="rounded-xl border border-violet-500/20 bg-violet-500/5 p-4">
-                                    <Ticket size={16} className="text-violet-400 mb-2" />
-                                    <p className="text-sm font-black text-pub-hi leading-tight">Ticket-Only</p>
-                                    <p className="text-xs text-pub-sub mt-1">General admission, multiple types, quantity caps</p>
-                                </div>
-                            </div>
+                            </AnimateIn>
 
                             {/* After you register */}
-                            <div>
+                            <AnimateIn variants={fadeUpVariants} delay={0.15}>
                                 <p className="text-[10px] font-black uppercase tracking-[0.25em] text-pub-sub mb-4">After you register</p>
-                                <div className="space-y-4">
+                                <StaggerIn delayStart={0.05}>
                                     {nextSteps.map(({ step, title, desc }, i) => (
-                                        <div key={step} className="flex gap-4">
+                                        <StaggerItem key={step} className="flex gap-4 mb-4">
                                             <div className="flex flex-col items-center shrink-0">
                                                 <span className="w-7 h-7 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-[9px] font-black text-emerald-400 tabular-nums">{step}</span>
                                                 {i < nextSteps.length - 1 && <div className="w-px flex-1 bg-emerald-500/10 my-1 h-4" />}
@@ -178,13 +171,13 @@ export default function RegisterPage() {
                                                 <p className="text-sm font-black text-pub-hi">{title}</p>
                                                 <p className="text-xs text-pub-sub mt-0.5 leading-relaxed">{desc}</p>
                                             </div>
-                                        </div>
+                                        </StaggerItem>
                                     ))}
-                                </div>
-                            </div>
+                                </StaggerIn>
+                            </AnimateIn>
 
                             {/* Who uses SeatEh */}
-                            <div>
+                            <AnimateIn variants={fadeUpVariants} delay={0.18}>
                                 <div className="flex items-center gap-2 mb-3">
                                     <Building2 size={13} className="text-emerald-500" />
                                     <p className="text-[10px] font-black uppercase tracking-[0.25em] text-pub-sub">Who hosts events on SeatEh</p>
@@ -199,21 +192,23 @@ export default function RegisterPage() {
                                         </span>
                                     ))}
                                 </div>
-                            </div>
+                            </AnimateIn>
 
                             {/* SEO-rich copy paragraph */}
-                            <p className="text-xs text-pub-dim leading-relaxed border-t border-pub-edge/60 pt-6">
-                                SeatEh is Canada&apos;s event ticketing platform for anyone hosting live events —
-                                from independent artists and community groups to venues, schools, sports clubs,
-                                and festivals. Whether you manage a 50-seat show or a 5,000-person event,
-                                SeatEh gives you a professional ticketing presence without enterprise costs.
-                                Sell tickets with interactive seat selection or general-admission formats —
-                                both supported from one simple dashboard.{' '}
-                                <Link href="/" className="text-emerald-500 hover:text-emerald-400 underline underline-offset-2">
-                                    Learn more about SeatEh
-                                </Link>
-                                .
-                            </p>
+                            <AnimateIn variants={fadeUpVariants} delay={0.2}>
+                                <p className="text-xs text-pub-dim leading-relaxed border-t border-pub-edge/60 pt-6">
+                                    SeatEh is Canada&apos;s event ticketing platform for anyone hosting live events —
+                                    from independent artists and community groups to venues, schools, sports clubs,
+                                    and festivals. Whether you manage a 50-seat show or a 5,000-person event,
+                                    SeatEh gives you a professional ticketing presence without enterprise costs.
+                                    Sell tickets with interactive seat selection or general-admission formats —
+                                    both supported from one simple dashboard.{' '}
+                                    <Link href="/" className="text-emerald-500 hover:text-emerald-400 underline underline-offset-2">
+                                        Learn more about SeatEh
+                                    </Link>
+                                    .
+                                </p>
+                            </AnimateIn>
                         </div>
 
                         {/* ── Right: registration form (top on mobile) ────── */}
@@ -233,25 +228,7 @@ export default function RegisterPage() {
                     </div>
                 </main>
 
-                {/* Footer */}
-                <footer className="relative border-t border-pub-divider/5 py-10 px-6 mt-10">
-                    <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-                        <Link href="/" className="text-xl font-black tracking-tight hover:opacity-80 transition-opacity">
-                            Seat<span className="text-emerald-400">Eh</span>
-                        </Link>
-                        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-pub-dim">
-                            <Link href="/events" className="hover:text-pub-txt transition-colors">Browse Events</Link>
-                            <Link href="/login" className="hover:text-pub-txt transition-colors">Sign In</Link>
-                            <span>© {new Date().getFullYear()} SeatEh · Canada&apos;s Event Ticketing Platform</span>
-                        </div>
-                        <Link
-                            href="/register"
-                            className="flex items-center gap-1.5 text-xs font-black text-emerald-400 hover:text-emerald-300 transition-colors"
-                        >
-                            Get started free <ArrowRight size={12} />
-                        </Link>
-                    </div>
-                </footer>
+                <Footer />
 
             </div>
         </>
